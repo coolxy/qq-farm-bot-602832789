@@ -26,6 +26,7 @@ const { mountDailyEventRoutes } = require('./daily-event-routes');
 const { mountPanelNotificationRoutes } = require('./panel-notification-routes');
 const { mountDebugRoutes } = require('./debug-routes');
 const { mountSystemUpdateRoutes } = require('./system-update-routes');
+const { mountProgramUpdateRoutes } = require('./program-update-routes');
 const { createSystemUpdateService } = require('../../services/system-update');
 const { mountSmtpRoutes } = require('./smtp-routes');
 const { mountGiftCodeRoutes } = require('./giftcode-routes');
@@ -211,6 +212,7 @@ function startAdminServer(dataProvider: any): void {
     mountPanelNotificationRoutes(app, ctx);
     mountDebugRoutes(app, ctx);
     mountSystemUpdateRoutes(app, ctx);
+    mountProgramUpdateRoutes(app, ctx);
     mountSmtpRoutes(app, ctx);
     mountGiftCodeRoutes(app, ctx);
     mountGameResourceSyncRoutes(app, ctx);

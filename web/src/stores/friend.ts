@@ -27,10 +27,32 @@ export interface WatchlistFriend {
   trailingFailures: number
 }
 
+/**
+ * 重点名单的意图版本（opSeq）与 Worker 已消费版本（consumedOpSeq）。
+ * consumedOpSeq >= opSeq 表示「恢复/移除」这类意图已经被运行中的账号吃进去。
+ */
+export interface WatchlistMeta {
+  opSeq: number
+  consumedOpSeq: number
+}
+
+/**
+ * 最近一次名单写操作的通知状态：
+ * saved = 已成功保存到本地配置；notifyAttempted = 已尝试向 Worker 广播。
+ * notifyAttempted 只表示「尝试过」，不代表已送达或已被消费 ——
+ * 消费进度要看 meta.consumedOpSeq，不能拿它顶替。
+ */
+export interface WatchlistNotifyState {
+  saved: boolean
+  notifyAttempted: boolean
+}
+
 interface WatchlistReply {
   ok: boolean
   data: WatchlistFriend[]
   meta?: { opSeq: number, consumedOpSeq: number }
+  saved?: boolean
+  notifyAttempted?: boolean
 }
 
 interface KnownFriendSettingsReply {
@@ -118,6 +140,8 @@ export const useFriendStore = defineStore('friend', () => {
   const watchlistLoading = ref(false)
   const watchlistSavingGid = ref(0)
   const watchlistError = ref('')
+  const watchlistMeta = ref<WatchlistMeta>({ opSeq: 0, consumedOpSeq: 0 })
+  const watchlistNotify = ref<WatchlistNotifyState>({ saved: false, notifyAttempted: false })
   const watchlistGuard = createRequestGuard({ accountId: () => accountStore.currentAccountId })
   const settingsRequest = ref<'load' | 'save' | null>(null)
   const knownFriendSettingsLoading = computed(() => settingsRequest.value === 'load')
@@ -134,6 +158,8 @@ export const useFriendStore = defineStore('friend', () => {
     watchlistLoading.value = false
     watchlistSavingGid.value = 0
     watchlistError.value = ''
+    watchlistMeta.value = { opSeq: 0, consumedOpSeq: 0 }
+    watchlistNotify.value = { saved: false, notifyAttempted: false }
     friendListGuard.invalidate()
     friends.value = []
     loading.value = false
@@ -766,6 +792,26 @@ export const useFriendStore = defineStore('friend', () => {
     friendLandOverlays.value = {}
   }
 
+  /**
+   * 统一应用重点名单响应：名单 + 意图/消费版本元数据。
+   * 版本守卫：服务端意图版本（opSeq）比本地旧的响应一律拒绝（返回 false），
+   * 不得回退名单与元数据 —— 覆盖乱序到达的旧写响应与旧 GET 快照。
+   * 版本相等时仍应用（保存失败回滚快照时 opSeq 不前进，如实展示回滚后的名单）；
+   * 同版本的消费进度只前进不回退。
+   */
+  function applyWatchlistResponse(payload: WatchlistReply | undefined): boolean {
+    const meta = payload?.meta || { opSeq: 0, consumedOpSeq: 0 }
+    const opSeq = Number(meta.opSeq) || 0
+    if (opSeq < watchlistMeta.value.opSeq)
+      return false
+    watchlistFriends.value = Array.isArray(payload?.data) ? payload.data : []
+    watchlistMeta.value = {
+      opSeq,
+      consumedOpSeq: Math.max(watchlistMeta.value.consumedOpSeq, Number(meta.consumedOpSeq) || 0),
+    }
+    return true
+  }
+
   async function fetchWatchlist(accountId: string) {
     if (!accountId || accountId !== accountStore.currentAccountId)
       return false
@@ -781,7 +827,8 @@ export const useFriendStore = defineStore('friend', () => {
         return false
       if (!res.data?.ok)
         throw new Error(getApiErrorMessage(res.data, '读取重点监控名单失败'))
-      watchlistFriends.value = Array.isArray(res.data.data) ? res.data.data : []
+      if (!applyWatchlistResponse(res.data))
+        return false
       return true
     }
     catch (error) {
@@ -814,7 +861,14 @@ export const useFriendStore = defineStore('friend', () => {
         return false
       if (!res.data?.ok)
         throw new Error(getApiErrorMessage(res.data, '更新重点监控失败'))
-      watchlistFriends.value = Array.isArray(res.data.data) ? res.data.data : []
+      if (!applyWatchlistResponse(res.data))
+        return false
+      // 通知状态只反映「这次写操作有没有保存成功、有没有尝试过广播」，
+      // 不代表 Worker 已消费 —— 消费进度看 meta.consumedOpSeq。
+      watchlistNotify.value = {
+        saved: res.data.saved !== false,
+        notifyAttempted: !!res.data.notifyAttempted,
+      }
       return true
     }
     catch (error) {
@@ -919,6 +973,8 @@ export const useFriendStore = defineStore('friend', () => {
     watchlistLoading,
     watchlistSavingGid,
     watchlistError,
+    watchlistMeta,
+    watchlistNotify,
     fetchWatchlist,
     toggleWatchlist,
     resumeWatchlist,

@@ -7,6 +7,11 @@ export default defineConfig({
   // 必须显式列入 safelist，否则构建后这些图标会渲染成空白方块。
   safelist: [
     'i-carbon-star',
+    // 重点监控星标按钮用动态 :class 在「已重点 / 未重点」两种图标间切换，
+    // 静态扫描扫不到，缺了会渲染成空白方块。
+    'i-carbon-star-filled',
+    // 好友页分组 Tab 的图标同样是动态 :class 绑定，逐个列全。
+    'i-carbon-user-multiple',
     'i-carbon-favorite',
     'i-carbon-drink-01',
     'i-carbon-sprout',

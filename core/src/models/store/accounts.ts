@@ -94,6 +94,11 @@ function normalizeAccount(raw: any): Account {
     // 凭证吊销后第二天跨日重置，又继续拿死 token 空打 OAuth 层。
     // 只保留 true：false / 缺失一律不写，语义是「只有被明确判死才停手」。
     if (source.wxCredentialNeedsRescan === true) account.wxCredentialNeedsRescan = true;
+    // 会话代号与游戏 GID：收获关联的跨重启隔离与身份判定要用，落盘。
+    const sessionGeneration = String(source.sessionGeneration || '').trim();
+    if (sessionGeneration) account.sessionGeneration = sessionGeneration;
+    const gid = String(source.gid || '').trim();
+    if (gid) account.gid = gid;
     return account;
 }
 
@@ -107,7 +112,7 @@ function addOrUpdateAccount(acc: Partial<Account> & { avatarUrl?: string; openid
         'id', 'name', 'code', 'platform', 'uin', 'qq', 'avatar', 'avatarUrl', 'nick',
         'wxid', 'openid', 'refreshtoken', 'accesstoken', 'loginBuffer', 'wxLoginProvider', 'wxLoginGuid',
         'expires_in', 'expires_at', 'wxCredentialRefreshedAt', 'wxCredentialLastAttemptAt', 'wxCredentialRefreshError',
-        'wxCredentialNeedsRescan',
+        'wxCredentialNeedsRescan', 'sessionGeneration', 'gid',
     ]) {
         if (source[key] !== undefined) cleanAccount[key] = source[key];
     }
@@ -116,6 +121,7 @@ function addOrUpdateAccount(acc: Partial<Account> & { avatarUrl?: string; openid
         const idx = data.accounts.findIndex(a => a.id === acc.id);
         if (idx >= 0) {
             const previous: any = data.accounts[idx];
+            require('./harvest-links').clearHarvestLinkIfIdentityChanged(previous, { ...previous, ...acc });
             const next: any = {
                 ...previous,
                 ...acc,
@@ -192,6 +198,7 @@ function deleteAccount(id: unknown): AccountsData {
     const { removeAccountConfig } = require('./account-config');
     const { purgeAccountArtifacts } = require('./account-artifacts');
     const data = getAccounts();
+    require('./harvest-links').removeHarvestLinksForAccount(id);
     data.accounts = data.accounts.filter(a => a.id !== String(id));
     if (data.accounts.length === 0) {
         data.nextId = 1;

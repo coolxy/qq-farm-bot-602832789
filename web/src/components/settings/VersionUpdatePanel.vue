@@ -2,6 +2,7 @@
 import type { RollbackReleaseItem } from '@/api/system-update'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
+import ProgramUpdateCard from '@/components/settings/ProgramUpdateCard.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { useAppUpdateStore } from '@/stores/app-update'
 
@@ -11,6 +12,12 @@ import { useAppUpdateStore } from '@/stores/app-update'
  * 整个流程最反直觉的一点：点「立即更新」之后，服务会自己把自己杀掉重启，
  * 中途所有请求都会失败几秒到几分钟。所以这里的进度区**不显示错误**，只显示
  * 「等待服务回来」，直到后端重新可读作业状态为止。
+ *
+ * 页面分两层：
+ *   - 顶部 `ProgramUpdateCard`：**阶段视角**（移植自 evolution）——现在到哪一步、
+ *     有没有新版本、能不能更新，一眼看清；
+ *   - 下方原有区块：**作业视角**——后台任务日志、待更新提交、构建产物归档与回滚、
+ *     容器部署的宿主机更新助手。
  */
 
 const store = useAppUpdateStore()
@@ -270,6 +277,9 @@ onUnmounted(() => {
         从远端仓库拉取新代码、重新构建并重启，或者回退到任意一次历史构建
       </template>
     </p>
+
+    <!-- 程序更新（阶段视角，移植自 evolution）：一眼看清当前阶段与可用版本 -->
+    <ProgramUpdateCard :can-update="true" :busy="inProgress" />
 
     <!-- 当前运行状态 -->
     <section class="farm-card rounded-lg p-4">

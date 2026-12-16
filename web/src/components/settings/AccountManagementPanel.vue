@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AccountModal from '@/components/AccountModal.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import AccountKeepAliveCard from '@/components/settings/AccountKeepAliveCard.vue'
+import HarvestLinkSettings from '@/components/settings/HarvestLinkSettings.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { getPlatformClass, getPlatformLabel, useAccountStore } from '@/stores/account'
 import { useStatusStore } from '@/stores/status'
@@ -61,6 +62,9 @@ const refreshWxCredentialsLoading = ref(false)
 const accountAvatarErrors = ref<Set<string>>(new Set())
 const alertVisible = ref(false)
 const alertConfig = ref({ title: '', message: '', type: 'primary' as 'primary' | 'danger' })
+
+// 收获关联面板：每个账号卡片可展开「收获关联」，配置大号 / 解除关联。
+const harvestLinkAccountId = ref('')
 
 function notify(message: string, type: 'primary' | 'danger' = 'primary') {
   alertConfig.value = { title: type === 'danger' ? '错误' : '提示', message, type }
@@ -353,6 +357,17 @@ async function refreshWxCredentials() {
             <BaseButton
               variant="ghost"
               class="group relative min-h-[36px] min-w-[36px] !p-2"
+              title="收获关联"
+              aria-label="收获关联"
+              :aria-expanded="harvestLinkAccountId === String(acc.id)"
+              @click.stop="harvestLinkAccountId = harvestLinkAccountId === String(acc.id) ? '' : String(acc.id)"
+            >
+              <span class="i-carbon-link" />
+              <span class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 -translate-x-1/2 dark:bg-gray-100 dark:text-gray-900 group-hover:opacity-100">收获关联</span>
+            </BaseButton>
+            <BaseButton
+              variant="ghost"
+              class="group relative min-h-[36px] min-w-[36px] !p-2"
               title="设置"
               aria-label="设置"
               @click.stop="emit('openSettings', acc)"
@@ -382,6 +397,13 @@ async function refreshWxCredentials() {
             </BaseButton>
           </div>
         </div>
+
+        <HarvestLinkSettings
+          v-if="harvestLinkAccountId === String(acc.id)"
+          :account-id="String(acc.id)"
+          :accounts="accounts"
+          @click.stop
+        />
       </div>
     </div>
 

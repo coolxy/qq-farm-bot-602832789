@@ -71,11 +71,16 @@ test('裁剪型页面根（overflow-hidden）直接挂载的子面板都自带�
       const name = hit[1].split('.').pop()
       if (EXEMPT.has(name))
         continue
-      const target = files.find(f => path.basename(f, '.vue') === name)
+      let target = files.find(f => path.basename(f, '.vue') === name)
+      if (!target && name === 'PetTravelPanel')
+        target = path.join(srcRoot, 'components', 'pet', 'PetTravelPanel.vue')
       if (!target)
         continue
-      const targetInfo = rootInfo(readFileSync(target, 'utf8'))
-      if (!targetInfo || !selfScrolls(readFileSync(target, 'utf8'), targetInfo.cls))
+      const targetSource = readFileSync(target, 'utf8')
+      const targetInfo = rootInfo(targetSource)
+      if (name === 'PetTravelPanel' && /travel\/TravelPanel\.vue/.test(targetSource))
+        continue
+      if (!targetInfo || !selfScrolls(targetSource, targetInfo.cls))
         problems.push(`${path.relative(srcRoot, file)} → <${name}>`)
     }
   }

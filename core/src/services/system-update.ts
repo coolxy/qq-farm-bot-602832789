@@ -24,6 +24,7 @@ const path = require('node:path');
 const layout = require('./release-layout');
 const releaseStore = require('./release-store');
 const webBuildInfo = require('./web-build-info');
+const programUpdate = require('./program-update');
 
 export interface IncomingCommitInfo {
     hash: string;
@@ -122,6 +123,25 @@ export interface SystemUpdateStatus {
     dockerAgent: DockerUpdateAgentStatus;
     /** 前端构建产物里记录的版本号（web/dist/version.json），版本号兜底用。 */
     webBuild: number;
+
+    /**
+     * 程序更新阶段机的当前阶段（idle / current / available / queued / applying / applied / failed …）。
+     *
+     * 这是从 evolution 移植来的**阶段化**视图：本地原有的是「作业状态」（running / succeeded / failed），
+     * 两者粒度不同 —— 作业状态回答「后台任务跑完没有」，阶段回答「这次更新走到哪一步了」。
+     * 两者并存：面板上半段用阶段讲人话，下半段用作业日志讲细节。
+     */
+    programUpdatePhase: string;
+    /** 阶段对应的中文标签。 */
+    programUpdatePhaseLabel: string;
+    /** 官方发布通道读到的最新稳定版本号。 */
+    publishedVersion: string | null;
+    /** 官方发布页；仅「来源不可信、请按原部署方式更新」时给出。 */
+    releasePage: string;
+    /** 更新源是否在受信任白名单内。 */
+    trustedOrigin: boolean;
+    /** 更新源不可信时的原因（固定文案）。 */
+    originReason: string;
 }
 
 export interface SystemUpdateServiceOptions {
@@ -146,6 +166,13 @@ export interface SystemUpdateServiceOptions {
      * 跑进容器才能验证；顺手也给特殊部署留了覆盖手段。
      */
     mode?: SystemUpdateStatus['mode'];
+    /**
+     * 跳过更新源可信校验。
+     *
+     * 默认**不**跳过：更新源不在白名单里就意味着允许任意远端往本机写代码。
+     * 这个开关只给测试用（测试用的假仓库没有真实 origin）。
+     */
+    skipOriginTrustCheck?: boolean;
 }
 
 const JOB_FILENAME = 'update-job.json';
@@ -445,6 +472,26 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
     let opChain: Promise<any> = Promise.resolve();
     /** 最近一次探测到的运行形态。作业活性判定要用它决定「看 pid 还是看心跳」。 */
     let lastMode: SystemUpdateStatus['mode'] | null = null;
+    /** 更新源可信性判定结果（每次 getStatus 重新确认，来源可能被改）。 */
+    let trustedOrigin = false;
+    let originReason = '';
+
+    /**
+     * 程序更新阶段机（从 evolution 移植）。
+     *
+     * 与本文件的「作业状态」是两回事：作业状态管后台任务跑没跑完，
+     * 阶段机管这次更新走到哪一步、能不能开始。两个状态文件都在 `core/runtime/` 下，
+     * 后端重启后都读得回来。
+     */
+    const programUpdater = programUpdate.createProgramUpdateService({
+        repoRoot,
+        runtimeDir,
+        remoteRepo: remoteRepo || '',
+        remoteBranch,
+        execGit,
+        fetchImpl,
+        now,
+    });
 
     /** 串行化「检查/拉取/发起更新」这类会互相踩的操作，避免并发点两次。 */
     function withOpMutex<T>(fn: () => Promise<T>): Promise<T> {
@@ -510,13 +557,35 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
      * 容器模式下助手运行在另一个容器里，pid 跨命名空间没有可比性，只能看心跳；
      * 源码模式下仍然看 pid。这里不依赖「上一次 detectEnv 的结果」——面板刷新时
      * 第一个请求可能就是 /job，那时候还没人探测过运行形态。
+     *
+     * 顺带把阶段机推到终态：作业成功 → applied，作业失败 → failed。
+     * 这样「更新完成」只由后台作业的真实结果驱动，不靠前端猜。
      */
     function readJobNow(): PanelUpdateJobState | null {
         const mode = lastMode ?? detectMode();
         const liveness = mode === 'docker'
             ? { kind: 'heartbeat' as const, alive: readDockerAgent().available }
             : { kind: 'pid' as const };
-        return readJobStateResolved(runtimeDir, liveness);
+        const job = readJobStateResolved(runtimeDir, liveness);
+        syncProgramPhaseWithJob(job);
+        return job;
+    }
+
+    /** 作业结束 → 阶段机终态。只在作业确实结束且阶段机还在活动阶段时才推进。 */
+    function syncProgramPhaseWithJob(job: PanelUpdateJobState | null): void {
+        if (!job || job.status === 'running')
+            return;
+        try {
+            if (!programUpdate.ACTIVE_PHASES.has(programUpdater.readPhase()))
+                return;
+            if (job.status === 'succeeded')
+                programUpdater.finish(true);
+            else
+                programUpdater.finish(false, 'apply_failed');
+        }
+        catch {
+            // 阶段机写失败不影响作业结果读取。
+        }
     }
 
     /** 运行形态：显式指定 > 打包 > 容器 > 源码。 */
@@ -768,6 +837,56 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
         }
     }
 
+    /**
+     * 判定更新源是否可信。
+     *
+     * 不可信时**不阻断**已有的 git 更新流程 —— 那条流程由用户自己的 git remote 决定，
+     * 而这里校验的是「程序更新通道」该信任谁。但结果要如实告诉面板：
+     * 来源不在白名单里时，面板不能显示「点一下就能更新」。
+     */
+    async function probeTrustedOrigin(): Promise<void> {
+        if (options.skipOriginTrustCheck) {
+            trustedOrigin = true;
+            originReason = '';
+            return;
+        }
+        try {
+            await programUpdater.assertTrustedOrigin();
+            trustedOrigin = true;
+            originReason = '';
+        }
+        catch (error: any) {
+            trustedOrigin = false;
+            originReason = programUpdater.describeFailure(error?.reason);
+        }
+    }
+
+    /** 程序更新阶段机的对外状态。出错时回落到 idle，不影响面板其它内容。 */
+    async function readProgramUpdateState(): Promise<{
+        programUpdatePhase: string;
+        programUpdatePhaseLabel: string;
+        publishedVersion: string | null;
+        releasePage: string;
+    }> {
+        try {
+            const state = await programUpdater.publicState();
+            return {
+                programUpdatePhase: state.phase,
+                programUpdatePhaseLabel: state.phaseLabel,
+                publishedVersion: state.latestVersion,
+                releasePage: state.releasePage || '',
+            };
+        }
+        catch {
+            return {
+                programUpdatePhase: 'idle',
+                programUpdatePhaseLabel: '尚未检查',
+                publishedVersion: null,
+                releasePage: '',
+            };
+        }
+    }
+
     async function getStatus(): Promise<SystemUpdateStatus> {
         const envInfo = await detectEnv();
         const startup = await readStartupCommit();
@@ -779,6 +898,8 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
         const webInfo = webBuildInfo.readWebBuildInfo(repoRoot);
         const local = readLocalVersion(repoRoot);
         const agent = readDockerAgent();
+        await probeTrustedOrigin();
+        const programState = await readProgramUpdateState();
 
         const base: SystemUpdateStatus = {
             mode: envInfo.mode,
@@ -826,6 +947,12 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
             deployCommand: envInfo.mode === 'docker' ? DOCKER_DEPLOY_COMMAND : '',
             agentEnableCommand: envInfo.mode === 'docker' ? DOCKER_AGENT_ENABLE_COMMAND : '',
             dockerAgent: agent,
+            programUpdatePhase: programState.programUpdatePhase,
+            programUpdatePhaseLabel: programState.programUpdatePhaseLabel,
+            publishedVersion: programState.publishedVersion,
+            releasePage: programState.releasePage,
+            trustedOrigin,
+            originReason,
         };
 
         if (!envInfo.gitSupported) return base;
@@ -877,10 +1004,35 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
      *   - 有 git（源码部署）：`git fetch` 后比对本地与上游的提交数与提交列表；
      *   - 没有 git（容器/打包）：读远端仓库的 `version.json` 比版本号，至少能回答
      *     「远端是不是已经有新版本」，而不是把「没有 git 仓库」当成检查失败。
+     *
+     * 同时推进程序更新阶段机：检查结束后阶段变成 current / available / manual，
+     * 前端卡片据此显示「已是最新」还是「发现新版本」。阶段机失败**不阻断**检查 ——
+     * 它只是附加视图，主体更新能力由本地 git/Docker 通道承担。
+     *
+     * 网络请求要避免重复：容器模式下 `checkRemoteVersion()` 已经读到了远端版本号，
+     * 直接喂给阶段机，不再去打一次 GitHub Release API。
      */
     const checkForUpdates = () => withOpMutex(async () => {
         const envInfo = await detectEnv();
-        if (!envInfo.gitSupported) return checkRemoteVersion();
+        if (!envInfo.gitSupported) {
+            const status = await checkRemoteVersion();
+            // 远端版本已经查到了，喂给阶段机复用，别再打一次网络。
+            try {
+                programUpdater.adoptRemoteVersion(remoteVersion?.version || null, {
+                    reason: remoteCheckError ? remoteCheckError : '',
+                });
+            }
+            catch {
+                // 阶段机是附加视图，喂不进去不影响主体检查。
+            }
+            return status;
+        }
+        try {
+            await programUpdater.check();
+        }
+        catch (error: any) {
+            lastCheckError = programUpdater.describeFailure(error?.reason);
+        }
         return runCheckUnlocked();
     });
 
@@ -1103,6 +1255,14 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
             fromCommit: startup ? startup.slice(0, 7) : repo.shortCommit,
             targetCommit: repo.shortCommit,
         });
+        // 阶段机推进到 queued：面板上半段据此显示「准备更新」，
+        // 后端重启后阶段文件仍在，重启后不会退回「尚未检查」。
+        try {
+            programUpdater.setPhase('queued', { targetCommit: repo.commit });
+        }
+        catch {
+            // 阶段机是附加视图，写不进去不该让已经开始的更新失败。
+        }
         return { job, status: await getStatus() };
     });
 
@@ -1237,6 +1397,8 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
         applyUpdate,
         rollback,
         deleteReleases,
+        /** 程序更新阶段机（从 evolution 移植）：检查、开始、阶段推进、对外状态。 */
+        programUpdate: programUpdater,
         readJob: () => readJobNow(),
         readJobLog,
     };

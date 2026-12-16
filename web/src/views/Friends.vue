@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FriendInteractionItemDto, FriendInteractionResultDto } from '@/stores/friend'
+import type { FriendInteractionItemDto, FriendInteractionResultDto, WatchlistFriend } from '@/stores/friend'
 import { useIntervalFn } from '@vueuse/core'
 import { NButton } from 'naive-ui/es/button'
 import { NButtonGroup } from 'naive-ui/es/button-group'
@@ -62,6 +62,8 @@ const {
   watchlistLoading,
   watchlistSavingGid,
   watchlistError,
+  watchlistMeta,
+  watchlistNotify,
 } = storeToRefs(friendStore)
 const isQqAccount = computed(() => {
   const acc = currentAccount.value
@@ -89,6 +91,38 @@ const friendGidSet = computed(() => new Set(friends.value.map(f => Number(f.gid)
 const watchlistGidSet = computed(() => new Set(watchlistFriends.value.map(item => Number(item.gid))))
 const watchlistByGid = computed(() => new Map(watchlistFriends.value.map(item => [Number(item.gid), item])))
 const blacklistGidSet = computed(() => new Set(blacklist.value.map(item => Number(item.gid))))
+
+// 重点名单管理块条目：名称/头像由后端本地构建返回空值，这里与已加载好友列表
+// 拼接补齐；好友列表为空或账号停止时只显示 GID，操作（恢复/移出）不受影响。
+const watchlistManageItems = computed(() =>
+  watchlistFriends.value.map((item: WatchlistFriend) => {
+    const gid = Number(item.gid)
+    const known = friends.value.find(friend => Number(friend.gid) === gid)
+    return {
+      gid,
+      name: String(item.name || known?.name || known?.remark || ''),
+      avatarUrl: String(item.avatarUrl || (known ? getFriendAvatar(known) : '')),
+      paused: item.paused === true,
+      pausedAt: Number(item.pausedAt) || 0,
+      trailingFailures: Number(item.trailingFailures) || 0,
+    }
+  }),
+)
+
+// 意图通知三态：已生效（Worker 已消费）/ 待应用（账号真实运行中）/
+// 待运行（账号停止，启动后自动应用）。文案以账号实际运行状态为准；
+// notifyAttempted 只表示「尝试过通知」这一事实，不代理运行态，
+// 也不代表已送达或已被消费 —— 消费进度只看 meta.consumedOpSeq。
+const watchlistNotifyText = computed(() => {
+  if (!watchlistNotify.value.saved)
+    return ''
+  const meta = watchlistMeta.value
+  if (meta.opSeq > 0 && meta.consumedOpSeq >= meta.opSeq)
+    return '已生效'
+  return currentAccountRunning.value
+    ? '已保存，等待运行中的账号应用'
+    : '已保存（账号未运行，启动后自动应用）'
+})
 const showGidListModal = ref(false)
 const gidSearchKeyword = ref('')
 
@@ -252,12 +286,43 @@ const filteredFriends = computed(() => {
   })
 })
 
-const totalPages = computed(() => Math.ceil(filteredFriends.value.length / pageSize) || 1)
+// 重点名单分组视图：与 evolution 版一致的「好友 / 可偷 / 可帮忙 / 重点」四个分组。
+// 重点分组按重点名单独立成组；黑名单好友仍可从全部与重点名单管理看到，
+// 但不计入可偷 / 可帮忙这类可互动目标。
+const focusFilters = [
+  { key: 'all', label: '好友', icon: 'i-carbon-user-multiple' },
+  { key: 'steal', label: '可偷', icon: 'i-carbon-crop-growth' },
+  { key: 'help', label: '可帮忙', icon: 'i-carbon-rain-drop' },
+  { key: 'watch', label: '重点', icon: 'i-carbon-star' },
+] as const
+type FocusFilter = typeof focusFilters[number]['key']
+const focusFilter = ref<FocusFilter>('all')
+
+const friendGroups = computed(() => {
+  const result = { all: filteredFriends.value, steal: [] as any[], help: [] as any[], watch: [] as any[] }
+  for (const friend of filteredFriends.value) {
+    const gid = Number(friend.gid)
+    if (watchlistGidSet.value.has(gid))
+      result.watch.push(friend)
+    if (blacklistGidSet.value.has(gid))
+      continue
+    const plant = friend.plant
+    if (Number(plant?.stealNum) > 0)
+      result.steal.push(friend)
+    if (Number(plant?.dryNum) > 0 || Number(plant?.weedNum) > 0 || Number(plant?.insectNum) > 0)
+      result.help.push(friend)
+  }
+  return result
+})
+
+const focusFilteredFriends = computed(() => friendGroups.value[focusFilter.value])
+
+const totalPages = computed(() => Math.ceil(focusFilteredFriends.value.length / pageSize) || 1)
 
 const paginatedFriends = computed(() => {
   const start = (currentPage.value - 1) * pageSize
   const end = start + pageSize
-  return filteredFriends.value.slice(start, end)
+  return focusFilteredFriends.value.slice(start, end)
 })
 
 // 好友上场宠物徽标：后端按天缓存，进好友农场时顺手更新，另有每日同步补齐，展示不触发任何请求
@@ -294,6 +359,11 @@ function friendPetBadge(friend: any) {
 }
 
 watch(searchKeyword, () => {
+  currentPage.value = 1
+})
+
+// 切换分组后回到第一页：分组数量不同，停在旧页会看到空白列表。
+watch(focusFilter, () => {
   currentPage.value = 1
 })
 
@@ -992,7 +1062,7 @@ async function handleBatchAddKnownFriendGids() {
     <!-- 密友页签自带概览条与刷新按钮，这里不再渲染空操作栏，否则页签和内容之间会留出整行空白。 -->
     <div v-if="activeTab !== 'closefriends'" class="page-toolbar panel-sticky panel-sticky--page">
       <span class="text-sm text-gray-500">
-        <template v-if="activeTab === 'friends'">共 {{ filteredFriends.length }}/{{ friends.length }} 名好友</template>
+        <template v-if="activeTab === 'friends'">共 {{ filteredFriends.length }}/{{ friends.length }} 名好友<template v-if="focusFilter !== 'all'"> · {{ focusFilters.find(item => item.key === focusFilter)?.label }} {{ friendGroups[focusFilter].length }} 人</template></template>
         <template v-else-if="activeTab === 'blacklist'">共 {{ blacklist.length }} 人</template>
         <template v-else-if="activeTab === 'visitors'">共 {{ filteredInteractRecords.length }}/{{ interactRecords.length }} 条记录</template>
       </span>
@@ -1028,42 +1098,86 @@ async function handleBatchAddKnownFriendGids() {
 
     <template v-else>
       <div v-if="activeTab === 'friends'" class="space-y-4">
-        <section class="mb-4 border border-violet-200 rounded-2xl bg-white p-4 shadow-md dark:border-violet-700/50 dark:bg-gray-800">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 class="flex items-center gap-2 text-lg text-gray-700 font-semibold dark:text-gray-200">
-                <span class="i-carbon-flag text-violet-500" />重点监控 <span class="text-sm text-gray-400 font-normal">{{ watchlistFriends.length }}</span>
-              </h3>
-              <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                重点好友优先巡查；连续遇到好友关系失效后会暂停普通巡查，可手动恢复或移除。
-              </p>
-            </div>
-            <NButton size="small" secondary :loading="watchlistLoading" @click="currentAccountId && friendStore.fetchWatchlist(currentAccountId)">
-              刷新名单
-            </NButton>
-          </div>
-          <p v-if="watchlistError" class="mt-2 text-sm text-red-600 dark:text-red-300" role="alert">
+        <!-- 重点名单管理块：配置 + 暂停镜像纯本地构建，账号停止 / 好友列表为空时
+             也可加载与操作；暂停只拦普通基线巡田，其余巡田路径照常。 -->
+        <details class="mb-4 border border-gray-200 rounded-2xl bg-white px-4 py-3 shadow-md dark:border-gray-700/50 dark:bg-gray-800" :open="watchlistManageItems.some(item => item.paused)">
+          <summary class="cursor-pointer text-sm">
+            <span class="inline-flex flex-wrap items-center gap-2">
+              <span class="text-gray-700 font-semibold dark:text-gray-200">重点监控管理</span>
+              <span class="text-xs text-gray-400 dark:text-gray-500">{{ watchlistManageItems.length }} 个目标</span>
+              <span
+                v-if="watchlistNotifyText"
+                class="rounded px-2 py-0.5 text-xs"
+                :class="watchlistNotifyText === '已生效'
+                  ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                  : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'"
+              >
+                {{ watchlistNotifyText }}
+              </span>
+            </span>
+          </summary>
+
+          <p v-if="watchlistError" class="mt-3 text-sm text-red-600 dark:text-red-300" role="alert">
             {{ watchlistError }}
           </p>
-          <div v-if="watchlistLoading && watchlistFriends.length === 0" class="py-4 text-center text-sm text-gray-400">
+          <div v-if="watchlistLoading && watchlistManageItems.length === 0" class="mt-3 py-4 text-center text-sm text-gray-400">
             正在读取重点监控名单…
           </div>
-          <div v-else-if="watchlistFriends.length === 0" class="py-4 text-center text-sm text-gray-400">
-            尚未添加重点好友，可在好友卡片的「更多操作」中加入。
+          <div v-else-if="watchlistManageItems.length === 0" class="mt-3 text-sm text-gray-400">
+            暂无重点监控好友；在下方好友列表点"重点监控"即可添加。
           </div>
-          <div v-else class="mt-3 flex flex-wrap gap-2">
-            <div v-for="item in watchlistFriends" :key="item.gid" class="flex items-center gap-2 border rounded-xl px-3 py-2" :class="item.paused ? 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/20' : 'border-violet-200 bg-violet-50 dark:border-violet-800 dark:bg-violet-950/20'">
-              <span class="max-w-40 truncate text-sm font-medium">{{ friends.find(friend => Number(friend.gid) === item.gid)?.name || item.name || `GID:${item.gid}` }}</span>
-              <span class="text-xs" :class="item.paused ? 'text-amber-700 dark:text-amber-300' : 'text-violet-700 dark:text-violet-300'">{{ item.paused ? `已暂停 (${item.trailingFailures}/3)` : '监控中' }}</span>
-              <NButton v-if="item.paused" size="tiny" secondary :loading="watchlistSavingGid === item.gid" @click="handleResumeWatchlist(item, $event)">
-                恢复
-              </NButton>
-              <NButton size="tiny" quaternary type="error" :loading="watchlistSavingGid === item.gid" aria-label="移除重点监控" @click="currentAccountId && friendStore.removeWatchlist(currentAccountId, item.gid)">
-                移除
-              </NButton>
+
+          <div v-else class="mt-3 space-y-2">
+            <div
+              v-for="item in watchlistManageItems"
+              :key="item.gid"
+              class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-700/50"
+            >
+              <div class="min-w-0 flex flex-wrap items-center gap-2">
+                <span class="[overflow-wrap:anywhere] min-w-0 text-sm text-gray-800 font-medium dark:text-gray-200">
+                  {{ item.name || `GID:${item.gid}` }}
+                </span>
+                <span
+                  v-if="item.paused"
+                  class="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                >
+                  基线巡田已暂停（连续被拒 {{ item.trailingFailures }} 次）
+                </span>
+                <span
+                  v-else
+                  class="rounded bg-yellow-100 px-1.5 py-0.5 text-xs text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
+                >
+                  重点监控中
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <NButton
+                  v-if="item.paused"
+                  size="tiny"
+                  secondary
+                  :loading="watchlistSavingGid === item.gid"
+                  @click="handleResumeWatchlist(item, $event)"
+                >
+                  恢复巡田
+                </NButton>
+                <NButton
+                  size="tiny"
+                  quaternary
+                  type="error"
+                  :loading="watchlistSavingGid === item.gid"
+                  :aria-label="`移出重点监控 ${item.name || item.gid}`"
+                  @click="currentAccountId && friendStore.removeWatchlist(currentAccountId, item.gid)"
+                >
+                  移出名单
+                </NButton>
+              </div>
             </div>
           </div>
-        </section>
+
+          <p class="mt-3 text-xs text-gray-400">
+            好友删除后连续三次进门被拒才会暂停，且只暂停普通基线巡田；在线、活跃、观察窗、成熟到点与手动操作照常，真实进门成功自动恢复。
+          </p>
+        </details>
 
         <form v-if="currentAccountId && isQqAccount" class="mb-4 border farm-card border-amber-200 rounded-2xl bg-white p-4 shadow-md dark:border-amber-700/50 dark:bg-gray-800" @submit.prevent="handleSaveKnownFriendSettings">
           <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -1144,6 +1258,45 @@ async function handleBatchAddKnownFriendGids() {
         </div>
 
         <template v-else>
+          <!-- 分组视图：与 evolution 版一致的「好友 / 可偷 / 可帮忙 / 重点」 -->
+          <div class="mb-3 flex flex-wrap items-center gap-2">
+            <button
+              v-for="filter in focusFilters"
+              :key="filter.key"
+              class="min-h-9 rounded-xl px-3 py-1 text-xs transition"
+              :aria-pressed="focusFilter === filter.key"
+              :class="focusFilter === filter.key
+                ? 'text-white'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'"
+              :style="focusFilter === filter.key ? { background: 'var(--theme-gradient)' } : {}"
+              @click="focusFilter = filter.key"
+            >
+              <span :class="filter.icon" class="mr-1" />
+              {{ filter.label }}
+              <span class="ml-1 opacity-75">
+                ({{ friendGroups[filter.key].length }})
+              </span>
+            </button>
+          </div>
+
+          <div
+            v-if="focusFilteredFriends.length === 0"
+            class="farm-card rounded-2xl bg-white p-8 text-center text-gray-500 shadow-md dark:bg-gray-800"
+          >
+            <template v-if="focusFilter === 'watch'">
+              暂无重点监控好友，可在好友列表点「重点监控」加入。
+            </template>
+            <template v-else-if="focusFilter === 'steal'">
+              暂无可偷的好友。
+            </template>
+            <template v-else-if="focusFilter === 'help'">
+              暂无需要帮忙（除草 / 除虫 / 浇水）的好友。
+            </template>
+            <template v-else>
+              当前筛选下没有好友。
+            </template>
+          </div>
+
           <div
             v-for="friend in paginatedFriends"
             :key="friend.gid"
@@ -1177,7 +1330,7 @@ async function handleBatchAddKnownFriendGids() {
                   <span class="friend-gid">{{ friend.gid }}</span>
                   <span v-if="blacklistGidSet.has(Number(friend.gid))" class="f-tag f-tag--blocked">已屏蔽</span>
                   <span v-if="watchlistGidSet.has(Number(friend.gid))" class="f-tag f-tag--watchlist" :title="watchlistByGid.get(Number(friend.gid))?.paused ? '普通巡查已暂停，可手动恢复重点监控' : '重点监控中'">
-                    <span class="i-carbon-flag" />{{ watchlistByGid.get(Number(friend.gid))?.paused ? '重点暂停' : '重点监控' }}
+                    <span class="i-carbon-star-filled" />{{ watchlistByGid.get(Number(friend.gid))?.paused ? '重点暂停' : '重点监控' }}
                   </span>
                 </div>
                 <div class="friend-tags">
@@ -1219,6 +1372,19 @@ async function handleBatchAddKnownFriendGids() {
                     <span class="i-carbon-debug" />
                   </template>
                   捣乱
+                </NButton>
+                <NButton
+                  size="small"
+                  secondary
+                  :type="watchlistGidSet.has(Number(friend.gid)) ? 'warning' : 'default'"
+                  :loading="watchlistSavingGid === Number(friend.gid)"
+                  :title="watchlistGidSet.has(Number(friend.gid)) ? '取消重点监控' : '重点监控：更敏感盯梢、成熟优先偷、提前60秒布控'"
+                  @click="handleToggleWatchlist(friend, $event)"
+                >
+                  <template #icon>
+                    <span :class="watchlistGidSet.has(Number(friend.gid)) ? 'i-carbon-star-filled' : 'i-carbon-star'" />
+                  </template>
+                  {{ watchlistGidSet.has(Number(friend.gid)) ? '已重点' : '重点监控' }}
                 </NButton>
                 <NDropdown trigger="click" placement="bottom-end" :options="friendMoreOptions(friend)" @select="(key: string) => handleFriendMore(key, friend)">
                   <NButton size="small" quaternary circle title="更多操作" aria-label="更多操作">
@@ -1372,10 +1538,10 @@ async function handleBatchAddKnownFriendGids() {
           </div>
 
           <!-- 分页控件 -->
-          <div v-if="filteredFriends.length > pageSize" class="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <div v-if="focusFilteredFriends.length > pageSize" class="mt-4 flex flex-wrap items-center justify-center gap-2">
             <NPagination v-model:page="currentPage" :page-count="totalPages" />
             <span class="text-sm text-gray-500 dark:text-gray-400">
-              共 {{ filteredFriends.length }} 位好友
+              共 {{ focusFilteredFriends.length }} 位好友
             </span>
           </div>
         </template>
@@ -1765,9 +1931,10 @@ async function handleBatchAddKnownFriendGids() {
   background: var(--ui-surface-soft);
 }
 
+/* 重点监控徽章：与 evolution 版一致用黄色（星标语义），区别于黑名单的灰色。 */
 .f-tag--watchlist {
-  color: var(--ui-violet);
-  background: var(--ui-violet-soft);
+  color: var(--ui-warning);
+  background: var(--ui-warning-soft);
   font-weight: var(--fw-600);
 }
 

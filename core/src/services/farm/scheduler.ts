@@ -181,17 +181,29 @@ async function harvestMatureOwnLandsOnce(actions: string[], propagateErrors: boo
 
     try {
         const harvestReply = await harvest(harvestable);
-        actions.push(`施肥后收获${harvestable.length}`);
-        recordOperation('harvest', harvestable.length);
+        // 关联收获时只有「已被大号偷过」的地块会真的收成，记账按实际收成的算。
+        const linkedActive = Array.isArray(harvestReply?.linkedHarvestLandIds);
+        const confirmedIds: number[] = linkedActive
+            ? harvestReply.linkedHarvestLandIds.map((id: any) => toNum(id)).filter((id: number) => id > 0)
+            : [];
+        const actuallyHarvested = linkedActive ? confirmedIds : [...harvestable];
+        if (!actuallyHarvested.length) {
+            log('收获', `施肥后关联收获暂缓（等待大号偷取 ${harvestable.length} 块）`, {
+                module: 'farm', event: '关联收获', result: 'waiting', count: harvestable.length,
+            });
+            return 0;
+        }
+        actions.push(`施肥后收获${actuallyHarvested.length}`);
+        recordOperation('harvest', actuallyHarvested.length);
         farmLedger.recordHarvest({
-            harvestCount: harvestable.length,
+            harvestCount: actuallyHarvested.length,
             harvestInfo: analysis.harvestableInfo
-                .filter((info: any) => harvestable.includes(toNum(info.landId)))
+                .filter((info: any) => actuallyHarvested.includes(toNum(info.landId)))
                 .map((info: any) => ({ landId: toNum(info.landId), plantId: toNum(info.plantId), name: info.name, exp: toNum(info.exp) })),
         });
         networkEvents.emit('farmHarvested', {
-            count: harvestable.length,
-            landIds: [...harvestable],
+            count: actuallyHarvested.length,
+            landIds: [...actuallyHarvested],
             opType: 'fertilizer_followup',
         });
         // 宠物资本模式：施肥后跟随收获同样触发召回。
@@ -200,16 +212,16 @@ async function harvestMatureOwnLandsOnce(actions: string[], propagateErrors: boo
         } catch (e: any) {
             logWarn('宠物', `资本模式召回调度失败: ${e?.message || e}`);
         }
-        log('收获', `施肥后立即收获 ${harvestable.length} 块土地`, {
+        log('收获', `施肥后立即收获 ${actuallyHarvested.length} 块土地`, {
             module: 'farm',
             event: '施肥后收获作物',
             result: 'ok',
-            count: harvestable.length,
-            landIds: [...harvestable],
+            count: actuallyHarvested.length,
+            landIds: [...actuallyHarvested],
         });
-        const classified = await resolveRemovableHarvestedLands(harvestable, harvestReply);
+        const classified = await resolveRemovableHarvestedLands(actuallyHarvested, harvestReply);
         await runMultiSeasonFertilizer(classified.growing, propagateErrors);
-        return harvestable.length;
+        return actuallyHarvested.length;
     } catch (e: any) {
         logWarn('收获', `施肥后立即收获失败: ${e.message}`, {
             module: 'farm',
@@ -329,43 +341,66 @@ async function runFarmOperation(
             const plannedMatureAtSec = ownMaturity.getOwnFarmMaturityAtSec();
             try {
                 harvestReply = await harvest(harvestable);
-                // 抢收延迟埋点：服务端成熟墙钟 → 收获回包的时间差。日志里直接能看到
-                // 到底是调度拖了（lagSec 大）还是只是请求往返（lagSec 1~2 秒）。
-                const harvestedAtSec = getServerTimeSec();
-                const lagBaseSec = plannedMatureAtSec > 0 && plannedMatureAtSec <= harvestedAtSec
-                    ? plannedMatureAtSec
-                    : 0;
-                const lagSec = lagBaseSec > 0 ? harvestedAtSec - lagBaseSec : 0;
-                log('收获', `收获完成 ${harvestable.length} 块土地`, {
-                    module: 'farm',
-                    event: '收获作物',
-                    result: 'ok',
-                    count: harvestable.length,
-                    landIds: [...harvestable],
-                    matureAtSec: lagBaseSec || undefined,
-                    lagSec: lagBaseSec > 0 ? lagSec : undefined,
-                });
-                actions.push(`收获${harvestable.length}`);
-                recordOperation('harvest', harvestable.length);
-                farmLedger.recordHarvest({
-                    harvestCount: harvestable.length,
-                    harvestInfo: status.harvestableInfo
-                        .filter((info: any) => harvestable.includes(toNum(info.landId)))
-                        .map((info: any) => ({ landId: toNum(info.landId), plantId: toNum(info.plantId), name: info.name, exp: toNum(info.exp) })),
-                });
-                harvestedLandIds = [...harvestable];
-                // 这批作物已经收掉，把「到点未收」的计划清掉，后续让路检查不会误判。
-                ownMaturity.consumeDueOwnMaturity();
-                networkEvents.emit('farmHarvested', {
-                    count: harvestable.length,
-                    landIds: [...harvestable],
-                    opType,
-                });
-                // 宠物资本模式：收获完成后召回守护宠物。
-                try {
-                    require('../capital-mode').handleFarmHarvested();
-                } catch (e: any) {
-                    logWarn('宠物', `资本模式召回调度失败: ${e?.message || e}`);
+                // 关联收获时，服务端只放行了「已被大号偷过」的那几块；
+                // 其余地块仍在地里，记账必须按实际收成的地块算，否则面板会把
+                // 没收到的菜算进今日收益，还会让这批地永远进不了补种队列。
+                const confirmedIds: number[] = Array.isArray(harvestReply?.linkedHarvestLandIds)
+                    ? harvestReply.linkedHarvestLandIds.map((id: any) => toNum(id)).filter((id: number) => id > 0)
+                    : [];
+                const linkedHarvestActive = Array.isArray(harvestReply?.linkedHarvestLandIds);
+                const actuallyHarvested = linkedHarvestActive ? confirmedIds : [...harvestable];
+                if (linkedHarvestActive && actuallyHarvested.length < harvestable.length) {
+                    log('收获', `关联收获完成 ${actuallyHarvested.length}/${harvestable.length} 块（其余等待大号偷取）`, {
+                        module: 'farm',
+                        event: '关联收获',
+                        result: 'waiting',
+                        count: actuallyHarvested.length,
+                        pending: harvestable.length - actuallyHarvested.length,
+                        landIds: actuallyHarvested,
+                    });
+                }
+                if (!actuallyHarvested.length) {
+                    // 一块都没收成：不要走收获成功的后续流程（不记收益、不清成熟计划）。
+                    // 成熟计划保持原样，等大号回执到达后下一轮再收。
+                } else {
+                    // 抢收延迟埋点：服务端成熟墙钟 → 收获回包的时间差。日志里直接能看到
+                    // 到底是调度拖了（lagSec 大）还是只是请求往返（lagSec 1~2 秒）。
+                    const harvestedAtSec = getServerTimeSec();
+                    const lagBaseSec = plannedMatureAtSec > 0 && plannedMatureAtSec <= harvestedAtSec
+                        ? plannedMatureAtSec
+                        : 0;
+                    const lagSec = lagBaseSec > 0 ? harvestedAtSec - lagBaseSec : 0;
+                    log('收获', `收获完成 ${actuallyHarvested.length} 块土地`, {
+                        module: 'farm',
+                        event: '收获作物',
+                        result: 'ok',
+                        count: actuallyHarvested.length,
+                        landIds: [...actuallyHarvested],
+                        matureAtSec: lagBaseSec || undefined,
+                        lagSec: lagBaseSec > 0 ? lagSec : undefined,
+                    });
+                    actions.push(`收获${actuallyHarvested.length}`);
+                    recordOperation('harvest', actuallyHarvested.length);
+                    farmLedger.recordHarvest({
+                        harvestCount: actuallyHarvested.length,
+                        harvestInfo: status.harvestableInfo
+                            .filter((info: any) => actuallyHarvested.includes(toNum(info.landId)))
+                            .map((info: any) => ({ landId: toNum(info.landId), plantId: toNum(info.plantId), name: info.name, exp: toNum(info.exp) })),
+                    });
+                    harvestedLandIds = [...actuallyHarvested];
+                    // 这批作物已经收掉，把「到点未收」的计划清掉，后续让路检查不会误判。
+                    ownMaturity.consumeDueOwnMaturity();
+                    networkEvents.emit('farmHarvested', {
+                        count: actuallyHarvested.length,
+                        landIds: [...actuallyHarvested],
+                        opType,
+                    });
+                    // 宠物资本模式：收获完成后召回守护宠物。
+                    try {
+                        require('../capital-mode').handleFarmHarvested();
+                    } catch (e: any) {
+                        logWarn('宠物', `资本模式召回调度失败: ${e?.message || e}`);
+                    }
                 }
             } catch (e: any) {
                 logWarn('收获', e.message, {

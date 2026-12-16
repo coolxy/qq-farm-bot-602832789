@@ -69,15 +69,112 @@ async function getAllLands(): Promise<any> {
     return fetchAllLandsRaw();
 }
 
+/**
+ * 自家收获。
+ *
+ * 关联了收获联动的小号不能直接收成熟作物：必须先被大号偷过，才能拿到
+ * 「被偷补偿」。所以这里先过一道安全过滤：
+ *   - 有联动关系 → 只放行「已拿到大号偷取回执、且服务端 stealers 里确实有大号」的地块；
+ *   - 关联收获必须用 is_all=false，否则包里有一块没被偷的地就整包失败；
+ *   - 收获完再回读一次地块，确认作物确实变了或地空了，才算收成。
+ */
 async function harvest(landIds: number[]): Promise<any> {
     const state = getUserState();
+    const accountId = process.env.FARM_ACCOUNT_ID || '';
+    let selection: any = { ids: landIds, linked: false, crops: {} as Record<number, string> };
+    if (accountId) {
+        const linkedHarvest = require('../linked-harvest').linkedHarvest;
+        const { getCurrentPhase } = require('./land-analysis');
+        const { PlantPhase } = require('../../config/config');
+        selection = await linkedHarvest.select(
+            accountId,
+            state.gid,
+            landIds,
+            getAllLands,
+            (plant: any) => getCurrentPhase(plant?.phases, false, '', Number(plant?.id) || 0)?.phase === PlantPhase.MATURE,
+            log,
+        );
+    }
+    const ids = Array.isArray(selection?.ids) ? selection.ids : [];
+    if (!ids.length) {
+        // 关联小号在拿到大号回执前不能收菜：直接返回空回包，不发请求。
+        if (selection?.linked) {
+            log('收获', '关联收获等待大号偷取确认，本次不收获', {
+                module: 'farm', event: '关联收获', result: 'waiting',
+            });
+            return { land: [], items: [] };
+        }
+        return { land: [], items: [] };
+    }
     const body = types.HarvestRequest.encode(types.HarvestRequest.create({
-        land_ids: landIds,
+        land_ids: ids,
         host_gid: toLong(state.gid),
-        is_all: true,
+        // 关联收获必须逐块指定：is_all=true 时包里只要有一块没被偷的地就整包失败。
+        is_all: selection?.linked ? false : true,
     })).finish();
     const { body: replyBody } = await sendMsgAsync('gamepb.plantpb.PlantService', 'Harvest', body);
-    return types.HarvestReply.decode(replyBody);
+    const reply: any = types.HarvestReply.decode(replyBody);
+    if (!selection?.linked) return reply;
+    const confirmed = await verifyLinkedHarvest(reply, selection);
+    reply.linkedHarvestLandIds = confirmed;
+    try {
+        require('../linked-harvest').linkedHarvest.clearConfirmed(confirmed);
+    } catch { /* 清理失败不影响本次收获结果 */ }
+    return reply;
+}
+
+/**
+ * 关联收获的回包校验：读回地块，确认作物确实换了一季 / 换了种 / 枯了 / 地空了。
+ * 确认不了就不算收成 —— 小号宁可下一轮再来，也不能把没偷到的菜当收成记上。
+ *
+ * @param readLands 回读地块的函数（可注入，便于测试）
+ */
+async function verifyLinkedHarvest(reply: any, selection: any, readLands?: () => Promise<any>): Promise<number[]> {
+    const wanted = new Set((selection.ids || []).map(Number));
+    const crops: Record<string, string> = selection.crops || {};
+    const confirmed = new Set<number>();
+    const { cropStamp } = require('../linked-harvest');
+    const { getCurrentPhase } = require('./land-analysis');
+    const { PlantPhase } = require('../../config/config');
+
+    const check = (lands: any[], full: boolean): void => {
+        for (const land of lands || []) {
+            const id = Number(land?.id);
+            if (!wanted.has(id) || confirmed.has(id)) continue;
+            const stamp = String(crops[id] ?? crops[String(id)] ?? '');
+            if (!stamp) continue;
+            const plant = land?.plant;
+            if (!plant) {
+                // 增量回包可能不带 plant；全量快照里地块空 = 收成了。
+                if (full && land?.unlocked && !Number(land?.master_land_id)) confirmed.add(id);
+                continue;
+            }
+            const phase = getCurrentPhase(plant.phases, false, '', Number(plant.id) || 0)?.phase;
+            if (phase === PlantPhase.DEAD) {
+                confirmed.add(id);
+                continue;
+            }
+            if (!cropStamp(plant)) continue;
+            if (!(phase >= PlantPhase.SEED && phase <= PlantPhase.MATURE)) continue;
+            const [previousPlant, previousSeason, previousStart] = stamp.split('/');
+            const changedCrop = String(plant.id) !== previousPlant;
+            const changedSeason = Number(plant.season) > 0 && Number(previousSeason) > 0
+                && String(plant.season) !== previousSeason;
+            // 只是时间戳变了、作物和季次都没变 —— 说明还是那一季，不能算收成。
+            const startedGrowing = phase < PlantPhase.MATURE
+                && String(plant.phases?.[0]?.begin_time) !== previousStart;
+            if (changedCrop || changedSeason || startedGrowing) confirmed.add(id);
+        }
+    };
+
+    check(reply?.land, false);
+    if (confirmed.size < wanted.size) {
+        try {
+            const snapshot = readLands ? await readLands() : await getAllLands();
+            check(snapshot?.lands, true);
+        } catch { /* 回读失败就按回包证据算 */ }
+    }
+    return [...confirmed];
 }
 
 async function waterLand(landIds: number[]): Promise<any> {
@@ -473,6 +570,7 @@ module.exports = {
     sendPlantRequest,
     getAllLands,
     harvest,
+    verifyLinkedHarvest,
     waterLand,
     farming,
     encodeOwnFarmingRequest,

@@ -351,6 +351,8 @@ function createWorkerManager(options: WorkerManagerOptions) {
             autoDeleteTriggered: false,
             terminalHandled: false,
             wsError: null,
+            startedAt: Date.now(),
+            sessionEpoch: require('node:crypto').randomUUID(),
         };
         // 子进程已创建但还没连上游戏服：这段时间面板要显示「登录中」，
         // 而不是跟着 `running=true` 一起显示「运行中」。
@@ -359,6 +361,7 @@ function createWorkerManager(options: WorkerManagerOptions) {
         const initialConfigSnapshot = buildConfigSnapshotForAccount(account.id);
         child.send({
             type: 'start',
+            sessionEpoch: workers[account.id].sessionEpoch,
             config: {
                 code: account.code,
                 platform: account.platform,
@@ -526,6 +529,26 @@ function createWorkerManager(options: WorkerManagerOptions) {
                 : {};
             const accountUpdate: any = { id: accountId };
             let profileChanged = false;
+
+            // 游戏 GID 与会话代号：收获关联靠这两样确认「联动消息来自当前这一代会话」。
+            // GID 变化 = 换了游戏角色，此时旧的收获关联必须解除（身份变了）。
+            // 会话代号每次 Worker 启动换一次，账号重启后上一代的迟到消息立刻作废。
+            const liveGid = String((msg.data && msg.data.status && msg.data.status.gid) || '').trim();
+            if (liveGid) {
+                const knownGid = String(worker.gameGid || '').trim();
+                if (knownGid !== liveGid) {
+                    worker.gameGid = liveGid;
+                    accountUpdate.gid = liveGid;
+                    profileChanged = true;
+                }
+                const sessionEpoch = String(worker.sessionEpoch || '');
+                const knownGeneration = String(worker.sessionGeneration || '');
+                if (sessionEpoch && knownGeneration !== sessionEpoch) {
+                    worker.sessionGeneration = sessionEpoch;
+                    accountUpdate.sessionGeneration = sessionEpoch;
+                    profileChanged = true;
+                }
+            }
 
             if (profile.name) {
                 const newNick = String(profile.name).trim();
@@ -723,6 +746,12 @@ function createWorkerManager(options: WorkerManagerOptions) {
                 if (worker_process && worker_process.process) {
                     safeSend(worker_process.process, { type: 'config_sync', config: buildConfigSnapshotForAccount(accountId) });
                 }
+            }
+        } else if (msg.type === 'linked_harvest_ready' || msg.type === 'linked_harvest_actor') {
+            try {
+                require('../services/linked-harvest').relayLinkedHarvest(String(accountId), msg, workers);
+            } catch (error: any) {
+                log('错误', `收获关联消息转发失败：${error?.message || error}`, { accountId: String(accountId), accountName: worker.name });
             }
         } else if (msg.type === 'watchlist_state_sync') {
             try {

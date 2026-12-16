@@ -15,6 +15,13 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.65.3 | #382 | 2026-12-17 | 重点监控前端展示对齐 evolution 版 | — |
+| v3.65.2 | #381 | 2026-12-17 | 修复程序更新的陈旧状态：代码变了但旧结论还在显示 | — |
+| v3.65.1 | #380 | 2026-12-17 | 修复程序更新的「不能一键安装」误判（installable 判据用错） | — |
+| v3.65.0 | #379 | 2026-12-17 | 程序更新功能移植（evolution 完整移植，六项移植之六） | — |
+| v3.63.1 | #378 | 2026-12-17 | 常规更新 | — |
+| v3.63.0 | #377 | 2026-12-17 | 收获关联功能移植（evolution 完整移植，六项移植之五） | — |
+| v3.62.0 | #376 | 2026-12-16 | 宠物游历 evolution 页面接入（六项移植之四，收尾验证中） | — |
 | v3.61.0 | #375 | 2026-12-16 | 好友管理「重点监控」功能移植 | — |
 | v3.60.0 | #373 | 2026-12-16 | 牧场概览页整体移植 evolution 版（前后端完整移植） | — |
 | v3.59.0 | #372 | 2026-12-16 | 农场概览页整体移植 evolution 版（前后端完整移植：风景头部 / 下次检查 / 资产库存 / 连接详情 / 农场收益 / 今日统计 / 今日事件 / 异常降速） | — |
@@ -343,6 +350,137 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### v3.65.3（#382） · 重点监控前端展示对齐 evolution 版
+
+- 背景：重点监控功能本身（v3.61.0 · #375）已完整移植，后端契约（`/api/friend-watchlist` 的 `data` / `meta.opSeq` / `meta.consumedOpSeq` / `paused` / `pausedAt` / `trailingFailures`）与 evolution 完全一致，但**前端展示层还停在本地版自己的一版形态**，与 evolution 不一致。
+- 逐项差异与改法：
+
+  | # | evolution 形态 | 改动前本地形态 | 改法 |
+  |---|---|---|---|
+  | 1 | 「重点监控管理」`<details>` 折叠卡片，带「N 个目标」计数 | 紫色边框大 `section`，常驻展开 | 改成 `<details>` 折叠卡片；**有暂停项时自动展开**（`:open="watchlistManageItems.some(item => item.paused)"`），标题旁显示目标数 |
+  | 2 | 意图通知三态徽章 | 完全没有 | 新增 `watchlistNotifyText`：已生效（绿）/ 已保存，等待运行中的账号应用（琥珀）/ 已保存（账号未运行，启动后自动应用）（琥珀） |
+  | 3 | 「重点」分组视图（好友 / 可偷 / 可帮忙 / 重点） | 只能在标签里看，没有分组 | 新增 `focusFilters` + `friendGroups` + `focusFilter`，分组 Tab 带各组数量；**黑名单好友仍可从全部与重点名单管理看到，但不计入可偷 / 可帮忙** |
+  | 4 | 好友卡片上的黄色星标按钮，直接切换重点监控 | 只能从「更多操作」下拉里切 | 在好友卡片操作区新增星标按钮（已重点=实心星，未重点=空心星），tooltip 沿用 evolution 文案「重点监控：更敏感盯梢、成熟优先偷、提前60秒布控」；下拉菜单入口保留 |
+  | 5 | 黄色「重点监控」徽章 | 紫色 `f-tag--watchlist` + `i-carbon-flag` 图标 | 徽章改用警告色（黄色）令牌 `--ui-warning`，图标改 `i-carbon-star-filled`；暂停态文案保留为「重点暂停」 |
+
+- **通知三态的判据是「Worker 已消费」而不是「已尝试广播」**：`watchlistNotify.notifyAttempted` 只表示「尝试过向 Worker 广播」，既不代理运行态也不代表已送达；真正的消费进度看 `meta.consumedOpSeq >= meta.opSeq`。文案分三态：
+  - `已生效` —— 消费版本已追上意图版本；
+  - `已保存，等待运行中的账号应用` —— 账号在运行但 Worker 还没吃到；
+  - `已保存（账号未运行，启动后自动应用）` —— 账号没跑，意图会在启动后自动应用。
+- **store 补齐版本守卫**：新增 `watchlistMeta`（`opSeq` / `consumedOpSeq`）与 `watchlistNotify`（`saved` / `notifyAttempted`）两个状态；所有名单响应统一走 `applyWatchlistResponse()`，服务端意图版本比本地旧的一律拒绝（返回 false，不得回退名单与元数据），同版本的消费进度只前进不回退。覆盖「乱序到达的旧写响应」与「旧 GET 快照」两种回退路径。切号时一并重置这两个状态。
+- **动态图标补 safelist**：分组 Tab 的图标与星标按钮的图标都用动态 `:class` 绑定，UnoCSS 静态扫描扫不到，漏进 safelist 会渲染成空白方块。已补 `i-carbon-star-filled` 与 `i-carbon-user-multiple`（`i-carbon-crop-growth` / `i-carbon-rain-drop` 原本已在列）。
+- 顺带修复：`web/dist/assets/` 目录此前丢失（只剩 `index.html` + `game-config`），index.html 引用的 bundle 全部 404 → 前端白屏。已重新构建并同步进 `dist`、补回 1744 张作物阶段贴图，页面恢复正常。
+- 新增前端测试 `web/tests/watchlist-evolution-display.test.mjs`（13 项），钉死上述展示契约：折叠卡片结构、通知三态文案与配色、消费版本判据、四分组定义、黑名单排除规则、星标按钮直绑切换、徽章配色令牌、store 版本守卫与导出、切号重置、safelist 完整性、Dashboard 成熟观察卡片。其中一条对照 evolution 源文件核验关键文案，防止「抄错参照物」。
+- 验证：`npx vue-tsc -b` 通过；本次改动 ESLint 0 error；Web 全量测试 524/524 通过；前端构建产物已同步并生效（`/assets/index-DYM9Rx74.js` 与新 CSS 均 200）。
+
+### 2026-12-17 · v3.65.2（#381） · 修复程序更新的陈旧状态：代码变了但旧结论还在显示
+
+- 现象：3007 实机验证时，`/api/program-update` 返回 `currentVersion: 3.65.1` 但 `latestVersion: 3.65.0` —— **最新版本比当前版本还旧**。用户看了会以为系统判断错了。
+- 根因：`safeState()` 的 stale 判定把 `current` 与 `available` 两个阶段排除在外，理由是「刚检查过可以直接用」。但它漏了一个常见场景：**服务重启后代码换了**（发布新版本 / `git pull`），状态文件还停在上一次检查的快照上。代码已经不是当初检查的那个提交了，结论自然作废。
+- 修法：判据从「阶段是什么」改成「**记录的提交号还对不对得上当前运行的代码**」。`state.currentCommit !== running` 就一律回到 `idle`，清掉 `targetCommit` 与 `latestVersion`，提示「程序版本已变化，请重新检查上游新版本」。
+  - 原写法排除 `current`/`available`/`applied` 是想保留「刚检查完的结论」，但结论的有效性取决于**代码有没有变**，不取决于阶段名。阶段名是结果，提交号才是依据。
+- 附带统一：`begin()` 与 `publicState()` 都以 `currentCommit` 作为「这套部署有没有 git」的判据（见下一条记录），语义统一为「本地运行的提交号」。
+- 新增回归测试 2 项：「代码变了之后旧状态文件的结论作废，回到 idle」（验证 `phase` 回 idle、`latestVersion` 清空、`updateAvailable` 为 false）与「代码没变时状态保持不变」。
+- 验证：Core 全量测试 1588/1588 通过。
+
+### 2026-12-17 · v3.65.1（#380） · 修复程序更新的「不能一键安装」误判（installable 判据用错）
+
+- 现象：3007 实机冒烟时，`/api/program-update` 返回 `installable: false`，而这是源码部署（有 git、`canApply: true`），应当可以一键安装。
+- 根因：`installable` 的判据用了 `state.targetCommit && state.currentCommit`。但 `targetCommit` 是「**远端**目标提交」—— 还没检查过时它当然是空的。那时这套部署完全可能是有 git 的，只是还没查。拿它当判据，等于把「尚未检查」误判成「这套部署装不了」，源码部署会被误伤。
+- 修法：判据改成 `state.currentCommit`（本地运行的提交号）。有它就说明这套部署有 git，一键安装这条路走得通；容器 / 打包部署没有 git，`currentCommit` 为空，仍然正确判定为不可一键安装（那种部署要走宿主机更新助手）。
+- `begin()` 的 `manual_update_only` 判定同步改用 `currentCommit`。
+- 新增回归测试 1 项：「尚未检查时源码部署也算可一键安装（不能拿 targetCommit 当判据）」，防止这个误判再回来。
+- 实机验证（3007，admin/admin）：
+  - 初始状态 → `{"phase":"idle","phaseLabel":"尚未检查","currentVersion":"3.65.0","installable":true}`
+  - `POST /api/program-update/check` → `{"phase":"current","phaseLabel":"已是最新版本","latestVersion":"3.65.0","updateAvailable":false}`（真实走了 `git ls-remote` 取远端 head）
+  - 状态文件 `core/runtime/program-update.json` 落盘正确：`currentCommit` = `4c33b93d`、`targetCommit` 同值 → `current`
+  - `POST /api/program-update/install`（无可用更新时）→ 409 + `{"reason":"check_update_first","error":"请先点击「检查新版本」确认有可用更新，再安装。"}`，未泄露任何原始异常
+  - 鉴权：无 token / 伪造 token 时三个接口一律 401
+- 验证：Core 全量测试 1586/1586 通过。
+
+### 2026-12-17 · v3.65.0（#379） · 程序更新功能移植（evolution 完整移植，六项移植之六）
+
+- 背景：按六项移植计划，把 evolution（`Xb-Fishing/qq-farm-evolution` v2.3.93）的「程序更新」完整移植到本地版，替换掉本地原有的程序更新功能。evolution 那套是围绕它自己的「自进化」体系写的（`evolution-publish` / `evolution-knowledge` / `evolution-apply-process` / tmux 窗格），本仓库没有那套基础设施，照搬会直接跑不起来。所以**不照搬实现**，只拿它真正有价值的三件事，其余保留本地版本：
+  1. **更新源信任校验** —— 更新源必须在本仓库白名单里；
+  2. **GitHub Release 通道** —— 容器 / 打包部署没有 git 时也能回答「官方最新是哪个版本」；
+  3. **阶段状态机 + 失败原因白名单** —— 更新是有生命周期的多阶段动作，接口必须能把「现在到哪一步」讲清楚。
+  本地独有的 Docker 更新助手、构建产物归档、回滚、作业心跳全部保留，不替换。
+- 两套视角并存（粒度不同，不是重复实现）：
+  - `/api/system-update/*`：**作业视角** —— 后台任务跑没跑完、构建产物归档、回滚、Docker 更新助手。
+  - `/api/program-update/*`：**阶段视角** —— 这次更新走到哪一步、能不能开始、官方最新是哪个版本。
+  - 两套读同一个 `core/runtime/program-update.json`，状态不分叉。阶段机只负责呈现，执行仍由本地作业执行器 `tools/farm-release.mjs` 负责。
+- 后端核心（`core/src/services/program-update.ts`，新建）：
+  - **信任源校验**（`assertTrustedOrigin`）：比对的是 `git remote get-url origin` 的**生效地址**（已应用 `insteadOf` 规则），同时接受 https（含 `:443`）、ssh（含 `:22`）、scp 风格（`git@github.com:owner/repo`）。只认 https 会把用 SSH 部署的用户直接判成「不可信」，那是误伤。同时拒绝非 github 主机 —— 否则 `gitlab.com/602832789/qq-farm-bot` 这种 owner/repo 撞名的地址会被放行。
+  - **白名单就是白名单**：不允许把「当前配置的远端」自动加进白名单。那等于「谁部署谁受信任」，信任校验形同虚设。换源要改代码里的 `TRUSTED_SOURCES` 并重新发版，这是刻意的摩擦。
+  - **发布通道**（`fetchPublishedRelease`）：读 `https://api.github.com/repos/{owner}/{repo}/releases/latest`，只接受正式版 —— draft / prerelease 一律拒绝（`release_not_stable`）。把预发布版推给用户等于让用户当测试员。请求用 `redirect: 'error'` + `AbortSignal.timeout(10000)`，不跟随重定向。
+  - **阶段状态机**：`idle → current | available | manual`；`available → queued → fetching → dependencies → validating → overlay → preparing → applying → applied`；任意活动阶段 → `failed | interrupted`。阶段命名与 evolution 的 phase 保持一致，两套文案才能对齐。
+  - **失败原因白名单**：捕获到的异常只当作查表用的键，绝不把原始消息、路径、地址透给响应体或日志；未在白名单里的一律回落到 `unknown`。
+  - **不重复打网络**：容器 / 打包部署检查更新走的是「读远端 version.json」那条通道（`system-update` 的 `checkRemoteVersion`），那条通道已经拿到远端版本号，阶段机就不再去打一次 GitHub Release API —— 同一件事做两遍既浪费一次网络往返，两次结果也可能对不上（version.json 是分支头，Release 是稳定版，本来就可能不同）。新增 `adoptRemoteVersion()` 作为「喂进来」的入口：谁查到了就喂给谁。
+  - **远端版本号的两条读取路径**：`git show <rev>:version.json` 要求那个 commit 对象已经在本地，而远端 head 是 `git ls-remote` 拿的、对象通常还没被 fetch 下来。所以加了第二条路：直接读 `raw.githubusercontent.com` 上的分支文件。两条路都拿不到才算失败。
+- 后端接线：
+  - `core/src/services/system-update.ts`：`SystemUpdateStatus` 新增 `programUpdatePhase` / `programUpdatePhaseLabel` / `publishedVersion` / `releasePage` / `trustedOrigin` / `originReason`；`getStatus()` 每次重新探测来源可信性（来源可能被改）；`checkForUpdates()` 推进阶段机（失败只记 `lastCheckError`，**不阻断**主体检查）；`applyUpdate()` 成功后把阶段推到 `queued`；`readJobNow()` 里 `syncProgramPhaseWithJob()` 按作业真实结果把阶段落到终态（succeeded → applied，failed → failed）—— 「更新完成」只由后台作业的真实结果驱动，不靠前端猜。
+  - `core/src/controllers/admin/program-update-routes.ts`（新建）：`GET /api/program-update`、`POST /api/program-update/check`、`POST /api/program-update/install`，挂在管理端鉴权之后。安装失败时先把阶段从 `queued` 落回终态，否则阶段机会永远停在活动阶段 —— 卡片一直转、前端一直禁用按钮。
+  - `core/src/controllers/admin/index.ts`：在 `mountSystemUpdateRoutes()` 之后挂载新路由。
+- 前端：
+  - `web/src/components/settings/ProgramUpdateCard.vue`（新建）：移植 evolution 卡片，按本地 UI 约定重写（`BaseButton`、UnoCSS、项目的深色配色变量）。活动阶段 5 秒轮询；服务重启期间请求失败显示「服务正在重启…」而不是红字；首次挂载自动 check 一次。
+  - **状态单一来源**：卡片优先消费 store 的 `programUpdate`，不再自己另开一套真相源；自己拉到的结果也同步回 store。
+  - **如实告知，不给死按钮**：更新源不在白名单时不给「安装」按钮并显示原因；容器 / 打包部署没有 git，一键更新要走宿主机更新助手（`VersionUpdatePanel` 的 Docker 区块），这种部署下阶段卡片只做版本查询，不给点了必然失败的「安装」按钮（新增 `installable` 字段表达这件事）。
+  - `web/src/api/system-update.ts`：新增 `ProgramUpdateState` 类型（含 `installable`）与三个接口封装。
+  - `web/src/stores/app-update.ts`：新增 `programUpdate` / `trustedOrigin` / `originReason` 状态与 `refreshProgramUpdate()`；`refreshStatus()` 成功后顺带刷新阶段状态（阶段接口失败不牵连整体刷新）。`trustedOrigin` 只认后端**明确的** `false`，字段缺失（旧后端）按可信处理 —— 不能因为后端版本落后就把更新按钮全禁掉。
+  - `web/src/components/settings/VersionUpdatePanel.vue`：引入并挂载 `ProgramUpdateCard`，排在「当前运行状态」区块**之前**（阶段视角在前，作业视角在后）。
+- 新增测试：`core/tests/program-update.test.js`（30 项：版本解析 / 仓库坐标归一 / 三种来源语法接受 / 非白名单与撞名主机拒绝 / 无 git 与空 origin 的 reason / 版本比较 / 阶段机 idle→available→queued→applied / current 判定 / begin 的两道校验 / 活动阶段互斥 / 失败原因白名单回落且不泄露原始异常 / 发布通道接受正式版并拒 draft 与 prerelease / 来源不可信时 check 落到 manual 且不抛 / `adoptRemoteVersion` 三种情形 / installable 的两种语义）、`web/tests/program-update-ui.test.mjs`（11 项：卡片存在且挂载位置在运行状态之前 / 消费 store 单一真相源 / 阶段文案表齐全 / 活动阶段集合与后端一致 / 来源不可信不给按钮 / installable 语义 / 失败原因不透传原始异常 / 重启语义 / 三个接口路径与后端一致 / trustedOrigin 只认明确 false）。共 41 项全部通过。
+- 验证：`npx tsc -p .`（core）通过；Core 全量测试 1582/1582 通过；Web 全量测试 511/511 通过；`npx vue-tsc -b` 通过；本次修改 ESLint 0 error / 0 warning。
+- 尚待：3007 账号 1 需重新扫码，登录后在线验证「检查新版本 → 发现新版本 → 安装 → 服务重启 → 阶段落到 applied」的真实链路，以及容器部署下 `installable` 为 false 时的界面表现。
+
+### 2026-12-17 · v3.63.0（#377） · 收获关联功能移植（evolution 完整移植，六项移植之五）
+
+- 背景：按六项移植计划，把 evolution（`Xb-Fishing/qq-farm-evolution` v2.3.93）的「收获关联」完整移植到本地版。evolution 用一对多关系把「小号 → 大号」绑在一起：小号的地成熟时通知大号，大号去偷，小号拿到「被偷补偿」后才能收自己的地。本地版按同一语义重写，但绑定本地 Worker 生命周期、本地 proto 与本地账号模型，不搬运 evolution 的后端服务。
+- 关系模型（`core/src/models/store/harvest-links.ts`）：
+  - 一条关系 = `altAccountId`（小号）→ `mainAccountId`（大号），落盘 `data/harvest-links.json`。
+  - 每条关系带随机 `linkId`：重新关联后旧消息立刻失效，避免上一段关系排队的迟到通知继续生效。
+  - 建关系时拒绝：自关联、跨平台、稳定玩家身份相同、小号与大号角色重叠、同一小号重复挂靠；账号被删或身份变化时自动解除。
+  - 「稳定玩家身份」取平台 + 账号唯一标识 + 游戏 GID 的组合；`gid` 缺失时退回平台 + 账号标识，不误杀。
+- 服务端真相闸门（`core/src/services/farm/stealers.ts`）：
+  - 本地 `plantpb.proto` 把 `PlantInfo.stealers`（field 14）声明为 `bytes`，evolution 声明为 `repeated int64`，直接当数组用会炸。
+  - 用 protobufjs 交叉验证线格式：服务端发的是 wire type 2（length-delimited）。若服务端发 unpacked varint，本地 `bytes` 声明会让每一次 `AllLands` 解码抛 `index out of range`，而本项目农场读取一直正常 —— 由此反推服务端不可能发 unpacked varint。
+  - payload 有两种可能：`packed varint` 的 GID 列表（= evolution `repeated int64` 语义），或拼接的 `StealPlayer` 子消息（field 1 = gid，field 2 = 已偷次数）。解析器两种都严格尝试：必须整段字节吃干净、每个值都必须是合理 GID（≥ 1000），否则返回空数组（按「没有证据」处理）。宁可漏判，也不凭空造 GID。
+  - 最终放行条件 = 服务端 `stealers` 里真的有大号 GID。伪造 IPC 消息骗不过服务端记录。
+- 安全闭环（`core/src/services/linked-harvest.ts` / `core/src/services/linked-steal.ts`）：
+  - 消息新鲜度：`at` 必须在 30 秒内；`linkId` 仍是当前关系；来源 Worker 存活；`sourceEpoch` 与来源 Worker 当前会话一致；`targetEpoch` 与目标 Worker 当前会话一致；来源 Worker 实时 GID 与消息 GID 一致；两端账号 `sessionGeneration` 一致。
+  - 作物证据（crop stamp）用 `plantId / season / firstPhaseBeginTime` 三元组标识「同一块地、同一作物季次、同一轮次」。重新种同一种作物时 `firstPhaseBeginTime` 变了，旧证据立即作废。
+  - 小号侧 `linkedHarvest.select()`：没有大号偷取证据的成熟地块一律不放行，并按 `linkId + 地块 + 作物季次` 组合去重通知，避免每次巡田重复推给大号。
+  - 大号侧 `onLinkedHarvestReady()`：校验本账号确实是通知里的大号、GID 一致、关系未变、消息发给当前这一代 Worker；进小号农场后四重过滤才动手 —— 通知点名、作物季次一致、服务端未记我偷过、`stealable !== false`。
+  - Actor 回执必须绑定具体地块与作物戳（`landIds` + `crops` 一一对应），缺任一项直接拒绝 —— 「偷过」不能只是一句空话。
+  - `collectHarvested()` 只把服务端确认的地块算作偷到（地块空了，或 `stealers` 里已记录我），不靠回包措辞猜测。
+- 真实收获路径接入（`core/src/services/farm/api.ts`）：
+  - 关联小号在拿到大号成功偷取证据前，成熟地块不得进入自家 `Harvest`。
+  - 关联收获必须 `is_all: false`：包里只要有一块没被偷的地，`is_all: true` 就会整包失败。
+  - 新增 `verifyLinkedHarvest()`：收获后回读地块，确认作物换种 / 换季 / 枯死 / 地空才算收成。
+- 记账修正（`core/src/services/farm/scheduler.ts`）：两个收获调用点改为按「实际收成地块」记账。一块都没收成时不记收益、不清成熟计划（等大号回执到达后下一轮再收），避免面板把没收到的菜算进今日收益，也让这批地永远进不了补种队列。
+- 运行时接线：
+  - `core/src/runtime/worker-manager.ts`：Worker 记录新增 `startedAt` 与 `sessionEpoch`（`randomUUID()`），`start` 消息携带 `sessionEpoch`；`status_sync` 时持久化游戏 GID 与会话代号；新增 `linked_harvest_ready` / `linked_harvest_actor` 的 relay 分支。
+  - `core/src/core/worker.ts`：新增 `onLinkedHarvestReady()`（大号定向偷取 → 回发 Actor → `finally` 里 `leaveFriendFarm`）；主消息处理新增两条 IPC 分支；`linkedHarvest.bind()` 用防御式判断（测试会把该模块打桩成空壳，顶层无条件 `.bind` 会让整个 worker 加载失败 —— 收获关联是可选能力，不能拖垮其它功能）。
+  - Worker 存活判断新增 `isWorkerAlive()`：thread 运行时 `process.exitCode` 是 `undefined`，fork 运行时未退出是 `null`，原写法 `exitCode !== null` 会把正常 thread Worker 全判成已退出、联动直接失联。
+  - `core/src/services/stats.ts`：状态快照补 `gid`，供 relay 校验实时 GID。
+- 账号模型扩展（`core/src/types/account.ts`、`core/src/models/store/accounts.ts`）：新增 `gid`（游戏 GID）与 `sessionGeneration`（会话代号），落盘持久化。跨重启隔离有真实来源；身份变化时自动解除关联。
+- API 与前端：
+  - `core/src/controllers/admin/account-routes.ts` 新增 `GET /api/accounts/:id/harvest-link` 与 `PUT /api/accounts/:id/harvest-link`。两条路由放在 `/api/account/remark` **之后** —— 账号列表路由的静态审计测试按「`/api/accounts` 到 `/api/account/remark` 之间」切片，夹在中间会让切片里出现别的路由的 `res.json`。
+  - 新增 `web/src/components/settings/HarvestLinkSettings.vue`：读取 / 保存 / 解除关联，显示当前角色（未关联 / 小号 / 大号）、列出已关联小号，并提示同平台且身份不同的可选大号。`AccountManagementPanel.vue` 每张账号卡片加「收获关联」折叠按钮（图标 `i-carbon-link`）。
+- 回归维护：`harvest-links.ts` 与 `linked-harvest.ts` 的运行时路径改为惰性解析，并在 `getDataFile` 缺失时退回内存存储 —— 本地测试常把 `config/runtime-paths` 打桩成只含 `ensureDataDir` 的空壳，模块加载期 destructuring 会抛 `getDataFile is not a function`，把无关用例一起带崩。
+- 新增测试：`core/tests/linked-harvest-safety.test.js`（15 项，stealers 三种格式解析 / 非法数据必须为空 / 作物戳失效 / 30 秒新鲜度 / linkId 变更失效 / `parseReadyCrops` / `pickTargetLands` 四重过滤 / `collectHarvested` 只统计服务端确认 / `buildActorMessage` 字段完整）、`core/tests/linked-harvest-relay.test.js`（12 项，relay 成功路径 / 旧 epoch 拒绝 / 早于启动时间拒绝 / 过期拒绝 / GID 不符拒绝 / linkId 不符拒绝 / 目标不存在或停止中拒绝 / 已退出拒绝 / thread 无 exitCode 视为存活 / Actor 反向转发 / `currentDelivery` 的 targetEpoch 与 sessionGeneration 校验）、`core/tests/linked-harvest-filter.test.js`（5 项，未拿到回执不收菜 / 作物季次变了不放行 / 未关联账号走原路径 / `verifyLinkedHarvest` 换种换季枯死判定 / 地块空了需回读快照佐证）、`core/tests/harvest-links-model.test.js`（4 项，合法关系 / 自关联跨平台相同身份拒绝 / 角色重叠与重复小号拒绝 / 缺失账号与非法 linkId 丢弃）。共 32 项全部通过。
+- 验证：`npx tsc -p .`（core）通过；Core 全量测试 1555/1555 通过；Web 全量测试 500/500 通过；`npx vue-tsc -b` 通过；新增 32 项专项测试（15 + 12 + 5）全部通过。
+- 收尾修复：补齐 v3.62.0（#376）详细记录标题缺失的日期前缀（`### 2026-12-16 · v3.62.0（#376） · …`），否则版本接线断言判为「标题缺版本号」；补齐 `web/dist/game-config/plant_images` 镜像缺失的 `Crop_139/2.png`、`Crop_31/5.png`（vite build 清空过镜像，官方脚本 `copy-plant-images.mjs` 的 `fs.rmSync` 会被沙箱回收站 shim 卡死 ETIMEDOUT，改为按差异增量补齐）。
+- 尚待：3007 账号 1 需重新扫码，登录后在线验证「小号成熟 → 大号偷取 → 小号放行收获」的真实链路，以及服务端 `stealers` 实际 payload 格式与解析器一致性。
+
+### 2026-12-16 · v3.62.0（#376） · 宠物游历 evolution 页面接入（六项移植之四，收尾验证中）
+
+- `web/src/components/pet/PetTravelPanel.vue` 改为页面壳，加载新的 evolution 风格 `web/src/components/pet/travel/TravelPanel.vue`；新页面仍使用本地 `/api/activity-center/travel/*` 和既有 `travel` store，不引入不兼容的上游 API。
+- 接入行程/行囊、好友同游、明信片、地图、日记页面；保留本地旅行纪念组件 `ChuanshuMemoryTab`，以 `/api/collections` 快照映射文创藏品状态，并接回激活/升星、展示/取消展示及刷新动作。
+- 恢复同游邀请接受后的待同行状态：接受后切到行程页，用户确认宠物与行囊，再以 `companionUid` + `inviteCode` 结伴出发；新增初始行囊领取入口。按账号重置藏品快照，旅行根容器自行滚动。
+- 新增页面回归断言，覆盖藏品操作协议、同游邀请码保留和初始行囊入口。
+- 验证：`vue-tsc -b` 通过；游历/滚动专项 13/13；Web 全量测试 500/500；本次修改 ESLint 0 error / 0 warning；隔离目录 `vite build --outDir dist-travel-final-2` 成功。构建仍提示原有 `carbon-coffee` / `carbon-smiley` / `carbon-loading` / `carbon-pot` 图标未加载，非本次旅行图标。
+- 尚待：3007 登录后在线验证邀请/旅行/藏品等实际游戏动作；程序更新与收获关联两项仍未移植，因此本轮六项计划未全部完成。
 
 ### 2026-12-16 · v3.61.0（#375） · 好友管理「重点监控」功能移植
 

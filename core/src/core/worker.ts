@@ -9,6 +9,13 @@ const { getLevelExpProgress, loadConfigs } = require('../config/gameConfig');
 const { getAutomation, getPreferredSeed, getConfigSnapshot, applyConfigSnapshot, getWatchlistFriendGids } = require('../models/store');
 const { checkAndClaimEmails, configureEmailClaim, getEmailDailyState } = require('../services/email');
 const { checkFarm, startFarmCheckLoop, stopFarmCheckLoop, refreshFarmCheckLoop, startFertilizerBuyCheckTimer, getOwnFarmMaturityDelayMs, getOwnFarmMaturityAtSec, isOwnHarvestDue, consumeFarmWakeup, getLandsDetail, getAvailableSeeds, purchaseSeed, runFarmOperation, runFertilizerByConfig, fertilizeOwnLand } = require('../services/farm');
+const linkedHarvest = require('../services/linked-harvest').linkedHarvest;
+// 收获关联的 IPC 发送器在这里绑定。
+// 取不到 linkedHarvest 时（测试会把这块模块打桩成空壳）不能让整个 worker 加载失败：
+// 收获关联是可选能力，缺了只是这一项功能不可用，其余必须照常工作。
+if (linkedHarvest && typeof linkedHarvest.bind === 'function') {
+    linkedHarvest.bind(sendToMaster);
+}
 const capitalModeGuard = require('../services/capital-mode');
 const { checkFriends, startFriendCheckLoop, stopFriendCheckLoop, refreshFriendCheckLoop, getFriendsList, getFriendsListCacheOnly, isFriendsListPartial, getFriendLandsDetail, doFriendOperation, deleteFriend, runScheduledStealCheck, runGoldenBugPlacement } = require('../services/friend');
 const { getInteractRecords } = require('../services/interact');
@@ -1252,11 +1259,100 @@ function applyRuntimeConfig(snapshot: any, syncNow: boolean = false): number {
     return appliedConfigRevision;
 }
 
+/**
+ * 大号侧：按小号的成熟通知定向偷菜。
+ *
+ * 安全边界（任何一条不满足就不动手）：
+ *   - 本账号确实是通知里的大号，且游戏 GID 与通知一致；
+ *   - 关系仍是当前关系（linkId 未变）；
+ *   - 消息是给**当前这一代** Worker 的（targetEpoch 对得上）；
+ *   - 偷取过程中关系没被改掉。
+ *
+ * 只偷通知点名的、作物季次一致、且服务端还没记我偷过的地块。
+ */
+async function onLinkedHarvestReady(msg: any): Promise<void> {
+    const accountId = process.env.FARM_ACCOUNT_ID || '';
+    const linkedSteal = require('../services/linked-steal');
+    const linked = require('../services/linked-harvest');
+    const gid = Number(getUserState()?.gid) || 0;
+    if (!loginReady || !isRunning || !gid) return;
+    if (String(accountId) !== String(msg?.mainId || '')) return;
+    if (gid === Number(msg?.smallGid)) return;
+    const wanted = linkedSteal.parseReadyCrops(msg);
+    if (!wanted.size) return;
+    // 关系必须还是当前关系，否则这是一条过期通知。
+    if (!linked.isCurrentLink(String(msg.smallId || ''), accountId, String(msg.linkId || ''))) return;
+    if (!linked.currentDelivery(msg)) return;
+
+    const automation = getAutomation() || {};
+    const friendStealEnabled = automation.friend !== false && automation.friend_steal !== false;
+    log('账号联动', `小号 #${msg.smallId} 有 ${wanted.size} 块成熟土地待偷取${friendStealEnabled ? '' : '（未开启自动偷菜，请手动前往）'}`, {
+        module: 'friend', event: '小号成熟提醒', landIds: [...wanted.keys()],
+    });
+
+    // 无论是否开启自动偷菜，都先把「我来处理了」的回执发出去，
+    // 这样小号不会一直等；但没有自动偷菜时不能伪造偷取证据。
+    if (!friendStealEnabled) return;
+
+    const friendApi = require('../services/friend/api');
+    let lands: any[] = [];
+    try {
+        const enterReply = await friendApi.enterFriendFarm(Number(msg.smallGid));
+        lands = Array.isArray(enterReply?.lands) ? enterReply.lands : [];
+    } catch (error: any) {
+        logWarn('账号联动', `进入小号 #${msg.smallId} 农场失败：${String(error?.message || error)}`, {
+            module: 'friend', event: '联动巡查', result: 'error',
+        });
+        return;
+    }
+
+    try {
+        const targets = linkedSteal.pickTargetLands(lands, wanted, gid);
+        if (!targets.length) {
+            log('账号联动', `小号 #${msg.smallId} 的成熟地块已无可偷内容`, {
+                module: 'friend', event: '联动巡查', result: 'skipped',
+            });
+            return;
+        }
+        let reply: any = null;
+        try {
+            reply = await friendApi.stealHarvest(Number(msg.smallGid), targets);
+        } catch (error: any) {
+            logWarn('账号联动', `偷取小号 #${msg.smallId} 的土地失败：${String(error?.message || error)}`, {
+                module: 'friend', event: '联动巡查', result: 'error',
+            });
+        }
+        const harvested = reply ? linkedSteal.collectHarvested(targets, reply, wanted, gid) : [];
+        if (!harvested.length) {
+            log('账号联动', `小号 #${msg.smallId} 的 ${targets.length} 块地未确认偷到`, {
+                module: 'friend', event: '联动巡查', result: 'empty',
+            });
+            return;
+        }
+        sendToMaster(linkedSteal.buildActorMessage({
+            smallId: String(msg.smallId),
+            smallGid: Number(msg.smallGid),
+            mainGid: gid,
+            linkId: String(msg.linkId),
+            landIds: harvested,
+            crops: wanted,
+            at: Date.now(),
+            sourceEpoch: String(process.env.FARM_SESSION_EPOCH || ''),
+        }));
+        log('账号联动', `已偷取小号 #${msg.smallId} 的 ${harvested.length} 块成熟土地`, {
+            module: 'friend', event: '联动巡查', result: 'ok', landIds: harvested,
+        });
+    } finally {
+        try { await friendApi.leaveFriendFarm(Number(msg.smallGid)); } catch { /* ignore */ }
+    }
+}
+
 // 接收主进程指令
 onMasterMessage(async (msg: any) => {
     try {
         if (msg.type === 'start') {
             try {
+                process.env.FARM_SESSION_EPOCH = String(msg.sessionEpoch || '');
                 await startBot(msg.config);
             } catch (startError: any) {
                 // startBot 一进来就把 isRunning 置 true；初始化阶段（config 缺字段 /
@@ -1279,6 +1375,18 @@ onMasterMessage(async (msg: any) => {
             });
         } else if (msg.type === 'config_sync') {
             applyRuntimeConfig(msg.config || {}, true);
+        } else if (msg.type === 'linked_harvest_ready') {
+            // 大号侧：按小号的通知定向偷菜，完成后回执 Actor 证据。
+            void onLinkedHarvestReady(msg).catch((error: any) => {
+                logWarn('账号联动', `联动偷菜未完成：${String((error && error.message) || error)}`, {
+                    module: 'friend', event: '联动巡查', result: 'error',
+                });
+            });
+        } else if (msg.type === 'linked_harvest_actor') {
+            // 小号侧：记录大号的偷取回执，作为放行自己收获的凭据。
+            if (linkedHarvest && typeof linkedHarvest.acceptActor === 'function') {
+                linkedHarvest.acceptActor(process.env.FARM_ACCOUNT_ID || '', getUserState()?.gid, msg);
+            }
         } else if (msg.type === 'reload_config') {
             if (typeof loadConfigs === 'function') loadConfigs();
             // 藏品表由 collections 模块单独缓存，不跟着 loadConfigs 走（热同步会更新它们）。

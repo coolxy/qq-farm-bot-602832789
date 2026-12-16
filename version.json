@@ -1,12 +1,68 @@
 {
   "major": 3,
-  "minor": 61,
-  "patch": 0,
-  "build": 375,
-  "version": "3.61.0",
-  "updatedAt": "2026-12-16T02:49:13.028Z",
+  "minor": 65,
+  "patch": 3,
+  "build": 382,
+  "version": "3.65.3",
+  "updatedAt": "2026-12-16T18:48:58.842Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.65.3",
+      "build": 382,
+      "date": "2026-12-17",
+      "summary": "重点监控前端展示对齐 evolution 版",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.65.2",
+      "build": 381,
+      "date": "2026-12-17",
+      "summary": "修复程序更新的陈旧状态：代码变了但旧结论还在显示",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.65.1",
+      "build": 380,
+      "date": "2026-12-17",
+      "summary": "修复程序更新的「不能一键安装」误判（installable 判据用错）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.65.0",
+      "build": 379,
+      "date": "2026-12-17",
+      "summary": "程序更新功能移植（evolution 完整移植，六项移植之六）",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.63.1",
+      "build": 378,
+      "date": "2026-12-17",
+      "summary": "常规更新",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.63.0",
+      "build": 377,
+      "date": "2026-12-17",
+      "summary": "收获关联功能移植（evolution 完整移植，六项移植之五）",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.62.0",
+      "build": 376,
+      "date": "2026-12-16",
+      "summary": "宠物游历 evolution 页面接入（六项移植之四，收尾验证中）",
+      "commit": "—",
+      "type": "minor"
+    },
     {
       "version": "3.61.0",
       "build": 375,

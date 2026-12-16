@@ -1,12 +1,13 @@
 import type {
   PanelUpdateJobState,
+  ProgramUpdateState,
   RollbackReleaseItem,
   SystemUpdateStatus,
 } from '@/api/system-update'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import api, { getApiErrorMessage } from '@/api'
-import { fetchSystemUpdateJob, fetchSystemUpdateStatus } from '@/api/system-update'
+import { fetchProgramUpdateState, fetchSystemUpdateJob, fetchSystemUpdateStatus } from '@/api/system-update'
 import { AUTO_RELOAD_STORAGE_KEY, evaluateWebBuildChange } from '@/utils/panel-update'
 
 /**
@@ -293,6 +294,22 @@ export const useAppUpdateStore = defineStore('app-update', () => {
   const dirtyCount = computed(() => status.value?.dirtyFiles?.length || 0)
 
   /**
+   * 程序更新阶段状态（阶段视角，移植自 evolution）。
+   *
+   * 与上面的 `status`（作业视角）并存：作业状态管后台任务跑没跑完，
+   * 阶段状态管这次更新走到哪一步。两者读的是后端同一份状态文件，不会分叉。
+   */
+  const programUpdate = ref<ProgramUpdateState | null>(null)
+  /**
+   * 更新源不可信时面板要如实说，不能装作「点一下就能更新」。
+   *
+   * 只有后端**明确**返回 `trustedOrigin: false` 才算不可信；
+   * 字段缺失（旧后端）按可信处理，避免因为后端版本落后就把更新按钮全禁掉。
+   */
+  const trustedOrigin = computed(() => status.value?.trustedOrigin !== false)
+  const originReason = computed(() => status.value?.originReason || '')
+
+  /**
    * 容器部署：版本由镜像决定，重建只能发生在宿主机。
    * 面板要按这套语义换一套说法，而不是继续展示 git 部署的「落后几个提交」。
    */
@@ -371,6 +388,8 @@ export const useAppUpdateStore = defineStore('app-update', () => {
       error.value = ''
       reconnecting.value = false
       lastRefresh.value = Date.now()
+      // 阶段状态与作业状态分开取：阶段接口失败不该让整个状态刷新失败。
+      void refreshProgramUpdate()
       return data
     }
     catch (e: any) {
@@ -379,6 +398,17 @@ export const useAppUpdateStore = defineStore('app-update', () => {
     }
     finally {
       loading.value = false
+    }
+  }
+
+  /** 读取程序更新阶段状态。失败时静默 —— 卡片会退回「尚未检查」。 */
+  async function refreshProgramUpdate(): Promise<ProgramUpdateState | null> {
+    try {
+      programUpdate.value = await fetchProgramUpdateState()
+      return programUpdate.value
+    }
+    catch {
+      return programUpdate.value
     }
   }
 
@@ -545,6 +575,9 @@ export const useAppUpdateStore = defineStore('app-update', () => {
     jobRunning,
     hasIncoming,
     dirtyCount,
+    programUpdate,
+    trustedOrigin,
+    originReason,
     stalePanel,
     isDocker,
     canCheck,
@@ -575,6 +608,7 @@ export const useAppUpdateStore = defineStore('app-update', () => {
     stopMonitoring,
     refreshStatus,
     refreshJob,
+    refreshProgramUpdate,
     pollJob,
     stopPolling,
     check,

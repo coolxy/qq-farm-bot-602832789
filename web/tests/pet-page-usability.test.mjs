@@ -7,6 +7,7 @@ import test from 'node:test'
 const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8')
 const pet = read('../src/views/Pet.vue')
 const travelPanel = read('../src/components/pet/PetTravelPanel.vue')
+const evolutionTravelPanel = read('../src/components/pet/travel/TravelPanel.vue')
 const travelAssets = read('../src/components/activity/gameplays/chuanshu/assets.ts')
 const baseButton = read('../src/components/ui/BaseButton.vue')
 const legacyPanel = new URL('../src/components/PetPanel.vue', import.meta.url)
@@ -84,26 +85,42 @@ test('稀有度徽章不被手机端「隐藏 Lv」规则误伤', () => {
 test('宠物旅行页只展示旅行数据，自动化设置统一归农场日常（与上游 li 一致）', () => {
   assert.doesNotMatch(travelPanel, /useSettingStore|BaseSwitch|travel_auto_/)
   assert.match(pet, /<PetTravelPanel v-else-if="tab === 'travel'" \/>/)
+  assert.match(travelPanel, /components\/pet\/travel\/TravelPanel\.vue/)
+  assert.match(travelPanel, /:account-id="String\(currentAccountId\)"/)
+})
+
+test('游历新版面保留文创藏品状态、激活升星与展示协议', () => {
+  assert.match(evolutionTravelPanel, /ChuanshuMemoryTab/)
+  assert.match(evolutionTravelPanel, /useCollectionsStore/)
+  assert.match(evolutionTravelPanel, /collectionSnapshot\.value\?\.series/)
+  assert.match(evolutionTravelPanel, /collectionsStore\.operate\(id, 'upgrade'/)
+  assert.match(evolutionTravelPanel, /collectionsStore\.operate\(id, 'display'/)
+  assert.match(evolutionTravelPanel, /@upgrade-collection="upgradeCollection"/)
+  assert.match(evolutionTravelPanel, /@display-collection="displayCollection"/)
+  assert.match(evolutionTravelPanel, /watch\(tab, \(value\)/)
+})
+
+test('同游接受后保留伙伴与邀请码，待行囊确认后再结伴出发', () => {
+  assert.match(evolutionTravelPanel, /async function joinFriend\(offer: \{ ref: string \}\)/)
+  assert.match(evolutionTravelPanel, /selectedCompanion\.value = \{ uid: offer\.ref, inviteCode: invite\.inviteCode/)
+  assert.match(evolutionTravelPanel, /companionUid: selectedCompanion\.value\?\.uid/)
+  assert.match(evolutionTravelPanel, /inviteCode: selectedCompanion\.value\?\.inviteCode/)
+  assert.match(evolutionTravelPanel, /接受并结伴出发/)
+  assert.match(evolutionTravelPanel, /travelStore\.claimInitial\(accountId\(\)\)/)
 })
 
 test('宠物旅行根容器沿用上游 li 布局，并在本地裁剪布局内自行纵向滚动', () => {
-  const rootStyle = travelPanel.match(/\.pet-travel \{[^}]*\}/)?.[0]
-  const tabsStyle = travelPanel.match(/\.pet-travel__tabs \{[^}]*\}/)?.[0]
+  const travelView = read('../src/components/pet/travel/TravelPanel.vue')
+  const rootStyle = travelView.match(/\.travel \{[^}]*\}/)?.[0]
   assert.ok(rootStyle, '缺少旅行根容器样式')
-  assert.ok(tabsStyle, '缺少旅行页签样式')
-  // 上游 li 的根容器 / 页签行样式
-  assert.match(rootStyle, /display: flex;/)
-  assert.match(rootStyle, /min-width: 0;/)
-  assert.match(rootStyle, /flex-direction: column;/)
-  assert.match(rootStyle, /gap: 12px;/)
-  assert.match(tabsStyle, /overflow-x: auto;/)
-  assert.match(tabsStyle, /scrollbar-width: none;/)
+  // 404/evolution 面板的根级滚动容器需要接住父页面裁剪后的纵向滚动。
+  assert.match(rootStyle, /overflow-y: auto;/)
+  assert.match(rootStyle, /overscroll-behavior: contain;/)
   // 本地 Pet.vue 在桌面端是 lg:overflow-hidden，滚动必须由面板自己承担
   assert.match(rootStyle, /min-height: 0;/)
   assert.match(rootStyle, /flex: 1 1 auto;/)
   assert.match(rootStyle, /overflow-y: auto;/)
   assert.match(rootStyle, /overscroll-behavior: contain;/)
-  assert.match(tabsStyle, /flex-shrink: 0;/)
 })
 
 test('川蜀纪行官方素材清单完整，110 张图片均为非空 PNG', () => {

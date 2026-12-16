@@ -78,6 +78,34 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
         }
     });
 
+    // API: 收获关联配置（小号 → 大号）。
+    //
+    // 放在 /api/account/remark 之后：账号列表路由的静态审计测试按
+    // 「/api/accounts 到 /api/account/remark 之间」切片，夹在中间会让
+    // 那段切片里出现别的路由的 res.json。
+    app.get('/api/accounts/:id/harvest-link', (req: Request, res: Response) => {
+        try {
+            const accountId = resolveAccId(ctx, req.params.id) || String(req.params.id || '');
+            const data = store.getHarvestLinkSettings(accountId);
+            if (!data) return res.status(404).json({ ok: false, error: '账号不存在' });
+            res.json({ ok: true, data });
+        } catch (e: any) {
+            handleApiError(res, e);
+        }
+    });
+
+    app.put('/api/accounts/:id/harvest-link', (req: Request, res: Response) => {
+        try {
+            const accountId = resolveAccId(ctx, req.params.id) || String(req.params.id || '');
+            const body = req.body && typeof req.body === 'object' ? req.body : {};
+            const result = store.setHarvestLink(accountId, body.mainAccountId ?? null);
+            if (result.status) return res.status(result.status).json({ ok: false, error: result.error });
+            res.json({ ok: true, data: result.data });
+        } catch (e: any) {
+            handleApiError(res, e);
+        }
+    });
+
     app.post('/api/accounts', (req: Request, res: Response) => {
         try {
             const rawBody = (req.body && typeof req.body === 'object') ? req.body : {};
