@@ -25,9 +25,8 @@ const { mountCareerRoutes } = require('./career-routes');
 const { mountDailyEventRoutes } = require('./daily-event-routes');
 const { mountPanelNotificationRoutes } = require('./panel-notification-routes');
 const { mountDebugRoutes } = require('./debug-routes');
-const { mountSystemUpdateRoutes } = require('./system-update-routes');
 const { mountProgramUpdateRoutes } = require('./program-update-routes');
-const { createSystemUpdateService } = require('../../services/system-update');
+const { createUpdateExecutorService } = require('../../services/update-executor');
 const { mountSmtpRoutes } = require('./smtp-routes');
 const { mountGiftCodeRoutes } = require('./giftcode-routes');
 const { mountGameResourceSyncRoutes } = require('./game-resource-sync-routes');
@@ -100,9 +99,9 @@ function guardAsyncRoutes(app: any): void {
  * 不是错误。所以这里吞掉异常并返回 null，由路由层回一个「不支持在线更新」的状态，
  * 面板照常显示其它内容，不能因为一个可选功能把整个管理端拖下水。
  */
-function createSystemUpdateSafely(): any {
+function createUpdateExecutorSafely(): any {
     try {
-        return createSystemUpdateService();
+        return createUpdateExecutorService();
     }
     catch (err: any) {
         adminLogger.warn('system update service unavailable', { error: err?.message || String(err) });
@@ -113,7 +112,7 @@ function createSystemUpdateSafely(): any {
 function startAdminServer(dataProvider: any): void {
     if (ctx) return;
 
-    ctx = createAdminContext(dataProvider, { systemUpdate: createSystemUpdateSafely() });
+    ctx = createAdminContext(dataProvider, { systemUpdate: createUpdateExecutorSafely() });
 
     const app = express();
     guardAsyncRoutes(app);
@@ -211,7 +210,6 @@ function startAdminServer(dataProvider: any): void {
     mountDailyEventRoutes(app, ctx);
     mountPanelNotificationRoutes(app, ctx);
     mountDebugRoutes(app, ctx);
-    mountSystemUpdateRoutes(app, ctx);
     mountProgramUpdateRoutes(app, ctx);
     mountSmtpRoutes(app, ctx);
     mountGiftCodeRoutes(app, ctx);

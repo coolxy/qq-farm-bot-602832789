@@ -1,5 +1,6 @@
-// 牧场首页要和农场首页一样显示经验升级预估，且口径独立：
-// 后端在 overview 视图返回 levelForecast，前端在经验条下方渲染。
+// 牧场概览页一比一复刻 evolution `views/Ranch.vue`：
+// 页面结构不再挂本地独有的升级预估 / 生涯卡，但后端 overview 视图仍要下发 levelForecast，
+// 本地组件 `RanchLevelForecast.vue` 也仍存在（供分析页 / 其它页面复用）。
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -12,15 +13,18 @@ const read = rel => fs.readFileSync(path.join(webRoot, rel), 'utf8').replace(/\r
 
 const overview = read('src/views/RanchOverview.vue')
 const component = read('src/components/ranch/RanchLevelForecast.vue')
+const stateTs = read('../core/src/services/ranch/state.ts')
 
-test('牧场概览接入后端 levelForecast 并显示本次经验/时', () => {
-  assert.match(overview, /import RanchLevelForecast from '@\/components\/ranch\/RanchLevelForecast\.vue'/, '必须引入牧场预估组件')
-  assert.match(overview, /<RanchLevelForecast v-if="isOnline"[^>]*:forecast="snapshot\.levelForecast"/, '统计卡下要渲染预估')
-  assert.match(overview, /levelForecast\?\.historyRate/, '速率取自后端预估的历史均值')
-  assert.match(overview, /本次经验\/时/, '与农场一样显示本次经验速率')
+test('牧场概览一比一复刻 evolution：不挂本地独有的升级预估卡', () => {
+  assert.doesNotMatch(overview, /RanchLevelForecast/, '概览页按 evolution 结构，不渲染升级预估')
+  assert.doesNotMatch(overview, /levelForecast/, '概览页不再读 levelForecast')
 })
 
-test('牧场预估文案按生产/收获口径，不复用农场作物文案', () => {
+test('后端 overview 视图仍下发 levelForecast（数据能力不随页面裁剪）', () => {
+  assert.match(stateTs, /state\.levelForecast = require\('\.\/level-forecast'\)\.getRanchLevelForecast\(/)
+})
+
+test('牧场预估组件仍在：文案按生产/收获口径，不复用农场作物文案', () => {
   assert.match(component, /aria-label="牧场升级预测"/)
   assert.match(component, /收产物后可升级/)
   assert.match(component, /在栏 \{\{ forecast\.animalCount \}\}/)

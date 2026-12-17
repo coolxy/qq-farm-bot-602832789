@@ -12,6 +12,19 @@ const { getItemById, getItemImageById, getShopGoodsById } = require('../../confi
 
 const canMap = new Map<number, any>(cans.map(row => [row.id, row]));
 const facilityMap = new Map<number, any>(facilities.map(row => [row.facility_id, row]));
+/** 设施配置的模块类型字符串 → 游戏下发的数字 module_type（窝 6 / 棚 7 / 牧草机 8）。 */
+const MODULE_TYPE_CODES: Record<string, number> = {
+    MODULE_TYPE_RANCH_COOP: 6,
+    MODULE_TYPE_RANCH_SHED: 7,
+    MODULE_TYPE_FEED_MACHINE: 8,
+};
+/** 每类设施的配置最大等级（策略编辑器用它算「目标等级」下拉）。 */
+const maxFacilityLevels = new Map<number, number>();
+for (const row of facilities) {
+    const code = MODULE_TYPE_CODES[row.module_type];
+    if (code !== undefined)
+        maxFacilityLevels.set(code, Math.max(maxFacilityLevels.get(code) || 0, Number(row.level) || 0));
+}
 const itemMap = new Map<number, any>(items.map(row => [row.id, row]));
 const taskMap = new Map<number, any>(tasks.map(row => [row.id, row]));
 const mutationMap = new Map<number, any>(mutations.map(row => [row.animal_id, row]));
@@ -72,4 +85,4 @@ function levelInfo(exp: number): any {
     return { level: current.level, exp, currentExp: exp - current.exp, neededExp: next ? next.exp - current.exp : null };
 }
 
-module.exports = { animalMap, mutationMap, cubMap, canMap, facilityMap, itemMap, taskMap, error, positiveId, positiveCount, quantity, itemDto, pendingOperationView, sumItems, signature, levelInfo };
+module.exports = { animalMap, mutationMap, cubMap, canMap, facilityMap, maxFacilityLevels, itemMap, taskMap, error, positiveId, positiveCount, quantity, itemDto, pendingOperationView, sumItems, signature, levelInfo };

@@ -39,7 +39,7 @@ const props = withDefaults(defineProps<{
 const statusStore = useStatusStore()
 const accountStore = useAccountStore()
 const toastStore = useToastStore()
-const { logs: statusLogs, realtimeConnected } = storeToRefs(statusStore)
+const { logs: statusLogs, accountLogs: statusAccountLogs, realtimeConnected } = storeToRefs(statusStore)
 const { currentAccountId } = storeToRefs(accountStore)
 
 const modules = LOG_MODULES
@@ -100,11 +100,30 @@ function matchSubmodule(log: any): boolean {
   return Object.keys(SUBMODULE_EVENTS).concat(Object.keys(SUBMODULE_BY_MODULE)).some(key => key.endsWith(`:${filter.submodule}`) && logMatchesSubmoduleKey(log, key))
 }
 
+/**
+ * 账号日志 → 运行日志的统一形状。
+ *
+ * 账号日志（/api/account-logs）是账号维度的动作流水（登录、更新备注、启动失败等），
+ * 与全局运行日志是两条不同的流。此前 store 采集了 accountLogs 却没有任何消费方，
+ * 这些动作在面板上完全看不到 —— evolution 概览页是把两边合并显示的。
+ *
+ * 形状对齐：tag 用「错误 / 系统」，出错时带 reason。
+ */
+const accountLogRows = computed(() => (statusAccountLogs.value || []).map((log: any) => ({
+  ts: new Date(String(log.time || '').replace(' ', 'T')).getTime() || Number(log.time) || 0,
+  time: log.time,
+  tag: log.action === 'Error' ? '错误' : '系统',
+  msg: log.reason ? `${log.msg} (${log.reason})` : log.msg,
+  meta: {},
+  isAccountLog: true,
+  isWarn: log.action === 'Error',
+})))
+
 // 不在聚合前截断：逐块务农日志密集，先截断会把可聚合的原始行切掉，
 // 导致聚合后实际日志远少于 maxLogs。这里取缓存的全部（最多 LOG_CACHE_LIMIT），
 // 聚合完成后再由 logGroups 截到实际显示上限。
 const allLogs = computed(() => {
-  return [...(statusLogs.value || [])]
+  return [...(statusLogs.value || []), ...accountLogRows.value]
     .filter(matchSubmodule)
     .filter(l => !filter.level || getLogLevel(l) === filter.level)
     .sort((a: any, b: any) => a.ts - b.ts)
@@ -128,6 +147,25 @@ function isRanchLog(log: any) {
 function getEventLabel(event?: string) {
   const key = event || ''
   return eventLabelMap[key] || (/[\u3400-\u9FFF]/u.test(key) ? key : '')
+}
+
+/**
+ * 好友动态证据日志补 GID 标注（移植自 evolution Dashboard 的同名函数）。
+ *
+ * 这类日志正文常常不带 GID，只靠昵称认人；同一昵称可能对应多个好友，
+ * 出问题时无法定位到底是哪一个。meta.friendGid 是后端给出的真实好友 id，
+ * 补在正文尾部可以直接定位。
+ *
+ * 只在「事件确实是好友动态证据」且 GID 合法时补；已经是 GID 结尾的不重复补。
+ */
+function friendActivityLabel(message: string, meta?: { event?: string, friendGid?: unknown }) {
+  if (meta?.event !== 'friend_activity_evidence')
+    return message
+  const id = meta.friendGid
+  if (typeof id === 'number' ? !Number.isSafeInteger(id) || id <= 0 : typeof id !== 'string' || !/^[1-9]\d{0,18}$/.test(id))
+    return message
+  const label = `GID:${id}`
+  return new RegExp(`${label}(?![0-9])`).test(message) ? message : `${message} · ${label}`
 }
 
 function logDateKey(log: any): string {
@@ -348,6 +386,10 @@ function clearAllLogFilters() {
 async function loadLogs(force = false) {
   if (!currentAccountId.value)
     return
+  // 账号日志是独立的一条流（账号维度动作流水），不随全局实时日志推送，
+  // 也没有筛选参数——每次都拉一次，与运行日志合并显示。
+  // 实时连接断开时更必须拉：此时运行日志也没了推送。
+  void statusStore.fetchAccountLogs(currentAccountId.value)
   if (force || hasActiveLogFilter.value || !realtimeConnected.value) {
     // 子模块是事件级归类：对 byEvents 型子模块不传 event 给后端，改为拉全量后前端过滤
     const submoduleKey = `${filter.module}:${filter.submodule}`
@@ -552,7 +594,7 @@ function formatLogTime(timeStr: string) {
             <span class="log-row__tag">{{ getModulePath(group.log) }}</span>
             <span class="log-row__body">
               <span v-if="getEventLabel(group.log.meta?.event)" class="log-row__event">{{ getEventLabel(group.log.meta.event) }}</span>
-              <span class="log-row__msg">{{ group.log.msg }}</span>
+              <span class="log-row__msg">{{ friendActivityLabel(group.log.msg, group.log.meta) }}</span>
               <button v-if="group.count > 1" class="log-row__repeat" :title="`${formatLogTime(group.firstTime)} 起重复 ${group.count} 次`" @click="toggleGroup(group.uid)">
                 ×{{ group.count }} · {{ expandedGroups[group.uid] ? '收起' : '展开' }}
               </button>
@@ -562,7 +604,7 @@ function formatLogTime(timeStr: string) {
             <div v-for="(sub, si) in group.logs" :key="si" class="run-log-expanded__row">
               <span class="log-row__time">{{ formatLogTime(sub.time) }}</span>
               <span class="run-log-expanded__path">{{ getModulePath(sub) }}</span>
-              <span class="log-row__msg">{{ getEventLabel(sub.meta?.event) }} {{ sub.msg }}</span>
+              <span class="log-row__msg">{{ getEventLabel(sub.meta?.event) }} {{ friendActivityLabel(sub.msg, sub.meta) }}</span>
             </div>
           </div>
         </template>

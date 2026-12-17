@@ -36,6 +36,8 @@ const {
     checkRequest: checkRequestBudget,
     recordSent: recordRequestSent,
     recordOutcome: recordRequestOutcome,
+    recordRosterRead,
+    getRosterReadLane,
     getGovernorStats,
 } = require('./request-governor');
 const {
@@ -133,6 +135,10 @@ interface QueuedRequest {
     criticalLane?: CriticalLane;
     enqueuedAt: number;
     expectReply: boolean;
+    /** 名单读通道（farm / ranch）；非名单读为 undefined。 */
+    rosterLane?: 'farm' | 'ranch';
+    /** 名单读的在途预留释放函数。 */
+    releaseRosterRead?: () => void;
 }
 
 class GatewayError extends Error {
@@ -196,6 +202,12 @@ function settleQueuedRequest(request: QueuedRequest, error?: Error, value?: { bo
     request.settled = true;
     networkScheduler.clear(request.timeoutKey);
     networkScheduler.clear(request.queueWaitKey);
+    // 名单读的回包 / 失败都在这里收口：释放通道在途名额，并把这次读计入画像。
+    if (request.rosterLane) {
+        const lane = request.rosterLane;
+        try { request.releaseRosterRead?.(); } catch {}
+        try { recordRosterRead(request.serviceName, request.methodName, lane, request.requestClass); } catch {}
+    }
     if (error) request.reject(error);
     else request.resolve(value!);
 }
@@ -634,13 +646,20 @@ function sendMsgAsync(serviceName: string, methodName: string, bodyBytes: Buffer
         // 流量保险丝只约束自动任务：前台（用户点击）与心跳/ACE 永远放行。
         // 自动任务超额时按「网关闭塞」处理，让既有的退避逻辑接管而不是死等超时；
         // 上限随网关健康度自适应，网关卡住时会自动收紧到几乎停摆。
+        //
+        // 名单读（GetAll / GetGameFriends / SyncAll）按 farm / ranch 分道：
+        // 两条通道各占一份单接口额度，回包前一直占着在途名额。
+        const rosterLane = getRosterReadLane(serviceName, methodName, bodyBytes);
         const budget = checkRequestBudget(serviceName, methodName, Date.now(), {
             requestClass,
+            rosterLane,
             health: {
                 ...getGatewayLoad(),
                 inboundSilenceMs: getInboundSilenceMs(),
             },
         });
+        // 在途预留：回包时释放，否则并发读取会各自看到「还没发出去」。
+        const releaseRosterRead: (() => void) | undefined = budget.release;
         if (!budget.allowed) {
             const nowMono = performance.now();
             if (nowMono - lastBudgetLogAt >= BUDGET_LOG_INTERVAL_MS) {
@@ -666,6 +685,8 @@ function sendMsgAsync(serviceName: string, methodName: string, bodyBytes: Buffer
 
         // 每个班次有独立的排队配额：后台任务把自己的配额排满，也不会占掉前台/心跳的名额。
         if (isClassQueueFull(requestQueue, requestClass)) {
+            // 排队失败也要把名单读的在途名额还回去，否则通道分额会被「没发出去的请求」占死。
+            try { releaseRosterRead?.(); } catch {}
             reject(new Error(
                 `请求等待队列已满：${methodName}（班次=${describeRequestClassLabel({ requestClass, criticalLane })}，`
                 + `上限=${maxQueuedForClass(requestClass)} 个，`
@@ -693,6 +714,8 @@ function sendMsgAsync(serviceName: string, methodName: string, bodyBytes: Buffer
             expectReply,
             beforeSend: options.beforeSend,
             onSent: options.onSent,
+            rosterLane,
+            releaseRosterRead,
         };
         requestQueue.push(request);
         networkScheduler.setTimeoutTask(request.timeoutKey, timeoutMs, () => {

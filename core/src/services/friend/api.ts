@@ -62,6 +62,8 @@ async function fetchAllFriends(forceSync: boolean, priority: 'low' | 'normal'): 
     }
 
     const body: Uint8Array = types.GetAllFriendsRequest.encode(types.GetAllFriendsRequest.create({})).finish();
+    // 名单读按 farm / ranch 分道由网络层统一登记（进闸时占在途名额，回包时记账），
+    // 这里不重复登记，否则画像里的读次数会翻倍。
     const { body: replyBody } = await sendMsgAsync('gamepb.friendpb.FriendService', 'GetAll', body, { priority });
     return types.GetAllFriendsReply.decode(replyBody);
 }

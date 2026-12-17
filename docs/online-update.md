@@ -1,6 +1,15 @@
-# 面板在线更新与版本回滚
+# 面板在线更新
 
-设置页 → 「版本与更新」里可以在浏览器里完成三件事：检查远端有没有新提交、一键拉取并重建重启、回退到任意一次历史构建。本文说明它怎么工作、边界在哪、出问题怎么救。
+设置页 → 「版本更新」里可以在浏览器里完成两件事：检查远端有没有新版本、一键安装并重启。
+
+> **架构变更（v3.65.4 起）**：本地原有的「作业视角」更新功能（待更新提交、作业日志、历史版本、回滚、独立的检查通道）已**整体退役**。现在只有一套 evolution 风格的 `/api/program-update/*` 接口。
+> 内部仍分两层，但**对外只有一套接口**：
+> - `core/src/services/program-update.ts` —— 阶段状态机、更新源可信性校验、官方发布通道；
+> - `core/src/services/update-executor.ts` —— 真正执行更新（拉代码、构建、归档、重启、宿主机助手协议）。
+>
+> 旧的 `release-store.ts` / `release-compat.ts` 两个只读层已删除；`release-layout.js` 保留 —— 它是执行器的产物归档/恢复工具。
+
+本文说明它怎么工作、边界在哪、出问题怎么救。
 
 ## 1. 为什么不是上游那套
 
@@ -20,10 +29,31 @@
 
 | 组件 | 位置 | 职责 |
 | --- | --- | --- |
-| `release-layout.js` | `core/src/services/` | 纯 CommonJS 零依赖。归档目录命名、快照、恢复、清理、激活状态。后端与执行器**共用这一份** |
-| `release-store.ts` | `core/src/services/` | 只读查询层：后端/前端配对、与当前客户端版本的兼容性、总览统计 |
-| `system-update.ts` | `core/src/services/` | 环境探测、git 检查/拉取、作业状态机、把执行器拉起来、回滚前置校验 |
+| `program-update.ts` | `core/src/services/` | **阶段状态机**：idle / current / available / queued / applying / applied / failed。更新源可信性校验、官方发布通道（GitHub Releases）、对外 `publicState()` |
+| `update-executor.ts` | `core/src/services/` | **执行器**：环境探测、git 检查/拉取、作业状态、后台进程拉起、宿主机更新助手协议（请求/心跳/占位作业） |
+| `release-layout.js` | `core/src/services/` | 纯 CommonJS 零依赖。归档目录命名、快照、恢复、清理。后端与执行器**共用这一份** |
+| `program-update-routes.ts` | `core/src/controllers/admin/` | 对外的 `/api/program-update`、`/check`、`/install` |
 | `farm-release.mjs` | `tools/` → `core/runtime/runner/` | 真正干活的执行器。`update` / `rollback` / `snapshot` 三个命令 |
+
+### 对外接口（退役后的唯一一套）
+
+```
+GET  /api/program-update          读阶段状态
+POST /api/program-update/check    检查新版本
+POST /api/program-update/install  安装更新
+```
+
+已退役（不再存在，调用会 404）：
+
+```
+GET  /api/system-update/status
+POST /api/system-update/check
+POST /api/system-update/pull
+POST /api/system-update/apply
+POST /api/system-update/rollback
+POST /api/system-update/releases/delete
+GET  /api/system-update/job
+```
 
 执行器必须是独立 `.mjs`，不能编进 `core/dist`：更新时 `core/dist` 正在被整个覆盖；回滚时源码还会 `git reset` 回旧提交。它不能依赖任何正在被替换的东西。
 
@@ -69,7 +99,11 @@
 
 > 宁可「更新没成功但服务还在」，不要「更新没成功且服务已停」。后者在无人的 NAS 上就是彻底停摆。
 
-## 5. 回滚流程
+## 5. 回滚流程（执行器内部机制，面板不再暴露）
+
+> 面板上的「历史版本与回滚」已随旧更新功能退役。下面这段是**执行器自己**的失败自愈：
+> 更新失败时自动 `git reset` 回原提交并恢复产物，让服务不至于停摆。
+> 用户在面板上不再有手动回滚入口。
 
 1. 归档当前产物（保证回滚本身可逆）
 2. `git reset --hard <归档记录的提交>`
@@ -127,13 +161,25 @@
 
 ## 8. 支持范围与限制
 
-| 运行形态 | 检查更新 | 一键更新 / 回滚 |
+| 运行形态 | 检查更新 | 一键更新 |
 | --- | --- | --- |
 | 源码 + git + `start.sh` 启动 | ✅ | ✅ |
 | 源码 + git，手动 `node client.js` 启动 | ✅ | ⚠️ 能跑，但停服退回直接杀进程，宿主子进程可能残留 |
 | Docker 容器 + 更新助手（updater 服务） | ✅ | ✅ 由助手在宿主机拉代码并重建容器 |
-| Docker 容器，未启用助手 | ✅（读远端 `version.json`） | ❌ 容器内重启自身等于打死容器，请在宿主机重建 |
-| 单文件打包（pkg） | ❌ | ❌ |
+| Docker 容器，未启用助手 | ✅（读 GitHub Releases 版本号） | ❌ 面板会说清「这台部署装不了」，请在宿主机重建 |
+| 单文件打包（pkg） | ✅（同上） | ❌ |
+
+### 没有 git 的部署怎么判「有没有新版本」
+
+容器 / 打包部署没有 `.git`，没有提交号可比 —— 但**版本号可以比**。所以：
+
+- `check()` 走官方发布通道（GitHub Releases 的最新稳定版），拿远端版本号；
+- 用**语义化比较**（`isVersionNewer`）和本地 `version.json` 比：远端更新 → `available`，一致 → `current`；
+- 「能不能装」是**另一件事**，由执行器通过 `canInstall()` 回答（容器部署看助手在不在，源码部署看 `.git` 在不在）。
+
+两条判据必须分开，原因很实际：如果把「有没有新版本」和「能不能装」混在一起，助手还没起来时 `check()` 会落到 `manual`，面板上「有更新」这个事实都看不到，`begin()` 也会以 `check_update_first` 拒绝 —— 整套宿主机助手机制直接变死。
+
+版本号比较用语义化而不是字符串比较：字符串比较会把 `3.10.0` 判成比 `3.9.0` 旧。
 
 其他限制：
 
@@ -162,7 +208,7 @@
 ```bash
 cd <宿主机项目目录>
 docker compose --profile update up -d          # 起 updater
-# 之后面板「版本与更新」里的「立即更新」就可用了
+# 之后面板「版本更新」里的「更新到 vX」按钮就可用了
 docker compose --profile update rm -sf updater # 不想要了就收掉
 ```
 
@@ -185,7 +231,7 @@ docker compose --profile update rm -sf updater # 不想要了就收掉
 把更新源换成上游会在四个地方当场坏掉：
 
 1. **`--ff-only` 直接拒绝。** 更新动作就是宿主机项目目录里的 `git pull --ff-only`，拉的是这份工作副本的 `origin`。本地是定制过的 fork，和上游在同一个祖先上各走各的（两边都改过同一批文件），没有可以快进的路径。
-2. **版本号那一整块全废。** 上游仓库里没有根目录 `version.json`，`core/Dockerfile` 也没有把它拷进镜像。而「当前运行版本」「第 N 次更新」「检查更新」全部读它：根目录读不到会退到 `web/dist/version.json` —— 上游确实会产出这个文件，但里面只有 `buildId` / `appVersion` / `builtAt`，`appVersion` 是它 web 包的日期串（如 `20261124`），也没有 `build` 序号，所以「第 N 次更新」会算成 0。`/api/system-update/check` 那条不依赖 git 的通道更直接：它读远端 `version.json`，指向上游就是 404。`FARM_UPDATE_REPO` 只能改「检查更新看哪个仓库」，改不了「从哪里拉代码」，救不了这个。
+2. **版本号那一整块全废。** 上游仓库里没有根目录 `version.json`，`core/Dockerfile` 也没有把它拷进镜像。而「当前运行版本」「第 N 次更新」「检查更新」全部读它：根目录读不到会退到 `web/dist/version.json` —— 上游确实会产出这个文件，但里面只有 `buildId` / `appVersion` / `builtAt`，`appVersion` 是它 web 包的日期串（如 `20261124`），也没有 `build` 序号，所以「第 N 次更新」会算成 0。`/api/program-update/check` 走的是 GitHub Releases 通道，不读远端 `version.json`，所以那条路在上游坐标下会读到上游的 Release —— 但安装仍然拉的是你部署的那份仓库的 `origin`，两件事对不上。`FARM_UPDATE_REPO` 只能改「检查更新看哪个仓库」，改不了「从哪里拉代码」，救不了这个。
 3. **compose 结构对不上，两边都起不来。** 上游的 compose 是两个服务：应用 + `session-host`（独立会话宿主，配合 `FARM_SESSION_SOCKET`）。本仓库没有这套会话宿主（同步时明确跳过），照上游 compose 重建会缺依赖容器；反过来上游也没有 `updater` 服务，拉过来之后面板的一键更新按钮立刻变灰。
 4. **定制会被覆盖。** 农牧场双菜单、三分页设置、版本体系与自动递增、一键更新自身、牧场本地增强，全都在上游没有的分支上。覆盖式拉取等于把这些都回退掉。
 

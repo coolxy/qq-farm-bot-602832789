@@ -1,20 +1,26 @@
-import type { ReleasesSummary, RollbackReleaseItem } from './release-store';
 export {};
 
 /**
- * 面板在线更新与版本回滚。
+ * 更新执行器：真正把更新跑起来的那一截。
  *
- * 设计要点（和上游 liyang 版最大的不同）：这里**不引入会话宿主架构**。上游把游戏会话搬到
- * 独立进程，再用 `tools/service-control.mjs` 托管启停；本仓库的启动方式是 `start.sh` +
- * `node core/client.js`，直接搬过来会把启动链整个换掉。所以这里改成：
+ * 原来的 `system-update.ts` 是两套东西捏在一起：
+ *   - **对外界面**：`/api/system-update/status|check|apply|rollback|job`，
+ *     面板上的「当前运行版本 / 待更新提交 / 作业日志 / 历史版本 / 回滚」全走它；
+ *   - **执行能力**：拉代码、装依赖、构建、归档、重启，以及容器部署下的宿主机助手。
  *
- *   1. 「更新」= git 拉取 + 重新安装依赖 + 重新构建 + 归档旧产物 + 重启；
- *   2. 「回滚」= git 回到归档记录的提交 + 把归档产物覆盖回去 + 重启（不重新构建）；
- *   3. 真正的执行动作放在 `tools/farm-release.mjs` 里，由后端以 **脱离父进程** 的方式拉起。
- *      必须脱离，因为执行到一半要杀掉后端自己——如果执行器和后端同生共死，更新永远只做一半。
+ * evolution 的程序更新（`/api/program-update/*`）接管了**对外界面**：
+ *   - 阶段机、信任源校验、版本查询都在 `program-update.ts`；
+ *   - 点「安装」时仍然要有人真的干活 —— 那就是本文件的活。
  *
- * 所有跨进程状态都落盘在 `core/runtime/`：作业状态、日志、互斥锁。后端重启后接着读，
- * 面板刷新也能看到上一次更新的结果。
+ * 所以本文件现在只保留**执行能力**，并且只通过一个入口对外：
+ * `applyUpdate()`。原先的回滚、版本归档管理、旧检查通道一并退役：
+ * 回滚面板与「历史版本」区块属于本地原有更新功能，已按要求整体移除。
+ *
+ * 关键约束：执行器必须**脱离父进程**运行 —— 它执行到一半要杀掉后端自己。
+ * 同生共死的进程，更新永远只做一半。
+ *
+ * 所有跨进程状态都落盘在 `core/runtime/`：作业状态、日志、互斥锁。
+ * 后端重启后接着读，面板刷新也能看到上一次更新的结果。
  */
 
 const { execFile, spawn } = require('node:child_process');
@@ -22,17 +28,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const layout = require('./release-layout');
-const releaseStore = require('./release-store');
 const webBuildInfo = require('./web-build-info');
 const programUpdate = require('./program-update');
-
-export interface IncomingCommitInfo {
-    hash: string;
-    shortHash: string;
-    subject: string;
-    author: string;
-    timestampMs: number;
-}
 
 export interface PanelUpdateJobState {
     id: string;
@@ -52,27 +49,7 @@ export interface PanelUpdateJobState {
     recentLines: string[];
 }
 
-/**
- * 远端版本信息：**不依赖 git** 的检查通道。
- *
- * 容器里既没有 `.git` 也没有 git 命令，`git fetch` 那条路彻底走不通，但「有没有新版本」
- * 这件事仍然可以回答——直接读远端仓库的 `version.json` 比版本号即可。这样 NAS 用户
- * 在面板上至少能看到「远端已经是 v3.36.3」，再去宿主机重建镜像，而不是对着一句
- * 「没有找到 git 仓库（/app）」猜。
- */
-export interface RemoteVersionInfo {
-    /** 远端仓库坐标 owner/repo，仅用于展示与诊断。 */
-    repo: string;
-    branch: string;
-    version: string;
-    build: number;
-    summary: string;
-    commit: string;
-    /** 远端 version.json 的 updatedAt（ISO 字符串原样透传）。 */
-    updatedAt: string;
-}
-
-export interface SystemUpdateStatus {
+export interface UpdateExecutorStatus {
     mode: 'source' | 'docker' | 'packaged' | 'unknown';
     gitSupported: boolean;
     unsupportedReason: string;
@@ -92,35 +69,17 @@ export interface SystemUpdateStatus {
     behindCount: number;
     aheadCount: number;
     dirtyFiles: string[];
-    incomingCommits: IncomingCommitInfo[];
     canCheck: boolean;
     canPull: boolean;
     canApply: boolean;
     jobBusy: boolean;
-    lastCheckedAt: number | null;
-    lastCheckError: string;
-    lastPulledAt: number | null;
     job: PanelUpdateJobState | null;
-    releases: RollbackReleaseItem[];
-    releasesSummary: ReleasesSummary;
     webBuildId: string;
     webVersion: string;
 
     /** 本地版本（读仓库根的 version.json，容器里同样存在）。 */
     localVersion: string;
     localBuild: number;
-    /** 远端版本；未查过时为 null。 */
-    remoteVersion: RemoteVersionInfo | null;
-    /** 远端版本与本地不一致（按 build 号比较，build 相同再比版本号字符串）。 */
-    hasNewVersion: boolean;
-    remoteCheckedAt: number | null;
-    remoteCheckError: string;
-    /** 容器部署时给用户在宿主机执行的命令，前端直接展示成可复制文本。 */
-    deployCommand: string;
-    /** 容器部署时在宿主机启用更新助手的命令。 */
-    agentEnableCommand: string;
-    /** 宿主机更新助手状态；非容器模式下 available 恒为 false。 */
-    dockerAgent: DockerUpdateAgentStatus;
     /** 前端构建产物里记录的版本号（web/dist/version.json），版本号兜底用。 */
     webBuild: number;
 
@@ -142,11 +101,24 @@ export interface SystemUpdateStatus {
     trustedOrigin: boolean;
     /** 更新源不可信时的原因（固定文案）。 */
     originReason: string;
+
+    /**
+     * 宿主机更新助手的状态（仅容器部署有值，其余部署为 null）。
+     *
+     * 这不是「旧的作业视角」，而是容器部署能不能一键更新的**唯一依据**：
+     * 助手在 = 能更新；助手不在 = 面板只能说「按原部署方式更新」。
+     */
+    dockerAgent: DockerUpdateAgentStatus | null;
+    /** 容器部署下宿主机手动重建的命令（源码部署为空串）。 */
+    deployCommand: string;
+    /** 容器部署下启用更新助手的命令（源码部署为空串）。 */
+    agentEnableCommand: string;
 }
 
-export interface SystemUpdateServiceOptions {
+export interface UpdateExecutorOptions {
     repoRoot?: string | null;
     runtimeDir?: string;
+    /** 归档目录；不传时由 release-layout 按仓库根推导。 */
     releasesDir?: string;
     isPackaged?: boolean;
     spawnRunner?: typeof spawn;
@@ -165,14 +137,7 @@ export interface SystemUpdateServiceOptions {
      * 容器模式的分支逻辑（文案、能否检查、部署命令）跟真实文件系统无关，不该非得
      * 跑进容器才能验证；顺手也给特殊部署留了覆盖手段。
      */
-    mode?: SystemUpdateStatus['mode'];
-    /**
-     * 跳过更新源可信校验。
-     *
-     * 默认**不**跳过：更新源不在白名单里就意味着允许任意远端往本机写代码。
-     * 这个开关只给测试用（测试用的假仓库没有真实 origin）。
-     */
-    skipOriginTrustCheck?: boolean;
+    mode?: UpdateExecutorStatus['mode'];
 }
 
 const JOB_FILENAME = 'update-job.json';
@@ -418,32 +383,7 @@ function readLocalVersion(repoRoot: string): { version: string, build: number, s
     return { version: '', build: 0, source: '' };
 }
 
-/**
- * 远端是否更新。
- *
- * 先比 `build`（单调递增的次数，最可靠），再退到语义化版本字符串比较——
- * 只比字符串的话 `3.9.0` 会被判成比 `3.10.0` 新。
- */
-function isRemoteNewer(remote: { version: string, build: number }, local: { version: string, build: number }): boolean {
-    if (!remote.version && !remote.build) return false;
-    if (remote.build && local.build && remote.build !== local.build) return remote.build > local.build;
-    if (!remote.version || remote.version === local.version) return false;
-    if (!local.version) return true;
-    const parse = (value: string) => String(value)
-        .replace(/^v/i, '')
-        .split('.')
-        .map((part) => Number(part) || 0);
-    const a = parse(remote.version);
-    const b = parse(local.version);
-    for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-        const x = a[i] || 0;
-        const y = b[i] || 0;
-        if (x !== y) return x > y;
-    }
-    return false;
-}
-
-function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
+function createUpdateExecutorService(options: UpdateExecutorOptions = {}) {
     const now = options.now || Date.now;
     const execGit = options.execGit || defaultExecGit;
     const spawnRunner = options.spawnRunner || spawn;
@@ -463,18 +403,9 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
 
     let startupCommit = '';
     let startupCommitReady = false;
-    let lastCheckedAt: number | null = null;
-    let lastCheckError = '';
-    let lastPulledAt: number | null = null;
-    let remoteVersion: RemoteVersionInfo | null = null;
-    let remoteCheckedAt: number | null = null;
-    let remoteCheckError = '';
-    let opChain: Promise<any> = Promise.resolve();
     /** 最近一次探测到的运行形态。作业活性判定要用它决定「看 pid 还是看心跳」。 */
-    let lastMode: SystemUpdateStatus['mode'] | null = null;
-    /** 更新源可信性判定结果（每次 getStatus 重新确认，来源可能被改）。 */
-    let trustedOrigin = false;
-    let originReason = '';
+    let lastMode: UpdateExecutorStatus['mode'] | null = null;
+    let opChain: Promise<any> = Promise.resolve();
 
     /**
      * 程序更新阶段机（从 evolution 移植）。
@@ -491,6 +422,12 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
         execGit,
         fetchImpl,
         now,
+        // 「这套部署能不能装」由执行器回答（容器里靠宿主机助手，源码部署靠 git）。
+        canInstall: () => {
+            if (detectMode() === 'docker')
+                return readDockerAgent().available;
+            return fs.existsSync(path.join(repoRoot, '.git'));
+        },
     });
 
     /** 串行化「检查/拉取/发起更新」这类会互相踩的操作，避免并发点两次。 */
@@ -589,7 +526,7 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
     }
 
     /** 运行形态：显式指定 > 打包 > 容器 > 源码。 */
-    function detectMode(): SystemUpdateStatus['mode'] {
+    function detectMode(): UpdateExecutorStatus['mode'] {
         if (options.mode) return options.mode;
         if (isPackaged) return 'packaged';
         return fs.existsSync('/.dockerenv') ? 'docker' : 'source';
@@ -611,7 +548,7 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
     }
 
     async function detectEnv() {
-        const mode: SystemUpdateStatus['mode'] = detectMode();
+        const mode: UpdateExecutorStatus['mode'] = detectMode();
         lastMode = mode;
         // 真正拉起的是 core/runtime/runner/ 下的稳定副本，不是工作树里的 tools/farm-release.mjs：
         // 回滚会 git reset，工作树里的执行器可能正在被删掉（详见 release-layout 的说明）。
@@ -675,78 +612,6 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
         };
     }
 
-    /**
-     * 不依赖 git 的远端版本检查：直接读远端仓库的 `version.json` 比版本号。
-     *
-     * 这条通道专门服务容器/打包部署——它们没有 `.git`，但「远端有没有新版本」这个问题
-     * 仍然有答案。刻意不抛错：网络不通时返回带 `remoteCheckError` 的状态，
-     * 让面板显示「检查失败：原因」，而不是弹一个看不懂的 400。
-     */
-    async function fetchRemoteVersion(): Promise<RemoteVersionInfo> {
-        if (!remoteRepo) {
-            throw new Error('未配置远端仓库坐标（可设置 FARM_UPDATE_REPO=owner/repo）');
-        }
-        const url = `https://api.github.com/repos/${remoteRepo}/contents/${VERSION_FILENAME}`
-            + `?ref=${encodeURIComponent(remoteBranch)}`;
-        const headers: Record<string, string> = {
-            // raw 直接返回文件正文，省掉 base64 解码与「是不是 API 包装」的分支。
-            'Accept': 'application/vnd.github.raw',
-            'User-Agent': 'qq-farm-bot-updater',
-        };
-        const token = String(process.env.FARM_UPDATE_TOKEN || '').trim();
-        if (token) headers.Authorization = `Bearer ${token}`;
-
-        const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(15000) });
-        if (!res.ok) {
-            const hint = res.status === 404
-                ? `远端仓库或分支不存在（${remoteRepo}@${remoteBranch}）`
-                : res.status === 403
-                    ? '接口限流或无权访问（可设置 FARM_UPDATE_TOKEN 提高额度）'
-                    : `HTTP ${res.status}`;
-            throw new Error(hint);
-        }
-        const text = await res.text();
-        let parsed: any;
-        try {
-            parsed = JSON.parse(text);
-        }
-        catch {
-            throw new Error('远端 version.json 不是合法 JSON');
-        }
-        // 带 Accept: raw 时是文件正文；万一被代理改写回 API 包装，这里兼容一下。
-        if (parsed && typeof parsed === 'object' && typeof parsed.content === 'string' && parsed.encoding === 'base64') {
-            parsed = JSON.parse(Buffer.from(parsed.content, 'base64').toString('utf8'));
-        }
-        const version = String(parsed?.version || '').trim();
-        const build = Number(parsed?.build) || 0;
-        if (!version && !build) throw new Error('远端 version.json 缺少版本号');
-        const head = Array.isArray(parsed?.history) ? parsed.history[0] : null;
-        return {
-            repo: remoteRepo,
-            branch: remoteBranch,
-            version,
-            build,
-            summary: String(head?.summary || '').trim(),
-            commit: String(head?.commit || '').trim(),
-            updatedAt: String(parsed?.updatedAt || '').trim(),
-        };
-    }
-
-    async function checkRemoteVersion(): Promise<SystemUpdateStatus> {
-        try {
-            remoteVersion = await fetchRemoteVersion();
-            remoteCheckError = '';
-        }
-        catch (err: any) {
-            remoteVersion = null;
-            remoteCheckError = String(err?.message || err || '检查远端版本失败');
-        }
-        remoteCheckedAt = now();
-        lastCheckedAt = remoteCheckedAt;
-        lastCheckError = remoteCheckError;
-        return getStatus();
-    }
-
     async function inspectRepoLocal() {
         const commit = (await execGit(repoRoot, ['rev-parse', 'HEAD'])).trim();
         const branchRaw = (await execGit(repoRoot, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
@@ -789,32 +654,6 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
             }
         }
 
-        let incomingCommits: IncomingCommitInfo[] = [];
-        if (upstream && behindCount > 0) {
-            try {
-                const raw = await execGit(repoRoot, [
-                    'log',
-                    '--format=%H%x1F%h%x1F%s%x1F%an%x1F%ct',
-                    '-n',
-                    '30',
-                    `HEAD..${upstream}`,
-                ]);
-                incomingCommits = raw.split('\n').filter(Boolean).map((line) => {
-                    const [hash, shortHash, subject, author, ts] = line.split('\x1F');
-                    return {
-                        hash: hash || '',
-                        shortHash: shortHash || '',
-                        subject: subject || '',
-                        author: author || '',
-                        timestampMs: (Number(ts) || 0) * 1000,
-                    };
-                });
-            }
-            catch {
-                incomingCommits = [];
-            }
-        }
-
         return {
             commit,
             shortCommit,
@@ -827,7 +666,6 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
             dirtyFiles,
             behindCount,
             aheadCount,
-            incomingCommits,
         };
     }
 
@@ -837,36 +675,14 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
         }
     }
 
-    /**
-     * 判定更新源是否可信。
-     *
-     * 不可信时**不阻断**已有的 git 更新流程 —— 那条流程由用户自己的 git remote 决定，
-     * 而这里校验的是「程序更新通道」该信任谁。但结果要如实告诉面板：
-     * 来源不在白名单里时，面板不能显示「点一下就能更新」。
-     */
-    async function probeTrustedOrigin(): Promise<void> {
-        if (options.skipOriginTrustCheck) {
-            trustedOrigin = true;
-            originReason = '';
-            return;
-        }
-        try {
-            await programUpdater.assertTrustedOrigin();
-            trustedOrigin = true;
-            originReason = '';
-        }
-        catch (error: any) {
-            trustedOrigin = false;
-            originReason = programUpdater.describeFailure(error?.reason);
-        }
-    }
-
     /** 程序更新阶段机的对外状态。出错时回落到 idle，不影响面板其它内容。 */
     async function readProgramUpdateState(): Promise<{
         programUpdatePhase: string;
         programUpdatePhaseLabel: string;
         publishedVersion: string | null;
         releasePage: string;
+        trustedOrigin: boolean;
+        originReason: string;
     }> {
         try {
             const state = await programUpdater.publicState();
@@ -875,6 +691,8 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
                 programUpdatePhaseLabel: state.phaseLabel,
                 publishedVersion: state.latestVersion,
                 releasePage: state.releasePage || '',
+                trustedOrigin: state.trustedOrigin !== false,
+                originReason: state.originReason || '',
             };
         }
         catch {
@@ -883,25 +701,33 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
                 programUpdatePhaseLabel: '尚未检查',
                 publishedVersion: null,
                 releasePage: '',
+                // 读不到阶段状态时按「不可信」处理：宁可不给安装按钮，也不要在
+                // 无法确认来源的情况下让用户点安装。
+                trustedOrigin: false,
+                originReason: '暂时无法确认更新源，请稍后重试。',
             };
         }
     }
 
-    async function getStatus(): Promise<SystemUpdateStatus> {
+    /**
+     * 执行器的自身状态。
+     *
+     * 旧版这里返回的是一整套「面板作业视角」的大对象（待更新提交列表、版本归档、
+     * 回滚目标、远端版本比对结果……）。那些都随本地原有更新功能一起退役了。
+     * 现在只保留执行器自己要用、以及阶段卡片可能要引用的那几项。
+     */
+    async function getStatus(): Promise<UpdateExecutorStatus> {
         const envInfo = await detectEnv();
         const startup = await readStartupCommit();
-        const snapshot = releaseStore.listReleases({ repoRoot, releasesDir });
         const job = readJobNow();
         const jobBusy = Boolean(job && job.status === 'running')
             // 发布互斥锁是源码部署的执行器写的；容器里没有这号东西，别看它。
             || (envInfo.mode !== 'docker' && isDeployLockAlive(runtimeDir));
         const webInfo = webBuildInfo.readWebBuildInfo(repoRoot);
         const local = readLocalVersion(repoRoot);
-        const agent = readDockerAgent();
-        await probeTrustedOrigin();
         const programState = await readProgramUpdateState();
 
-        const base: SystemUpdateStatus = {
+        const base: UpdateExecutorStatus = {
             mode: envInfo.mode,
             gitSupported: envInfo.gitSupported,
             unsupportedReason: envInfo.unsupportedReason,
@@ -921,38 +747,29 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
             behindCount: 0,
             aheadCount: 0,
             dirtyFiles: [],
-            incomingCommits: [],
-            // 「能检查」不再等同于「能 git fetch」：容器与打包部署走远端 version.json 那条通道，
-            // 照样能回答「有没有新版本」。能不能拉取/应用仍然是 git 部署独有的。
-            canCheck: !envInfo.gitSupported,
+            // 「能不能检查」交给阶段机回答（它有 git 用 git，没 git 走发布通道）。
+            canCheck: true,
             canPull: false,
             // 容器部署下「能不能更新」由助手在不在决定，其它模式在下面按 git 状态收紧。
             canApply: envInfo.mode === 'docker' ? (envInfo.applySupported && !jobBusy) : false,
             jobBusy,
-            lastCheckedAt,
-            lastCheckError,
-            lastPulledAt,
             job,
-            releases: snapshot.releases,
-            releasesSummary: snapshot.summary,
             webBuildId: webInfo?.buildId || '',
-            webVersion: webInfo?.appVersion || snapshot.summary.activeVersion,
+            webVersion: webInfo?.appVersion || '',
             webBuild: webInfo?.appBuild || 0,
             localVersion: local.version,
             localBuild: local.build,
-            remoteVersion,
-            hasNewVersion: remoteVersion ? isRemoteNewer(remoteVersion, local) : false,
-            remoteCheckedAt,
-            remoteCheckError,
-            deployCommand: envInfo.mode === 'docker' ? DOCKER_DEPLOY_COMMAND : '',
-            agentEnableCommand: envInfo.mode === 'docker' ? DOCKER_AGENT_ENABLE_COMMAND : '',
-            dockerAgent: agent,
             programUpdatePhase: programState.programUpdatePhase,
             programUpdatePhaseLabel: programState.programUpdatePhaseLabel,
             publishedVersion: programState.publishedVersion,
             releasePage: programState.releasePage,
-            trustedOrigin,
-            originReason,
+            trustedOrigin: programState.trustedOrigin,
+            originReason: programState.originReason,
+            // 助手状态与两条命令：容器部署的诊断信息。源码部署下全是空，
+            // 因为那两条命令在源码语境里没有意义（源码部署直接 git pull）。
+            dockerAgent: envInfo.mode === 'docker' ? readDockerAgent() : null,
+            deployCommand: envInfo.mode === 'docker' ? DOCKER_DEPLOY_COMMAND : '',
+            agentEnableCommand: envInfo.mode === 'docker' ? DOCKER_AGENT_ENABLE_COMMAND : '',
         };
 
         if (!envInfo.gitSupported) return base;
@@ -961,110 +778,17 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
         try {
             repo = await inspectRepoLocal();
         }
-        catch (err: any) {
-            return { ...base, lastCheckError: err?.message || '读取 git 状态失败' };
+        catch {
+            return base;
         }
 
-        const canCheck = Boolean(!repo.detached && repo.upstream);
         return {
             ...base,
             ...repo,
             needsApply: Boolean(startup && repo.commit && startup !== repo.commit),
-            canCheck,
-            canPull: canCheck && repo.behindCount > 0 && repo.dirtyFiles.length === 0,
-            // 脏工作区不能动：pull 会冲突、回滚会丢改动。这里如实反映，前端不用再猜一遍。
             canApply: envInfo.applySupported && !jobBusy && repo.dirtyFiles.length === 0,
         };
     }
-
-    async function runCheckUnlocked() {
-        const envInfo = await detectEnv();
-        if (!envInfo.gitSupported) {
-            throw createUpdateError(envInfo.unsupportedReason || '当前运行方式不支持更新', 400, 'UNSUPPORTED_ENVIRONMENT');
-        }
-        const before = await inspectRepoLocal();
-        assertUpdatable(before);
-        try {
-            await execGit(repoRoot, ['fetch', '--prune', before.remote]);
-            lastCheckedAt = now();
-            lastCheckError = '';
-        }
-        catch (err: any) {
-            lastCheckedAt = now();
-            lastCheckError = String(err?.message || '拉取远端信息失败');
-            throw createUpdateError(`检查更新失败：${lastCheckError}`, 400, 'GIT_FETCH_FAILED');
-        }
-        return getStatus();
-    }
-
-    /**
-     * 检查更新。
-     *
-     * 两条通道由运行方式决定，前端只管点按钮：
-     *   - 有 git（源码部署）：`git fetch` 后比对本地与上游的提交数与提交列表；
-     *   - 没有 git（容器/打包）：读远端仓库的 `version.json` 比版本号，至少能回答
-     *     「远端是不是已经有新版本」，而不是把「没有 git 仓库」当成检查失败。
-     *
-     * 同时推进程序更新阶段机：检查结束后阶段变成 current / available / manual，
-     * 前端卡片据此显示「已是最新」还是「发现新版本」。阶段机失败**不阻断**检查 ——
-     * 它只是附加视图，主体更新能力由本地 git/Docker 通道承担。
-     *
-     * 网络请求要避免重复：容器模式下 `checkRemoteVersion()` 已经读到了远端版本号，
-     * 直接喂给阶段机，不再去打一次 GitHub Release API。
-     */
-    const checkForUpdates = () => withOpMutex(async () => {
-        const envInfo = await detectEnv();
-        if (!envInfo.gitSupported) {
-            const status = await checkRemoteVersion();
-            // 远端版本已经查到了，喂给阶段机复用，别再打一次网络。
-            try {
-                programUpdater.adoptRemoteVersion(remoteVersion?.version || null, {
-                    reason: remoteCheckError ? remoteCheckError : '',
-                });
-            }
-            catch {
-                // 阶段机是附加视图，喂不进去不影响主体检查。
-            }
-            return status;
-        }
-        try {
-            await programUpdater.check();
-        }
-        catch (error: any) {
-            lastCheckError = programUpdater.describeFailure(error?.reason);
-        }
-        return runCheckUnlocked();
-    });
-
-    const pullUpdates = () => withOpMutex(async () => {
-        const envInfo = await detectEnv();
-        if (!envInfo.gitSupported) {
-            throw createUpdateError(envInfo.unsupportedReason || '当前运行方式不支持更新', 400, 'UNSUPPORTED_ENVIRONMENT');
-        }
-        const repo = await inspectRepoLocal();
-        assertUpdatable(repo);
-        if (repo.dirtyFiles.length) {
-            throw createUpdateError(`工作区有 ${repo.dirtyFiles.length} 个未提交改动，请先提交或还原。`, 409, 'DIRTY_WORKTREE');
-        }
-        if (repo.behindCount === 0) {
-            return { pulled: false, fromCommit: repo.shortCommit, toCommit: repo.shortCommit, status: await getStatus() };
-        }
-        const fromCommit = repo.shortCommit;
-        try {
-            await execGit(repoRoot, ['pull', '--ff-only', repo.remote, repo.remoteBranch]);
-            lastPulledAt = now();
-        }
-        catch (err: any) {
-            throw createUpdateError(`拉取代码失败：${err?.message || 'git pull 执行失败'}`, 400, 'GIT_PULL_FAILED');
-        }
-        const status = await getStatus();
-        return {
-            pulled: status.shortCommit !== fromCommit,
-            fromCommit,
-            toCommit: status.shortCommit,
-            status,
-        };
-    });
 
     function jobFilePath(): string {
         return path.join(runtimeDir, JOB_FILENAME);
@@ -1164,23 +888,32 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
         }
         assertNotBusy();
 
-        // 现场再确认一次远端：一来面板能显示「从 vA 到 vB」，二来挡掉「已经是最新还去重建镜像」
-        // 这种纯浪费（NAS 上重建一次往往是几分钟）。
+        // 「远端有没有新版本」由阶段机的 check() 判定：容器部署走官方发布通道，
+        // 那里已经读过远端版本号了，这里不重复打网络。助手拉完代码后自己会判断
+        // 有没有变化，代码没变就不重建镜像。
         const local = readLocalVersion(repoRoot);
-        let target: RemoteVersionInfo | null = remoteVersion;
-        try {
-            target = await fetchRemoteVersion();
-            remoteVersion = target;
-            remoteCheckError = '';
+        const state = await programUpdater.safeState();
+        const targetVersion = state.latestVersion || '';
+        if (targetVersion && targetVersion === local.version) {
+            throw createUpdateError(`远端已是最新（v${targetVersion}），不需要更新。`, 400, 'NOTHING_TO_APPLY');
         }
-        catch (err: any) {
-            // 容器这一侧网络不通不该挡住更新——宿主机那边可能走的是另一条网络/代理。
-            // 有上次的缓存就接着用，没有就留空，交给助手拉完代码自己判断有没有变化。
-            remoteCheckError = String(err?.message || err || '检查远端版本失败');
-        }
-        remoteCheckedAt = now();
-        if (target && !isRemoteNewer(target, local)) {
-            throw createUpdateError(`远端已是最新（v${target.version}），不需要更新。`, 400, 'NOTHING_TO_APPLY');
+        /**
+         * 没有可安装的新版本就别发起更新。
+         *
+         * 阶段不是 `available` 有两种可能：
+         *   - 还没检查过（idle）：用户应该先点「检查新版本」；
+         *   - 检查过但没有新版本（current）：没什么可装的。
+         *
+         * 两种都拒绝，但理由不同 —— 前者说「先检查」，后者说「已是最新」。
+         *
+         * 注意：`queued` 是**合法的** —— 路由层已经调过 `begin()`，阶段已推进到
+         * 「准备更新」。把 queued 当成拒绝会让 Docker 部署永远装不了。
+         */
+        if (state.phase !== 'available' && state.phase !== 'queued') {
+            if (state.phase === 'current') {
+                throw createUpdateError(`远端已是最新（v${targetVersion || local.version}），不需要更新。`, 400, 'NOTHING_TO_APPLY');
+            }
+            throw createUpdateError('请先检查新版本，确认有可用更新后再安装。', 409, 'CHECK_UPDATE_FIRST');
         }
 
         const requestId = `docker_${crypto.randomUUID().slice(0, 8)}`;
@@ -1190,8 +923,8 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
             requestedAt: startedAt,
             fromVersion: local.version,
             fromBuild: local.build,
-            targetVersion: target?.version || '',
-            targetBuild: target?.build || 0,
+            targetVersion,
+            targetBuild: 0,
         };
         fs.mkdirSync(runtimeDir, { recursive: true });
         layout.writeJsonAtomic(path.join(runtimeDir, AGENT_REQUEST_FILENAME), request);
@@ -1207,7 +940,7 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
             startedAt,
             updatedAt: startedAt,
             fromCommit: local.version ? `v${local.version}` : '',
-            targetCommit: target?.version ? `v${target.version}` : '',
+            targetCommit: targetVersion ? `v${targetVersion}` : '',
             recentLines: ['[更新] 已请求宿主机更新助手：拉取代码并重建容器…'],
         };
         layout.writeJsonAtomic(jobFilePath(), { ...placeholder, origin: 'app', requestId } as any);
@@ -1232,11 +965,10 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
             if (before.dirtyFiles.length) {
                 throw createUpdateError(`工作区有 ${before.dirtyFiles.length} 个未提交改动，请先提交或还原后再更新。`, 409, 'DIRTY_WORKTREE');
             }
-            await runCheckUnlocked();
+            await execGit(repoRoot, ['fetch', '--prune', before.remote]);
             const repo = await inspectRepoLocal();
             if (repo.behindCount > 0) {
                 await execGit(repoRoot, ['pull', '--ff-only', repo.remote, repo.remoteBranch]);
-                lastPulledAt = now();
             }
         }
 
@@ -1266,112 +998,6 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
         return { job, status: await getStatus() };
     });
 
-    const rollback = (params: { releaseId?: string; confirmIncompatible?: boolean } = {}) => withOpMutex(async () => {
-        await readStartupCommit();
-        const envInfo = await detectEnv();
-        if (!envInfo.gitSupported) {
-            throw createUpdateError(envInfo.unsupportedReason || '当前运行方式不支持回滚', 400, 'UNSUPPORTED_ENVIRONMENT');
-        }
-        if (!envInfo.applySupported) {
-            throw createUpdateError(envInfo.applyUnsupportedReason || '当前运行方式不支持面板一键回滚', 400, 'APPLY_UNSUPPORTED');
-        }
-        assertNotBusy();
-
-        const snapshot = releaseStore.listReleases({ repoRoot, releasesDir });
-        const requested = typeof params.releaseId === 'string' && params.releaseId.trim()
-            ? params.releaseId.trim()
-            : (snapshot.active.backend.previous || '');
-        if (!requested) {
-            throw createUpdateError('没有可回滚的历史版本，先执行一次更新让系统归档当前版本。', 400, 'NO_ROLLBACK_TARGET');
-        }
-        const target = snapshot.releases.find((item) => item.releaseId === requested);
-        if (!target) {
-            throw createUpdateError(`找不到版本 ${requested}，可能已被清理。`, 404, 'RELEASE_NOT_FOUND');
-        }
-        if (target.kind !== 'backend') {
-            throw createUpdateError('回滚必须选择后端版本，前端会跟随同一次构建一起回退。', 400, 'WRONG_RELEASE_KIND');
-        }
-        if (!target.canRollback) {
-            throw createUpdateError('该版本是当前运行版本或归档不完整，无法回滚。', 400, 'RELEASE_NOT_ROLLBACKABLE');
-        }
-        if (!target.compat.compatible && !params.confirmIncompatible) {
-            throw createUpdateError(`该版本与当前客户端版本不匹配：${target.compat.reasons.join('；')}`, 409, 'RELEASE_INCOMPATIBLE');
-        }
-
-        const repo = await inspectRepoLocal();
-        if (repo.dirtyFiles.length) {
-            throw createUpdateError(`工作区有 ${repo.dirtyFiles.length} 个未提交改动，请先提交或还原后再回滚。`, 409, 'DIRTY_WORKTREE');
-        }
-        if (repo.aheadCount > 0) {
-            throw createUpdateError('当前分支有未推送的本地提交，回滚会丢掉它们，请先推送或重置。', 409, 'AHEAD_OF_UPSTREAM');
-        }
-        if (!target.commit) {
-            throw createUpdateError('该版本归档没有记录提交号，无法对齐源码。', 400, 'RELEASE_MISSING_COMMIT');
-        }
-        try {
-            await execGit(repoRoot, ['cat-file', '-e', `${target.commit}^{commit}`]);
-        }
-        catch {
-            throw createUpdateError(`提交 ${target.shortCommit} 已不在本地仓库中，请先 fetch 后再回滚。`, 400, 'COMMIT_MISSING');
-        }
-
-        const job = await launchRunner({
-            args: ['rollback', '--release', target.releaseId],
-            action: 'rollback',
-            phase: '正在后台启动回滚流程',
-            recentLine: `[回滚] 目标版本 ${target.releaseId}（${target.shortCommit}）`,
-            fromCommit: repo.shortCommit,
-            targetCommit: target.shortCommit,
-            releaseId: target.releaseId,
-        });
-        return { job, status: await getStatus() };
-    });
-
-    const deleteReleases = (params: { releaseIds?: string[]; cleanOrphans?: boolean } = {}) => withOpMutex(async () => {
-        assertNotBusy();
-        const snapshot = releaseStore.listReleases({ repoRoot, releasesDir });
-        const deletable = new Set(
-            snapshot.releases.filter((item) => item.canDelete).map((item) => item.releaseId),
-        );
-        const targets = new Set<string>();
-
-        if (Array.isArray(params.releaseIds)) {
-            for (const raw of params.releaseIds) {
-                const id = String(raw || '').trim();
-                if (!id) continue;
-                if (!deletable.has(id)) {
-                    throw createUpdateError(`版本 ${id} 正在使用中或不可删除。`, 400, 'RELEASE_NOT_DELETABLE');
-                }
-                targets.add(id);
-            }
-        }
-        if (params.cleanOrphans) {
-            const backendKeys = new Set(
-                snapshot.releases
-                    .filter((item) => item.kind === 'backend')
-                    .map((item) => item.releaseId.replace(/^backend-/, '')),
-            );
-            for (const item of snapshot.releases) {
-                if (item.kind !== 'web') continue;
-                if (item.isActive) continue;
-                const key = item.releaseId.replace(/^web-/, '');
-                if (!backendKeys.has(key) && item.canDelete) targets.add(item.releaseId);
-            }
-        }
-        if (!targets.size) {
-            throw createUpdateError('没有需要删除的版本。', 400, 'NOTHING_TO_DELETE');
-        }
-
-        const deleted: string[] = [];
-        let freedBytes = 0;
-        for (const releaseId of targets) {
-            const result = layout.deleteReleaseDir(releasesDir, releaseId);
-            deleted.push(result.releaseId);
-            freedBytes += Number(result.freedBytes) || 0;
-        }
-        return { deleted, freedBytes, status: await getStatus() };
-    });
-
     function readJobLog(tailLines = 80): string {
         try {
             const text = fs.readFileSync(path.join(runtimeDir, JOB_LOG_FILENAME), 'utf8');
@@ -1386,24 +1012,29 @@ function createSystemUpdateService(options: SystemUpdateServiceOptions = {}) {
     return {
         repoRoot,
         runtimeDir,
-        releasesDir,
         remoteRepo,
         remoteBranch,
         detectEnv,
         getStatus,
-        checkForUpdates,
-        checkRemoteVersion,
-        pullUpdates,
         applyUpdate,
-        rollback,
-        deleteReleases,
         /** 程序更新阶段机（从 evolution 移植）：检查、开始、阶段推进、对外状态。 */
         programUpdate: programUpdater,
         readJob: () => readJobNow(),
         readJobLog,
+        /**
+         * 这套部署能不能真的执行更新。
+         *
+         * 给阶段机当 `canInstall` 用：容器部署没有 git，但挂了宿主机更新助手之后
+         * 照样能一键更新，判据不能只看「有没有 git」。
+         */
+        canInstall: () => {
+            if (detectMode() === 'docker')
+                return readDockerAgent().available;
+            return fs.existsSync(path.join(repoRoot, '.git'));
+        },
     };
 }
 
 module.exports = {
-    createSystemUpdateService,
+    createUpdateExecutorService,
 };

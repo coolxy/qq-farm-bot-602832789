@@ -3,15 +3,14 @@ import type { AdminContext } from './context';
 export {};
 
 /**
- * 程序更新接口（evolution 风格的 `/api/admin/program-update` 契约）。
+ * 程序更新接口（evolution 风格的 `/api/program-update` 契约）。
  *
- * 与本地已有的 `/api/system-update/*` 并存，两者是**不同粒度**：
- *   - `/api/system-update/*`：面板作业视角（后台任务跑没跑完、归档、回滚、Docker 助手）；
- *   - `/api/program-update/*`：阶段视角（这次更新走到哪一步、能不能开始、官方最新是哪个版本）。
+ * 本地原有的 `/api/system-update/*`（作业视角：待更新提交、作业日志、历史版本、回滚、
+ * Docker 宿主机助手）已随旧更新功能整体退役，现在**只有这一套**对外接口。
  *
- * 保留两套是因为本地版的作业视角更细（多出归档回滚与容器助手），evolution 的阶段视角
- * 更适合做一张一眼看懂的卡片。两套读同一个 `core/runtime/program-update.json`，
- * 状态不会分叉。
+ * 内部仍然是两层：
+ *   - `program-update.ts`：阶段状态机 + 可信来源校验 + 官方发布通道；
+ *   - `update-executor.ts`：执行能力（拉代码、构建、归档、重启）。
  *
  * 失败原因只走固定白名单：捕获到的异常只当作查表用的键，绝不把原始消息、
  * 路径、地址透给响应体或日志。
@@ -92,8 +91,8 @@ function mountProgramUpdateRoutes(app: Application, ctx: AdminContext): void {
 
     app.post('/api/program-update/install', async (_req: Request, res: Response) => {
         try {
-            // 先推进阶段机（会做「有没有先检查过」「是不是已有更新在跑」两道校验），
-            // 再交给本地的作业执行器真正干活。
+            // 先推进阶段机（会做「有没有先检查过」「是不是已有更新在跑」「这套部署能不能装」
+            // 三道校验），再交给执行器真正干活。
             updater.begin();
             const result = await service.applyUpdate({ pullFirst: true });
             res.json({

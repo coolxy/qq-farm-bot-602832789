@@ -9,7 +9,6 @@ interface Balances {
   goldBean?: number
 }
 interface InventoryItem { id: number | string, count?: number, hoursText?: string }
-interface SupplyItem { label: string, value: string }
 
 const props = defineProps<{
   balances?: Balances
@@ -18,8 +17,6 @@ const props = defineProps<{
   items: InventoryItem[]
   ready: boolean
   inventoryError?: string
-  /** 额外库存条目（本地版：作物 / 超变图鉴分数），接在化肥之后。 */
-  extras?: SupplyItem[]
 }>()
 
 function resource(label: string, icon: string, tone: string, value: number | undefined, format: (n: number) => string, gain = 0) {
@@ -55,7 +52,8 @@ const supplies = computed(() => {
   return [
     { label: '普通化肥', value: amount(1011) },
     { label: '有机化肥', value: amount(1012) },
-    ...(props.extras || []),
+    { label: '普通收藏点', value: amount(3001) },
+    { label: '典藏收藏点', value: amount(3002) },
   ]
 })
 </script>

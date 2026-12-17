@@ -125,6 +125,14 @@ export interface PublicProgramUpdateState {
      * 「版本查询」——给出可安装按钮点了也装不了，属于给用户一个死按钮。
      */
     installable: boolean;
+    /**
+     * 更新源是否在受信任白名单内。
+     *
+     * 面板据此决定要不要给「安装」按钮：来源不可信时给按钮等于骗用户。
+     */
+    trustedOrigin: boolean;
+    /** 更新源不可信时的原因（固定文案，不含路径与原始异常）。 */
+    originReason: string;
 }
 
 export interface ProgramUpdateOptions {
@@ -140,6 +148,16 @@ export interface ProgramUpdateOptions {
     fetchImpl?: typeof fetch;
     /** 当前时间，测试时注入。 */
     now?: () => number;
+    /**
+     * 这套部署能不能真的执行更新。
+     *
+     * 判据是「有没有 git」是不够的：容器部署没有 git，但挂了宿主机更新助手之后
+     * 照样能一键更新（由助手在宿主机重建容器）。所以这里给执行器一个口子，
+     * 由它回答「在我这套部署里能不能把更新做完」。
+     *
+     * 不传时按「有 git 就能更新」处理。
+     */
+    canInstall?: () => boolean;
 }
 
 const STATE_FILENAME = 'program-update.json';
@@ -583,6 +601,18 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
      *   - 有 git 且来源可信：比对本地 HEAD 与远端 main，读目标提交里的版本号；
      *   - 来源不可信 / 没有 git：退回官方发布通道，至少能回答「官方最新是哪个版本」，
      *     并给出发布页让用户按原部署方式更新。
+     *
+     * **关键**：没有 git 的部署（容器 / 打包）不能停在 `manual`。
+     *
+     * `manual` 的语义是「只能看看版本，按原部署方式更新」—— 那是给「来源不可信」用的。
+     * 但容器部署有一条**能真正装**的路：宿主机更新助手（它去 git pull + 重建镜像）。
+     * 停在 `manual` 的话 `begin()` 会抛 `check_update_first`，一键更新按钮永远是死的，
+     * 整套助手机制形同虚设。
+     *
+     * 所以这里区分两种「没有 git」：
+     *   - 来源**不可信**（git 在、但 origin 不在白名单）：仍是 `manual` —— 不能装。
+     *   - **根本没有 git**（容器 / 打包）：用版本号比较出 `available` / `current`，
+     *     装不装得成由 `canInstall`（执行器回答：助手在不在）决定。
      */
     async function check(): Promise<ProgramUpdateState> {
         let trusted = false;
@@ -602,16 +632,51 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
             // 来源不可信时退回官方发布通道。但这条通道也可能读不到（断网、仓库没发过 Release），
             // 那就不能把异常原样抛给用户 —— 落成 manual 阶段 + 固定文案，让用户知道
             // 「自动更新这条路走不通，按原部署方式更新」。
+            //
+            // 但「没有 git 来源」（容器 / 打包部署）不一样：那条路本来就不靠 git 装，
+            // 而是靠宿主机更新助手。所以这里要按「能不能装」分流，不能一律 manual。
+            const noGit = untrustedReason === 'no_git_update_source';
             try {
                 const published = await fetchPublishedRelease();
+                const current = await currentCommit();
+                const localVersion = installedVersion();
+                /**
+                 * 版本号比较：容器部署没有提交号可比，只能比版本号。
+                 *
+                 * 语义化比较（`isVersionNewer`）而不是字符串比较 —— 字符串比较会把
+                 * 3.10.0 判成比 3.9.0 旧。
+                 */
+                const versionKnown = Boolean(localVersion && published.version);
+                const newer = versionKnown ? isVersionNewer(published.version, localVersion) : false;
+                const same = versionKnown && published.version === localVersion;
+                /**
+                 * 阶段判定（只回答「有没有新版本」，不回答「能不能装」）：
+                 *   - 没有 git 来源（容器 / 打包）：用版本号比较出 `available` / `current`；
+                 *   - 来源不可信（git 在、origin 不在白名单）：仍是 `manual` —— 不能装。
+                 *
+                 * 「能不能一键装」由 `installable` 单独表达（`canInstall` 回答）。
+                 * 两件事混在一起会导致：助手还没起来时 check() 落到 manual，
+                 * 面板上「有更新」这个事实都看不到。
+                 */
+                let phase = 'manual';
+                if (noGit) {
+                    if (newer)
+                        phase = 'available';
+                    else if (same)
+                        phase = 'current';
+                }
+                else if (same) {
+                    // 来源不可信但版本一致：告知「已是最新」，比说「只能手动」准确。
+                    phase = 'current';
+                }
                 const state = writeState({
                     ...readState(),
-                    phase: 'manual',
+                    phase,
                     runId: '',
-                    currentCommit: await currentCommit(),
+                    currentCommit: current,
                     targetCommit: '',
                     latestVersion: published.version,
-                    reason: describeFailure(untrustedReason),
+                    reason: phase === 'manual' ? describeFailure(untrustedReason) : '',
                     connectionPreserved: false,
                     releasePage: published.releasePage,
                 });
@@ -672,10 +737,19 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
         if (state.phase !== 'available') {
             throw createProgramUpdateError('请先检查新版本', 'check_update_first');
         }
-        // 有版本号差但没有提交号 = 不是 git 部署（容器 / 打包）。
-        // 这种部署没法在面板里一键更新，得说清楚而不是让用户点了撞墙。
-        // 判据用 `currentCommit`（本地运行的提交号）：有它说明这套部署有 git。
-        if (!state.currentCommit) {
+        /**
+         * 「这套部署能不能在面板里装」。
+         *
+         * 判据不能只看 `currentCommit`（本地运行的提交号）：
+         *   - 源码部署有 git → 有提交号 → 能装（执行器负责拉代码、构建、重启）；
+         *   - 容器 / 打包部署没有提交号 → 但挂了宿主机更新助手照样能装。
+         *
+         * 所以先问执行器（`canInstall`），问不到再回退到「有提交号」。
+         */
+        const installable = options.canInstall
+            ? Boolean(options.canInstall())
+            : Boolean(state.currentCommit);
+        if (!installable) {
             throw createProgramUpdateError('当前部署方式不支持一键更新', 'manual_update_only');
         }
         const runId = `program-${now()}-${crypto.randomUUID()}`;
@@ -712,6 +786,23 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
         return UPDATE_FAILURES.get(key) || UPDATE_FAILURES.get('unknown') || '';
     }
 
+    /**
+     * 判定更新源是否可信。
+     *
+     * 不可信时**不阻断**已有的更新流程 —— 那条流程由用户自己的 git remote 决定，
+     * 而这里校验的是「程序更新通道」该信任谁。但结果要如实告诉面板：
+     * 来源不在白名单里时，面板不能显示「点一下就能更新」。
+     */
+    async function probeTrustedOrigin(): Promise<{ trusted: boolean, reason: string }> {
+        try {
+            await assertTrustedOrigin(options.repoRoot, trustedSources, execGit);
+            return { trusted: true, reason: '' };
+        }
+        catch (error: any) {
+            return { trusted: false, reason: describeFailure(error?.reason) };
+        }
+    }
+
     /** 对外状态：给前端卡片用。 */
     async function publicState(): Promise<PublicProgramUpdateState> {
         const state = await safeState();
@@ -745,12 +836,19 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
          *
          * 只认提交号会让容器部署的卡片永远显示「没有可用更新」——那里根本没有 git。
          * 两个证据都认，任意一个成立就算有更新。
+         *
+         * 注意：**不能**要求「版本号必须存在」才认提交号这一路 —— 源码部署有时
+         * 拿不到远端版本号（远端文件格式异常），但提交号已经明确不同了，
+         * 那就是有更新。此时用「版本号相同」来否决更新是错的。
          */
         const hasNewCommit = Boolean(
             state.targetCommit && state.currentCommit && state.targetCommit !== state.currentCommit,
         );
         const hasNewVersion = Boolean(
             currentVersion && latestVersion && isVersionNewer(latestVersion, currentVersion),
+        );
+        const sameVersion = Boolean(
+            currentVersion && latestVersion && latestVersion === currentVersion,
         );
         /**
          * 没有提交号就没有 git 部署，没法在面板里一键安装。
@@ -759,19 +857,42 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
          * 后者是「远端目标提交」，还没检查过时它当然是空的，但那时这套部署
          * 完全可能是有 git 的（只是还没查）。拿它当判据会让源码部署在
          * 「尚未检查」阶段显示成「不能一键更新」，是误判。
+         *
+         * 容器部署另说：它没有提交号，但挂了宿主机更新助手之后照样能一键更新，
+         * 由执行器通过 `canInstall` 回答。
          */
-        const installable = Boolean(state.currentCommit);
+        const installable = options.canInstall
+            ? Boolean(options.canInstall())
+            : Boolean(state.currentCommit);
+        /**
+         * 更新源可信性。
+         *
+         * 判定失败（读不到 origin）也算「不可信」：来源不明时不该给安装按钮。
+         * 但 reason 要写成「没有 git 来源」而不是「不在白名单」——两件事的处置不同。
+         */
+        const origin = await probeTrustedOrigin();
+        /**
+         * `updateAvailable` 的最终判据。
+         *
+         * 容器部署（无 git）：提交号那路天然为空，只能靠版本号。
+         * 源码部署（有 git）：提交号不同即可 —— 此时远端版本号可能读不出来，
+         * 不能因此否认「有更新」。
+         */
+        const updateAvailable = state.phase === 'available'
+            && (hasNewCommit || (hasNewVersion && !sameVersion));
         return {
             phase: currentVersion ? state.phase : 'unavailable',
             phaseLabel: PHASE_LABELS[state.phase] || PHASE_LABELS.idle,
             currentVersion,
             latestVersion,
-            updateAvailable: Boolean(state.phase === 'available' && (hasNewCommit || hasNewVersion)),
+            updateAvailable,
             message: messages[state.phase] || '',
             updatedAt: state.updatedAt || 0,
             releasePage: state.releasePage || '',
             canUpdate: true,
             installable,
+            trustedOrigin: origin.trusted,
+            originReason: origin.reason,
         };
     }
 

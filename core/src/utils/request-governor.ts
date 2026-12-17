@@ -97,9 +97,19 @@ interface WindowEvent {
     key: string;
     kind: EventKind;
     ok: boolean;
+    /** 名单读通道：farm / ranch；undefined 表示不是名单读取。 */
+    rosterLane?: 'farm' | 'ranch';
 }
 
 const windowEvents: WindowEvent[] = [];
+/** 在途的名单读（已放行但还没回包）：并发读取要互相看见对方的预留。 */
+const pendingRosterReads = new Set<{ key: string, rosterLane: 'farm' | 'ranch' }>();
+/** 好友名单规模（真实好友数）；用于按名单规模放宽总预算。 */
+let rosterSize = 0;
+/** 每 100 位好友额外放行的请求额度。 */
+const ROSTER_BONUS_PER_100 = 20;
+/** 总预算上限。 */
+const MAX_REQUEST_BUDGET = 10000;
 let droppedTotal = 0;
 let lastDropAt = 0;
 let lastDropKey = '';
@@ -196,6 +206,62 @@ function watchModeActive(now: number = Date.now()): boolean {
     return now < watchModeUntil;
 }
 
+/**
+ * 设置好友名单规模。
+ *
+ * 好友多的时候巡查请求本来就多，固定额度会把正常巡查拦掉 —— 所以总预算按
+ * 名单规模浮���：`每 100 位好友 +20`，封顶 10000。
+ */
+function setRosterSize(count: number): boolean {
+    if (!Number.isSafeInteger(count) || count < 0) return false;
+    rosterSize = count;
+    return true;
+}
+
+function getRosterSize(): number {
+    return rosterSize;
+}
+
+/** 按好友名单规模算出的总预算。 */
+function totalBudgetForRoster(base: number, size: number = rosterSize): number {
+    return Math.min(MAX_REQUEST_BUDGET, base + Math.floor(size * ROSTER_BONUS_PER_100 / 100));
+}
+
+/**
+ * 名单读通道的分额。
+ *
+ * 农场名单和牧场名单各占单接口额度的一半 —— 两边都要读，挤在一道门限下
+ * 会互相饿死（一边读名单把另一边的额度吃光）。
+ */
+function rosterLimit(lane: 'farm' | 'ranch'): number {
+    return Math.max(1, lane === 'farm' ? Math.ceil(AUTO_METHOD_LIMIT / 2) : Math.floor(AUTO_METHOD_LIMIT / 2));
+}
+
+/**
+ * 判断一个请求属于哪条名单读通道。
+ *
+ * 好友名单接口按 `global_scene_id` 区分：2 是牧场，其余是农场。
+ * 解不出来时按农场算（保守：农场额度更大）。
+ */
+function getRosterReadLane(serviceName: string, methodName: string, body?: any): 'farm' | 'ranch' | undefined {
+    if (serviceName !== 'gamepb.friendpb.FriendService') return undefined;
+    const rosterMethods = new Set(['GetGameFriends', 'GetAll', 'SyncAll']);
+    if (!rosterMethods.has(methodName)) return undefined;
+    try {
+        const { types } = require('./proto');
+        const typeName = methodName === 'GetGameFriends'
+            ? 'GetGameFriendsRequest'
+            : (methodName === 'GetAll' ? 'GetAllFriendsRequest' : 'SyncAllFriendsRequest');
+        const type = types?.[typeName];
+        if (!type) return 'farm';
+        const request = type.decode(body || new Uint8Array());
+        return Number(request.global_scene_id) === 2 ? 'ranch' : 'farm';
+    }
+    catch {
+        return 'farm';
+    }
+}
+
 /** 最近是否有用户在面板上操作（前台请求）。 */
 function noteForegroundActivity(now: number = Date.now()): void {
     lastForegroundAt = now;
@@ -211,6 +277,13 @@ interface CheckOptions {
     requestClass?: string;
     /** 网关当前负载快照，用于自适应限速。 */
     health?: FlowHealth | null;
+    /**
+     * 名单读通道：farm / ranch。
+     *
+     * 名单读要额外占一条通道分额（见 `rosterLimit`），并且在回包前一直占着
+     * 「在途」名额 —— 否则并发读取各自看到「还没发出去」，一起冲过门限。
+     */
+    rosterLane?: 'farm' | 'ranch';
 }
 
 interface CheckResult {
@@ -221,6 +294,8 @@ interface CheckResult {
     retryAfterMs: number;
     /** 本次判定使用的健康度档位。 */
     mode: FlowMode;
+    /** 名单读在途预留的释放函数；非名单读为 undefined。 */
+    release?: () => void;
 }
 
 /**
@@ -262,7 +337,24 @@ function checkRequest(
     if (autoCount >= totalLimit) reason = 'budget_total';
     else if (countByKey(key) >= methodLimitForMode(mode, key, now)) reason = 'budget_method';
 
-    if (!reason) return { allowed: true, reason: 'ok', key, retryAfterMs: 0, mode };
+    // 名单读单独占一条通道分额：农场与牧场各分一半单接口额度，
+    // 两边都要读，挤在一道门限下会互相饿死。
+    if (!reason && options.rosterLane) {
+        const lane = options.rosterLane;
+        const laneCount = countByLane(lane) + pendingRosterCount(lane);
+        if (laneCount >= rosterLimit(lane)) reason = 'budget_method';
+    }
+
+    if (!reason) {
+        // 放行名单读：立刻占住这条通道的在途名额，回包时释放。
+        let release: (() => void) | undefined;
+        if (options.rosterLane) {
+            const ticket = { key, rosterLane: options.rosterLane };
+            pendingRosterReads.add(ticket);
+            release = () => { pendingRosterReads.delete(ticket); };
+        }
+        return { allowed: true, reason: 'ok', key, retryAfterMs: 0, mode, release };
+    }
 
     droppedTotal += 1;
     lastDropAt = now;
@@ -277,17 +369,66 @@ function checkRequest(
     };
 }
 
+/** 某条名单读通道已发出的次数。 */
+function countByLane(lane: 'farm' | 'ranch'): number {
+    let count = 0;
+    for (const event of windowEvents) {
+        if (event.rosterLane === lane) count += 1;
+    }
+    return count;
+}
+
+/** 某条名单读通道在途（已放行未回包）的次数。 */
+function pendingRosterCount(lane: 'farm' | 'ranch'): number {
+    let count = 0;
+    for (const ticket of pendingRosterReads) {
+        if (ticket.rosterLane === lane) count += 1;
+    }
+    return count;
+}
+
 /** 请求真正发出后登记。排队中被拒的不算。 */
 function recordSent(
     serviceName: string,
     methodName: string,
     requestClass: any = 'foreground',
     now: number = Date.now(),
+    rosterLane?: 'farm' | 'ranch',
 ): void {
     prune(now);
     const kind = kindOfRequestClass(requestClass);
-    windowEvents.push({ at: now, key: methodKey(serviceName, methodName), kind, ok: true });
+    windowEvents.push({ at: now, key: methodKey(serviceName, methodName), kind, ok: true, rosterLane });
     if (kind === 'foreground') noteForegroundActivity(now);
+}
+
+/**
+ * 登记一次名单读（回包后记账）。
+ *
+ * 与 `recordSent` 的区别：名单读要占住「在途」名额，直到回包才释放 ——
+ * 否则并发读取会各自看到「还没发出去」，一起冲过单接口门限。
+ * 在途名额由 `checkRequest` 的 `release` 持有，回包时调用它释放。
+ */
+function recordRosterRead(
+    serviceName: string,
+    methodName: string,
+    lane: 'farm' | 'ranch',
+    requestClass: any = 'foreground',
+    now: number = Date.now(),
+): void {
+    prune(now);
+    const kind = kindOfRequestClass(requestClass);
+    windowEvents.push({ at: now, key: methodKey(serviceName, methodName), kind, ok: true, rosterLane: lane });
+    if (kind === 'foreground') noteForegroundActivity(now);
+}
+
+/** 释放一条在途名单读的预留。 */
+function releaseRosterRead(lane: 'farm' | 'ranch', key: string): void {
+    for (const ticket of pendingRosterReads) {
+        if (ticket.rosterLane === lane && ticket.key === key) {
+            pendingRosterReads.delete(ticket);
+            return;
+        }
+    }
 }
 
 /** 回包后补记结果：用于画像与异常降速判定，不影响预算判定。 */
@@ -417,13 +558,24 @@ function getRequestProfile(now: number = Date.now()) {
     const autoCount = countKind('auto');
     const friendCount = windowEvents.filter(event => FRIEND_METHOD_RE.test(event.key)).length;
     const mode = classifyHealth(null);
+    /**
+     * 总量与好友限额在热点窗口内 ×1.5。
+     *
+     * 施肥 HOT 期间目标好友需要高频往返，常规额度会被盯梢 + 常规巡查挤满，
+     * 导致 Enter 被拦、盯哨失明。1.5 是「总量与好友限额」的倍数，
+     * 进门及读地走的是另一个倍数（`WATCHMODE_BOOST`，默认 3）。
+     */
+    const watchActive = watchModeActive(now);
+    const baseTotalLimit = totalBudgetForRoster(limitForMode(mode));
+    const effectiveTotalLimit = watchActive ? Math.floor(baseTotalLimit * 1.5) : baseTotalLimit;
+    const effectiveFriendLimit = watchActive ? Math.floor(AUTO_METHOD_LIMIT * 1.5) : AUTO_METHOD_LIMIT;
     return {
         windowMs: WINDOW_MS,
         windowCount: windowEvents.length,
         autoCount,
         foregroundCount: countKind('foreground'),
         criticalCount: countKind('critical'),
-        totalLimit: limitForMode(mode),
+        totalLimit: effectiveTotalLimit,
         perMethodLimit: AUTO_METHOD_LIMIT,
         droppedTotal,
         top,
@@ -435,16 +587,23 @@ function getRequestProfile(now: number = Date.now()) {
             method60s: AUTO_METHOD_LIMIT,
             friend60s: AUTO_METHOD_LIMIT,
         },
-        rosterSize: 0,
-        effectiveTotalLimit: limitForMode(mode),
+        /** 好友名单规模（真实好友数）：按规模给总预算浮额度。 */
+        rosterSize,
+        effectiveTotalLimit,
         friendLimit: AUTO_METHOD_LIMIT,
-        effectiveFriendLimit: AUTO_METHOD_LIMIT,
+        effectiveFriendLimit,
         friendCount,
+        /**
+         * 农牧场名单读的分道统计。
+         *
+         * `count` = 窗口内已发出的读次数；`pending` = 在途（已放行未回包）；
+         * `limit` = 该通道的分额；`retryAt` = 通道打满后最早可再试的时刻。
+         */
         rosterReads: {
-            farm: { count: 0, pending: 0, limit: 0, retryAt: 0 },
-            ranch: { count: 0, pending: 0, limit: 0, retryAt: 0 },
+            farm: readQuota('farm', now),
+            ranch: readQuota('ranch', now),
         },
-        watchModeActive: watchModeActive(now),
+        watchModeActive: watchActive,
         watchModeBoost: WATCHMODE_BOOST,
         slowdownActive: slowdownActive(now),
         slowdownUntil,
@@ -456,9 +615,23 @@ function getRequestProfile(now: number = Date.now()) {
     };
 }
 
+/** 名单读通道的分道统计。 */
+function readQuota(lane: 'farm' | 'ranch', now: number): { count: number, pending: number, limit: number, retryAt: number } {
+    const sent = windowEvents.filter(event => event.rosterLane === lane);
+    const pending = [...pendingRosterReads].filter(ticket => ticket.rosterLane === lane).length;
+    const limit = rosterLimit(lane);
+    const index = sent.length + pending - limit;
+    const retryAt = index < 0
+        ? 0
+        : (sent[index] ? sent[index].at + WINDOW_MS + 1 : now + 3000);
+    return { count: sent.length, pending, limit, retryAt };
+}
+
 /** 仅供测试重置。 */
 function resetGovernor(): void {
     windowEvents.length = 0;
+    pendingRosterReads.clear();
+    rosterSize = 0;
     droppedTotal = 0;
     lastDropAt = 0;
     lastDropKey = '';
@@ -487,6 +660,8 @@ module.exports = {
     checkRequest,
     recordSent,
     recordOutcome,
+    recordRosterRead,
+    releaseRosterRead,
     getBudgetPressure,
     getRequestProfile,
     getGovernorStats,
@@ -495,6 +670,11 @@ module.exports = {
     isForegroundActive,
     setWatchMode,
     watchModeActive,
+    setRosterSize,
+    getRosterSize,
+    getRosterReadLane,
+    totalBudgetForRoster,
+    rosterLimit,
     getBreakerState,
     clearBreaker,
     slowdownActive,

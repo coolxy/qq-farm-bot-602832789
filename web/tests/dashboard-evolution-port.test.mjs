@@ -39,7 +39,8 @@ test('概览页挂满 evolution 的五个区块组件，旧 ov-* 实现不再残
   for (const name of ['components/overview/FarmHeader', 'components/CheckCountdowns', 'components/overview/ResourceBalances', 'components/overview/RequestProfile', 'components/DailyEarnings'])
     assert.match(dashboard, new RegExp(`import \\w+ from '@/${name.replace(/\//g, '\\/')}.vue'`), `缺少 ${name}`)
   assert.match(dashboard, /<CheckCountdowns \/>/)
-  assert.match(dashboard, /<RequestProfile v-if="status" :profile="status\.requestProfile" \/>/)
+  // 连接详情按 evolution 一比一接线：画像 + 三段版本 + 连接升级标记。
+  assert.match(dashboard, /<RequestProfile v-if="status" :profile="status\.requestProfile" :runtime="status\.sessionRuntime" :upgrading="!!status\.sessionUpgrade" \/>/)
   assert.match(dashboard, /<DailyEarnings[\s\S]{0,160}:data="status\.farmDailyEarnings"/)
   for (const legacy of ['class="ov-card"', 'class="ov-tiles"', 'class="ov-tile"', 'ov-presence', 'ov-avatar'])
     assert.doesNotMatch(dashboard, new RegExp(legacy), `旧概览实现不应残留：${legacy}`)
@@ -71,11 +72,16 @@ test('下次检查倒计时按 nextChecks 四路显示，未登录 / 关闭 / �
   assert.match(countdowns, /store\.statusReceivedAt/, '按状态接收时刻本地推进倒计时')
 })
 
-test('连接详情：限流画像来自 status.requestProfile，显示异常降速提示', () => {
+test('连接详情：限流画像来自 status.requestProfile，农牧场名单分额按通道显示', () => {
   assert.match(profile, /profile\?\.policySupported/)
   assert.match(profile, /label: '总请求'/)
   assert.match(profile, /label: '好友请求'/)
-  assert.match(profile, /slowdownActive/)
+  // evolution 一比一：农场摘要 / 牧场名单两条通道分额
+  assert.match(profile, /label: '农场摘要'/)
+  assert.match(profile, /label: '牧场名单'/)
+  // 三段版本（管理 / 连接 / 业务）由 SessionRuntimeStatus 渲染
+  assert.match(profile, /<SessionRuntimeStatus v-if="runtime" :runtime="runtime" \/>/)
+  assert.match(profile, /import SessionRuntimeStatus from '@\/components\/SessionRuntimeStatus\.vue'/)
 })
 
 test('status / bag store 补齐概览页依赖的字段', () => {

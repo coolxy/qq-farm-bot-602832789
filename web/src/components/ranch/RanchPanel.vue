@@ -1,27 +1,18 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import ConfirmModal from '@/components/ConfirmModal.vue'
+import RanchAutomationSettings from '@/components/ranch/RanchAutomationSettings.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { useRanchFriendRoster } from '@/composables/useRanchFriendRoster'
 import { useRanchConsoleStore } from '@/stores/ranch-console'
-import { useStatusStore } from '@/stores/status'
 
 /**
  * 牧场操作台（移植自 qq-farm-evolution RanchPanel.vue）。
  * 组件逻辑与模板整份保留；数据与操作全部走 3007 原生牧场接口（见 stores/ranch-console.ts）。
- * evolution 的自动化策略编辑器不搬：3007 的牧场托管开关在「账号设置 → 牧场」，这里只给入口与状态。
+ * 托管策略编辑器（`RanchAutomationSettings.vue`）与 evolution 一致，直接挂在操作台顶部。
  */
 const props = defineProps<{ accountId: string }>()
 const ranch = useRanchConsoleStore()
-const statusStore = useStatusStore()
-const RANCH_POLICY_KEYS = ['ranch_harvest', 'ranch_produce', 'ranch_feed', 'ranch_clean', 'ranch_task', 'ranch_daily_benefit', 'ranch_friend_steal', 'ranch_friend_clean']
-const automationState = computed(() => {
-  const policy = statusStore.currentStatusReady ? statusStore.status?.automation : null
-  if (!policy)
-    return ''
-  return RANCH_POLICY_KEYS.some((key: string) => policy[key] === true) ? '托管已开启' : '托管已关闭'
-})
 const quantities = reactive<Record<string, string>>({})
 const selectedRanch = reactive<Record<string, string>>({})
 let retryTimer: ReturnType<typeof setTimeout> | null = null
@@ -387,16 +378,11 @@ defineExpose({ refresh })
         刷新牧场
       </BaseButton>
     </header>
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border border-emerald-200/70 rounded-xl p-3 dark:border-emerald-900/60">
-      <div class="min-w-0 flex items-center gap-2 text-sm">
-        <span class="i-fas-robot text-emerald-500" />
-        <span>牧场托管：<strong>{{ automationState || '读取中…' }}</strong></span>
-        <span class="text-gray-500 dark:text-gray-400">· 收获、生产、喂养、清理、任务与每日礼包由托管自动执行</span>
-      </div>
-      <RouterLink to="/ranch/settings" class="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 font-medium dark:bg-emerald-950/40 dark:text-emerald-300">
-        托管设置
-      </RouterLink>
-    </div>
+    <RanchAutomationSettings
+      :key="accountId" :automation="ranch.automation" :state="ranch.optionState" :shops="ranch.optionShops"
+      :loading="ranch.loadingOptions" :policy-error="ranch.error" :options-error="ranch.optionError" :saving="ranch.savingAutomation"
+      @load="ranch.loadOptions" @retry-policy="ranch.loadAutomation" @save="ranch.saveAutomation"
+    />
     <nav class="ranch-tabs my-4 flex flex-wrap gap-1.5 rounded-xl bg-gray-100 p-1.5 dark:bg-gray-900" aria-label="牧场功能">
       <BaseButton v-for="tab in [{ id: 'animals', name: '动物与库存', icon: 'i-fas-horse' }, { id: 'shop', name: '幼崽与饲料商店', icon: 'i-fas-store' }, { id: 'tasks', name: '牧场任务', icon: 'i-fas-clipboard-check' }, { id: 'mallGift', name: '每日礼包', icon: 'i-fas-gift' }]" :key="tab.id" :variant="ranch.view === tab.id ? 'primary' : 'text'" :disabled="ranch.operating || ranch.preparing || ranch.acknowledging" @click="refresh(tab.id)">
         <span class="mr-1.5" :class="[tab.icon]" />

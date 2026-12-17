@@ -1,4 +1,4 @@
-import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, CapitalModeConfig, FertilizerLandType, FertilizerMode, GlobalConfig, IntervalConfig, LoginSettings, OfflineReminder, PlantingStrategy, QuietHoursConfig } from '../../types/config';
+import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, CapitalModeConfig, FertilizerLandType, FertilizerMode, GlobalConfig, IntervalConfig, LoginSettings, OfflineReminder, PlantingStrategy, QuietHoursConfig, RanchPolicyState } from '../../types/config';
 import { normalizeNotificationTypes } from '../../config/notification-types';
 import { PUSHOO_CHANNELS } from '../../config/push-channels';
 import { defaultQqBotPushConfig } from '../../config/qq-bot-push';
@@ -62,6 +62,36 @@ function toFiniteInt(input: unknown, fallback: unknown, minFallback: number = 0)
 }
 
 const DEFAULT_CAPITAL_MODE: CapitalModeConfig = { enabled: false, dogId: 0, leadSeconds: 10 };
+
+/**
+ * 牧场托管策略存档的默认值。
+ * 策略本身由 `services/ranch/policy.ts` 的 `normalizePolicy` 补齐字段，
+ * 这里只保证「形状」正确，避免旧账号读到 undefined。
+ */
+const DEFAULT_RANCH_POLICY_STATE: RanchPolicyState = {
+    policy: {},
+    revision: 0,
+    cursor: 0,
+    day: '',
+    usage: {},
+};
+
+function normalizeRanchPolicyState(input: unknown, fallback: RanchPolicyState = DEFAULT_RANCH_POLICY_STATE): RanchPolicyState {
+    const src = (input && typeof input === 'object') ? input as Record<string, any> : {};
+    const policy = (src.policy && typeof src.policy === 'object' && !Array.isArray(src.policy))
+        ? { ...src.policy }
+        : { ...fallback.policy };
+    const usage = (src.usage && typeof src.usage === 'object' && !Array.isArray(src.usage))
+        ? Object.fromEntries(Object.entries(src.usage).filter(([, value]) => /^\d{1,19}$/.test(String(value)))) as Record<string, string>
+        : {};
+    return {
+        policy,
+        revision: Math.max(0, Math.trunc(Number(src.revision) || 0)),
+        cursor: Math.max(0, Math.trunc(Number(src.cursor) || 0)),
+        day: typeof src.day === 'string' ? src.day : '',
+        usage,
+    };
+}
 
 function normalizeCapitalMode(value: unknown, fallback: CapitalModeConfig = DEFAULT_CAPITAL_MODE): CapitalModeConfig {
     const input = (value && typeof value === 'object') ? value as Record<string, any> : {};
@@ -329,6 +359,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
     autoAcceptHarvestStealEnabled: true,
     autoAcceptHarvestStealHarvest: 8,
     autoAcceptHarvestStealSteal: 1,
+    ranchPolicy: { ...DEFAULT_RANCH_POLICY_STATE },
 };
 
 const ALLOWED_AUTOMATION_KEYS: Set<string> = new Set(Object.keys(DEFAULT_ACCOUNT_CONFIG.automation));
@@ -708,6 +739,7 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
             ? String(base.plantingStrategy) as PlantingStrategy
             : DEFAULT_ACCOUNT_CONFIG.plantingStrategy,
         capitalMode: normalizeCapitalMode(base.capitalMode),
+        ranchPolicy: normalizeRanchPolicyState(base.ranchPolicy),
         preferredSeedId: Math.max(0, Number.parseInt(String(base.preferredSeedId), 10) || 0),
         plantBlacklist: rawPlantBlacklist.map(Number).filter(n => Number.isFinite(n) && n > 0),
         stealDelaySeconds: Math.max(0, Math.min(300, Number(base.stealDelaySeconds) || 0)),
@@ -861,6 +893,9 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
     if (src.capitalMode && typeof src.capitalMode === 'object') {
         cfg.capitalMode = normalizeCapitalMode(src.capitalMode, cfg.capitalMode);
     }
+
+    if (src.ranchPolicy !== undefined)
+        cfg.ranchPolicy = normalizeRanchPolicyState(src.ranchPolicy, cfg.ranchPolicy);
 
     if (src.intervals && typeof src.intervals === 'object') {
         for (const [type, sec] of Object.entries(src.intervals)) {

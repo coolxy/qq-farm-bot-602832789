@@ -2,7 +2,7 @@
  * 版本归档（releases/）的目录布局与读写。
  *
  * 这里刻意写成**纯 CommonJS、零依赖**的普通 JS：同一个文件既被编译后的后端
- * （`release-store.ts` → `dist/services/release-layout.js`）引用，也被脱离后端运行的
+ * （后端 `update-executor.ts` → `dist/services/release-layout.js`）引用，也被脱离后端运行的
  * 更新执行器（`tools/farm-release.mjs`）引用。执行器必须能在「后端已经死掉、甚至正在被
  * 覆盖」的时间窗里工作，所以它不能依赖任何后端服务、环境或构建产物——只能依赖这个文件。
  *

@@ -78,6 +78,8 @@ class HostServer {
     sessionState: any = null;
     /** 当前网关目标（url + 握手头指纹），用于「重复 connect 不重连」。 */
     gatewayTarget: string = '';
+    /** 宿主跑的是哪个 commit：写进注册表，供面板「连接详情」比对版本错位。 */
+    hostCommit: string = '';
     /** worker 离线期间收到的推送：重新 attach 后补发，避免热重启丢事件。 */
     notifyBuffer: Array<{ service: string; method: string; body: Buffer; at: number }> = [];
     notifyBufferBytes: number = 0;
@@ -91,10 +93,11 @@ class HostServer {
     generation: number = 0;
     logger: any;
 
-    constructor(options: { accountId: string; pipeName: string; token: string; logger?: any }) {
+    constructor(options: { accountId: string; pipeName: string; token: string; logger?: any; commit?: string }) {
         this.accountId = String(options.accountId || '');
         this.pipeName = options.pipeName;
         this.token = options.token;
+        this.hostCommit = String(options.commit || '').trim();
         this.logger = options.logger || console;
     }
 
@@ -126,6 +129,7 @@ class HostServer {
                     token: this.token,
                     pid: process.pid,
                     startedAt: Date.now(),
+                    commit: this.hostCommit,
                 });
                 this.startWatchdog();
                 resolve();

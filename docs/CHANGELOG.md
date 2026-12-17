@@ -15,6 +15,9 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.67.1 | #386 | 2026-12-17 | 牧场概览页一比一复刻 evolution 版（含托管策略编辑器与 /api/ranch/automation） | — |
+| v3.67.0 | #385 | 2026-12-17 | 农场概览页一比一复刻 evolution 版（前后端完整移植） | — |
+| v3.66.0 | #383 | 2026-12-17 | 移除本地原有更新功能，设置页标签改名 | — |
 | v3.65.3 | #382 | 2026-12-17 | 重点监控前端展示对齐 evolution 版 | — |
 | v3.65.2 | #381 | 2026-12-17 | 修复程序更新的陈旧状态：代码变了但旧结论还在显示 | — |
 | v3.65.1 | #380 | 2026-12-17 | 修复程序更新的「不能一键安装」误判（installable 判据用错） | — |
@@ -351,7 +354,164 @@ flowchart TB
 
 ## 详细记录
 
-### v3.65.3（#382） · 重点监控前端展示对齐 evolution 版
+### 2026-12-18 · v3.67.1（#386） · 牧场概览页一比一复刻 evolution 版（含托管策略编辑器与 /api/ranch/automation）
+
+- 背景：v3.60.0（#373）搬来的牧场概览页同样只是「看起来像」——页面骨架在，但操作台上的托管设置只是一个跳去 `/ranch/settings` 的链接，evolution 的槽位式策略编辑器（18 个槽位 + 每日额度 + 保留下限）整块缺失；`RanchOverview.vue` 还夹带了本地独有的运行日志卡、牧场生涯与升级预估。用户要求一比一复刻、完全一致，本条按此重做。
+
+- **后端补齐 evolution 的槽位式策略模型**（新文件，均从 `qq-farm-evolution/core/src/services/ranch-policy.js` 逐条移植）：
+  - `core/src/services/ranch/policy.ts` —— `DEFAULT_POLICY`（约 50 字段）、`SLOTS`（18 个：harvest / produce / clean / claimTasks / addGrass / place / buy / stockCoop / stockShed / smartFeed / eggSale / sellProducts / friendSteal / friendClean / mallGift / placeMosquito / upgrade / exchange）、`slotEnabled()` / `isAutomaticActionEnabled()` / `upgradeTargets()` / `normalizePolicy()` / `usageKey()` / `remainingBudget()`。元数据不引入 evolution 的 `RanchManual.json`，改从本地游戏配置派生：`MCAnimalConfig.json`（动物 / 幼崽栏舍）、`MCAnimalMutation.json`（巨型幼崽）、`MCFacilityConfig.json`（窝 / 棚 / 牧草机三类设施）、`Goods.json`（商店 5 / 6 商品）。
+  - `core/src/services/ranch/automation-settings.ts` —— evolution `ranch-service.js` 的 `getAutomation()` / `setAutomation()` 本地等价：`getRanchAutomation()` / `setRanchAutomation()` / `autoState()`（含跨日清账与 usage 键正则校验），另加执行侧用的 `ranchRemaining()` / `consumeRanchUsage()`。
+- **架构决策：策略原文与扁平开关并列存储**
+  - `AccountConfig.ranchPolicy: RanchPolicyState`（`policy` / `revision` / `cursor` / `day` / `usage`）独立存原策略，**不由扁平开关反推**，否则 18 槽位的额度 / 保留量 / 目标 ID 全部丢失。
+  - 保存时用 `projectPolicyToSwitches(policy)` 投影成本地扁平 `ranch_*` 开关，执行器 `automation.ts` 继续只读扁平开关，不需要知道槽位模型。
+  - 一次 `store.applyConfigSnapshot({ automation: switches })` 提交全部开关（避免 13 次独立落盘 + 13 次版本递增），随后 `broadcastConfigToWorkers(accountId)`，否则 worker 侧还是旧开关。
+- **日额度记账接进执行侧**：`automation.ts` 的 `act()` 在报价通过后加 `allowanceFor()` 闸门（用满就本轮不再发），操作确认后 `recordUsage()` 按实际花费记 `place` / `buy` / `addGrass` / `exchange` / `upgrade` / `placeMosquito` 六类额度 —— 否则编辑器里配的「每日最多放养 / 花费 / 牧草 / 升级」形同虚设。`remainingBudget` 同时补齐升级 / 蚊子 / 集市兑换三种非金额额度。
+- **API**：新增 `GET/POST /api/ranch/automation`（必须排在 `/api/ranch/:action` 之前，否则 POST 被动作路由吃掉）+ `GET /api/ranch/automation-options`；未走 worker（策略在账号配置里，账号离线也能改）。
+- **快照形状修正（两处，缺一处策略编辑器就是空壳）**：
+  - `facilityDto` 补 `maxLevel`（按 `module_type` 查配置最大等级）—— `upgradeFacilities` 的 `Number.isInteger(row.maxLevel)` 过滤会把整块升级设置清空。
+  - `ranch-console-fold.ts` 新增 `housingType()`：3007 下发的是中文 `'窝'/'棚'`，evolution 快照用数字 `1/2`，不归一化则幼崽 / 栏舍下拉全部失配变空白。
+- **前端**：`RanchAutomationSettings.vue` 985 行整份拷贝；`RanchPanel.vue` 把「托管设置」链接换回真实编辑器（9 个 prop + 3 个事件）；`RanchStats.vue` 与 evolution `diff -q` 一致；`RanchOverview.vue` 改成一比一（删掉本地独有的 `RunLogCard` / `RanchCareerPanel` / `RanchLevelForecast` / `EmptyState`，`automationState` 改读 `ranch.automation?.policy`）；`ranch-console.ts` 三个桩方法改真实实现（`loadAutomation` / `saveAutomation` / `loadOptions` 60s 缓存 + 现场拼集市 `terms` 分组），并新增 `rememberOptions()` 随主快照记住编辑器要的设施 / 幼崽 / 货币。
+
+- 同步更新 5 条测试断言（旧契约锁的是「不搬 evolution 编辑器 / 概览页有 RunLogCard / husbandryType 是中文」）：`log-filter-mobile` 2 条、`ranch-evolution-port` 3 条（含新增托管策略 store / 后端断言）、`ranch-level-forecast` 整体重写、`ranch-scene-shell` 1 条。
+
+### 2026-12-18 · v3.67.0（#385） · 农场概览页一比一复刻 evolution 版（前后端完整移植）
+
+- 背景：上一轮移植（v3.59.0 · #372）把 evolution 的农场概览页搬了过来，但**只搬了「看起来像」的那一层** —— 页面骨架有了，数据接线却还是本地自己的一套：账号在线状态靠前端轮询快照去猜、三段版本号没有、`requestProfile` 的分额模型不是 evolution 那套、好友上线事件整条链路缺失。用户要求一比一复刻、完全一致，本条按此重做。
+
+- **四个概览组件与 evolution 逐字一致**（`diff -u` 无输出，已实测）：
+  - `web/src/components/overview/FarmHeader.vue`
+  - `web/src/components/overview/FarmLandscape.vue`
+  - `web/src/components/overview/RequestProfile.vue`
+  - `web/src/components/overview/ResourceBalances.vue`
+  - `web/src/components/SessionRuntimeStatus.vue`（evolution 61 行，原样落地）
+
+- **`RequestProfile.vue` 重写** —— 这是差异最大的一块。evolution 的连接详情面板展示的是「三段版本」和「分道分额」：
+
+  | 段 | evolution | 本地等价 |
+  |---|---|---|
+  | 管理版本 | 管理进程 commit | 后端服务所在 commit（`git rev-parse HEAD`） |
+  | 连接版本 | 连接宿主进程 commit | 连接宿主启动时读到的 commit |
+  | 业务版本 | 游戏业务进程 commit | 游戏协议客户端版本号（`CONFIG.clientVersion`） |
+
+  `sessionUpgrade.requiresRescan` 的本地等价语义：**管理 commit ≠ 宿主 commit** → 连接还挂在旧宿主上，新通信控制要等连接重建才生效。
+
+  实现要点：
+  - `readSessionRuntime` 必须是**同步函数**（`syncStatus()` 是同步的），用 `execFileSync` + 30 秒 TTL 缓存读管理端 commit；
+  - 宿主 commit 必须**持久化**到 `host-registry.json` —— worker 与主进程是不同进程，内存 Map 互不可见；
+  - `core/src/host/host-entry.ts` 启动时 `initHostCommit(__dirname)` → `HostServer({ commit })` → `host_ready` IPC 回传；
+  - `core/src/host/host-server.ts` 新增 `hostCommit` 字段，`listen()` 里写进注册表；
+  - `core/src/runtime/worker-manager.ts` 在 `child.unref()` 之前挂 `host_ready` 监听 → `recordAccountHostCommit(id, commit)`；
+  - `core/src/host/registry.ts` 的 host entry 增加 `commit` 字段，**已有值时不覆盖**（主进程接管旧宿主时手上没有它的 commit）。
+
+- **roster 预算模型对齐 evolution**（`core/src/utils/request-governor.ts`）：
+  - 总量：`totalBudgetForRoster(base, size) = min(10000, base + floor(size * 20 / 100))`（名单越大额度越高，但封顶 10000）；
+  - 分道：`rosterLimit(lane)` —— 农场 `ceil(AUTO_METHOD_LIMIT / 2)`、牧场 `floor(AUTO_METHOD_LIMIT / 2)`；实测 `AUTO_METHOD_LIMIT = 60`，故 farm=30 / ranch=30；
+  - 分道判据：`getRosterReadLane` 只认 `gamepb.friendpb.FriendService` 的 `GetGameFriends` / `GetAll` / `SyncAll`，`global_scene_id === 2` 判牧场、其余农场；
+  - 在途预留：pending 读用 `pendingRosterReads` 集合**预留**名额，回包后释放；
+  - **预留必须发生在网络层**（`core/src/utils/network.ts` 的 `sendMsgAsync`），不是业务调用点 —— 否则同一份名单会被重复计数；
+  - 总量与好友限额在热点窗口内 ×1.5，进门及读地走 `WATCHMODE_BOOST`（默认 3）。
+
+- **账号连接状态改为后端投影下发**，不再让前端拿轮询快照自己猜（否则会把刚恢复的账号又推去扫码）。新增四个字段（`core/src/services/account-visibility.ts`）：
+
+  | 字段 | 数据来源 |
+  |---|---|
+  | `connected` | 账号运行时状态 `running` |
+  | `recovery` | `relogin_waiting` + `reloginAt` |
+  | `autoLogin` | 默认 `true` |
+  | `needsWxRescan` | 微信账号且 `canRecoverAccount(account) === false` |
+
+  `toPublicAccount` / `toPublicAccountsData` 增加 `runtime` / `runtimeLookup` 参数；`core/src/controllers/admin/account-routes.ts` 把 `getAccountRuntimeState(accountId)` 传进去。
+
+- **`friend_online` 事件落地**（evolution 的 `core/src/services/friend-activity.js` 是 23KB 的在线感知子系统，本地没有对应模块）：
+  - 裁剪出最小等价实现 `core/src/services/friend/friend-activity.ts` —— **只保留「在线判定 + 上线事件」**，不移植活跃证据表 / 隐时钟 / 社交道具 / 批量在场感知；
+  - 在线判据：进门回包 `EnterReply.host_at_home`（**field 6，与 evolution 的 `at_home` 同号异名**）+ `EnterReply.basic.last_online`（**field 17，本地原先缺失，本轮补入 `core/src/proto/userpb.proto`**）；
+  - 在线层与活跃层**必须分层** —— 活跃表会被非在线源按 now 覆盖；
+  - 接线点：`core/src/services/friend/visit-strategy.ts` 的主巡查路径，**在空地块早退之前**记录，否则走过空地的好友永远不上报；
+  - 前端 `EVENT_TYPE_LABELS` 新增 `friend_online: '好友上线'`。
+
+- **日志面板补齐 evolution 的两个独有能力**（保留本地 `RunLogPanel.vue` / `RunLogCard.vue`，因为本地能力**强于** evolution 的内嵌面板：module / submodule / event / keyword / level 五级筛选、聚合折叠、日期分隔、清空）：
+  1. **合并账号日志** —— 此前 `status.ts` 采集了 `accountLogs` 却**无任何消费方**，现在并入主日志流并按时间排序；
+  2. **`friendActivityLabel`** —— 好友活动行补 `GID:<id>` 标注（evolution 同名逻辑）。
+
+- **页面接线**（`web/src/views/Dashboard.vue`）：
+  - 新增 `sessionUpgrade` 黄色重扫提示条（与 evolution 逐字一致）；
+  - `RequestProfile` 接 `:runtime="status.sessionRuntime" :upgrading="!!status.sessionUpgrade"`；
+  - `AccountModal` 接 `initial-tab="wx"`（evolution 的 Dashboard 是这么传的）—— 本地 `AccountModal` 原先无此 prop，本轮新增，并在 `watch(() => props.show)` 里等 `loadWxChannels()` + `loadLoginSettings()` 到位后再切标签，否则 tab watcher 会因「扫码未启用」弹回 `code`；
+  - `connected` 判据改为**后端 `connected` 优先**，前端快照兜底；`currentAccountNeedsRescan` 改用后端 `needsWxRescan`；
+  - `accountState` 对齐 evolution：新增「已手动停用」分支、`recovery.state === 'retrying'` 分支；
+  - `web/src/utils/accountRecovery.ts`（新建）—— evolution `accountRecovery.ts` 的本地等价实现，数据源换成本地 `runtimeState` / `reloginAt`；`web/src/stores/account.ts` 的 `Account` 接口补齐四字段。
+
+- **清理 Dashboard 的图鉴死代码**：`ResourceBalances` 去掉 `extras` 后，`inventoryExtras` / `useIllustratedStore` / `refreshIllustrated` / `lastIllustratedFetchAt` / `illustratedFraction()` 等全部成为死代码，一并删除（含 `refresh()` 与两个 `watch` 里的调用）。evolution 的 `Illustrated.vue` 与 `stores/illustrated.ts` 独立存在，本地图鉴页自行拉数据，**移除 Dashboard 的图鉴分数不破坏图鉴页**。
+
+- **三处按本地架构等价处理、无法逐字移植**（evolution 依赖多用户属主模型 + Bark 推送，本地是单管理员架构 + 本地扫码弹窗）：
+  | evolution | 本地等价 |
+  |---|---|
+  | `AccountDialog`（宿主型弹窗） | 本地 `AccountModal` + `initialTab` |
+  | `openWxLoginHelp` / `WxLoginHelp.vue`（597 行自助重扫页） | 不移植 —— 本地无对应接口、无 Bark 属主模型、无多用户权限层 |
+  | `recoveryLabel` | 按本地 `runtimeState` 语义重写 |
+
+- **本轮新增测试**：
+  - `core/tests/session-runtime.test.js`（7 例）—— 三段版本来源、业务就绪判据、宿主 commit 读不到留空、账号级登记读回、进程级兜底、空 commit 不覆盖、30 秒缓存；
+  - `core/tests/friend-activity.test.js`（8 例）—— 上线边沿、字段缺失不当明确离场、明确不在场不产生边沿、`basic.gid` 张冠李戴不采信、保质窗口、过期后重新在场算新边沿、昵称解析、GID 占位回退；
+  - `core/tests/roster-budget.test.js`（9 例）—— farm/ranch 分道各 30、名单方法识别、通道打满拦截且另一通道不受影响、在途预留与释放、非名单读不占名额、名单规模浮额度、预算上限、画像输出 `rosterReads`、重复释放不报错；
+  - `core/tests/account-visibility.test.js` —— 更新过时的 `toPublicAccountsData(...)` 断言，新增「账号投影带出 evolution 概览页要的连接状态字段」用例（在线 / 等重登 / 需重扫 / QQ 不下发微信字段）；
+  - `web/tests/illustrated-stock-tiles.test.mjs` 整体重写 —— 资产卡固定四项（普通化肥 1011 / 有机化肥 1012 / 普通收藏点 3001 / 典藏收藏点 3002）、`balances` 无 `extras`、概览页不再依赖图鉴 store；
+  - `web/tests/dashboard-evolution-port.test.mjs` / `first-paint-race.test.mjs` / `wx-preflight-badge.test.mjs` —— 断言更新到新形态。
+
+- **顺带修掉一个历史遗留缺陷**：`### v3.65.3（#382） · 重点监控前端展示对齐 evolution 版` 缺日期前缀，导致 `web/tests/version.test.mjs` 的「已发布标题必须形如 `### YYYY-MM-DD · vX.Y.Z（#N） · ...`」断言失败 —— 补为 `### 2026-12-17 · v3.65.3（#382） · ...`。
+
+- 验证：`core` 的 `tsc --noEmit` 通过；core 全量测试 1613/1613 通过；web 全量测试 518/518 通过；`npx vue-tsc -b` 通过；core 与 web 改动文件 ESLint **0 error / 0 warning**；四个概览组件 + `SessionRuntimeStatus.vue` 与 evolution `diff -u` 逐字一致；前端产物重建（1024 文件）并补回 1744 张作物贴图。
+
+### 2026-12-18 · v3.66.0（#383） · 移除本地原有更新功能，设置页标签改名
+
+- 背景：程序更新功能（v3.65.0 · #379 起）已从 evolution 移植过来，但**本地原有的那一套更新功能还留在原地**，两套并存：旧的是「作业视角」（待更新提交、作业日志、历史版本与回滚、独立的检查通道、Docker 宿主机助手区块），新的是 evolution 的「阶段视角」。用户在设置页会同时看到两套更新入口，且旧的那套的可信来源判定还被前端单独读了一份 —— 两份判定迟早对不上。
+
+- **对外只保留一套接口**，旧的作业视角整组退役（调用会 404）：
+
+  | 已退役 | 现役 |
+  |---|---|
+  | `GET  /api/system-update/status` | `GET  /api/program-update` |
+  | `POST /api/system-update/check` | `POST /api/program-update/check` |
+  | `POST /api/system-update/pull` | — |
+  | `POST /api/system-update/apply` | `POST /api/program-update/install` |
+  | `POST /api/system-update/rollback` | — |
+  | `POST /api/system-update/releases/delete` | — |
+  | `GET  /api/system-update/job` | — |
+
+- **内部两层重新分工**（对外仍只有一套接口）：
+  - `core/src/services/program-update.ts` —— 阶段状态机、更新源可信性校验、官方发布通道（GitHub Releases）、对外 `publicState()`；
+  - `core/src/services/update-executor.ts`（由 `system-update.ts` 重命名而来）—— 真正执行：环境探测、git 检查/拉取、作业状态、后台进程拉起、宿主机更新助手协议。
+
+  文件重命名与删除：`system-update.ts` → `update-executor.ts`、`system-update-routes.ts` → 删除、`release-store.ts` / `release-compat.ts` → 删除（这两个只读层只服务于旧的历史版本面板）、`release-layout.js` → 保留（执行器的产物归档/恢复工具还需要）、前端 `api/system-update.ts` → `api/program-update.ts`、`ReleaseRollbackPanel.vue` → 删除（无调用点的孤儿组件）。
+
+- **修掉一个更隐蔽的缺陷：容器部署的一键更新整条链路是死的。**
+  根因在 `check()`：容器里没有 git → 走不到 git 那条路 → 落到 `manual` 阶段 → `begin()` 以 `check_update_first` 拒绝 → 「立即更新」永远点不动，宿主机更新助手整套机制形同虚设。而且 `publicState()` 的 `updateAvailable` 依赖提交号，容器部署压根没有提交号，所以「有更新」这个事实也传不到面板。
+
+  改法：**「有没有新版本」与「能不能装」拆成两件事**。
+  - 有没有新版本：容器 / 打包部署没有提交号可比，就用**语义化版本号比较**（`isVersionNewer`，不用字符串比较 —— 字符串比较会把 `3.10.0` 判成比 `3.9.0` 旧）。远端更新 → `available`，一致 → `current`。
+  - 能不能装：由执行器通过 `canInstall()` 回答 —— 容器部署看宿主机更新助手在不在，源码部署看 `.git` 在不在。
+
+  顺带修了一个 `updateAvailable` 的误判：原来要求「版本号相同」时不认提交号那路，导致源码部署在远端版本号读不出来时，明明提交号已经不同却报「没有更新」。现在改成「提交号不同 **或** 版本号更新」就算有更新。
+
+- **`getStatus()` 补回被误删的诊断字段**：`dockerAgent`（助手心跳状态与启用命令）、`deployCommand`（宿主机手动重建命令）、`agentEnableCommand`。这三个字段是容器部署诊断的必需项，删掉后面板只能给一句「请去宿主机执行命令」，用户没法照着做。
+
+- **设置页标签改名**（用户明确要求）：`连接与设备` → `连接设备`，`版本与更新` → `版本更新`；对应的「连接设备」区块标题一并改名。
+
+- **保留了两样不能删的东西**：
+  - `app-update.ts` store 里��**面板构建号监控**能力（`selfBuildId` / `observeBuildId` / `applyPendingUpdate` / `syncSocketState` / `startMonitoring` 与未保存编辑守卫）—— `App.vue`、`PanelStatusBanner.vue`、`useUnsavedEditGuard.ts` 都依赖它，与在线更新无关。store 从 622 行精简到只保留「构建号监控 + 程序更新阶段状态」两类。
+  - `release-layout.js` 与 `tools/farm-release.mjs` 的**失败自动恢复**机制 —— 那是故障自愈（更新失败自动回滚产物），不等于旧 UI 上那个「历史版本与回滚」功能。
+
+- **命名清理**：`createSystemUpdateService` → `createUpdateExecutorService`、`createSystemUpdateSafely` → `createUpdateExecutorSafely`、`SystemUpdateStatus` → `UpdateExecutorStatus`、`SystemUpdateServiceOptions` → `UpdateExecutorOptions`。
+
+- **测试与文档**：
+  - `core/tests/system-update.test.js` → `core/tests/update-executor.test.js`，删除回滚/版本归档相关的 6 个用例，新增 5 个容器部署闭环护栏用例（没有 git 也能查出新版本 / 助手不在时 installable 为 false / 助手在时能真正发起更新 / 没检查过就更新要明确拒绝 / 旧接口已退役），并补一条 `input-surface` 的 stale 登记清理；
+  - `web/tests/system-update-ui.test.mjs` → `web/tests/program-update-ui.test.mjs`（15 项，钉死「版本更新面板只渲染程序更新卡片」「标签为连接设备 / 版本更新」「旧作业视角区块与接口不存在」「构建号监控与编辑守卫仍保留」）；
+  - `web/tests/docker-update-agent.test.mjs` 的服务读取路径同步改为 `update-executor.ts`；
+  - `docs/online-update.md` 按新架构重写：组件表、对外接口表（列出已退役的 7 条）、容器部署的版本号比较规则、阶段与安装能力的拆分说明。
+
+- 验证：`core` 的 `tsc --noEmit` 通过；core 全量测试 1588/1588 通过；web 全量测试 517/517 通过；`npx vue-tsc -b` 通过。
+
+### 2026-12-17 · v3.65.3（#382） · 重点监控前端展示对齐 evolution 版
 
 - 背景：重点监控功能本身（v3.61.0 · #375）已完整移植，后端契约（`/api/friend-watchlist` 的 `data` / `meta.opSeq` / `meta.consumedOpSeq` / `paused` / `pausedAt` / `trailingFailures`）与 evolution 完全一致，但**前端展示层还停在本地版自己的一版形态**，与 evolution 不一致。
 - 逐项差异与改法：

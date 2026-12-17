@@ -1,4 +1,4 @@
-import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, CapitalModeConfig, FertilizerLandType, IntervalConfig, PlantingStrategy, QuietHoursConfig } from '../../types/config';
+import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, CapitalModeConfig, FertilizerLandType, IntervalConfig, PlantingStrategy, QuietHoursConfig, RanchPolicyState } from '../../types/config';
 export {};
 
 const sharedState = require('./shared-state');
@@ -408,6 +408,26 @@ function setCapitalMode(accountId: unknown, config: unknown): CapitalModeConfig 
     return { ...next.capitalMode };
 }
 
+/** 牧场托管策略存档（evolution 槽位式策略的原文 + revision / cursor / usage）。 */
+function getRanchPolicyState(accountId?: unknown): RanchPolicyState {
+    const state = getAccountConfigSnapshot(accountId).ranchPolicy;
+    return {
+        policy: { ...(state?.policy || {}) },
+        revision: Number(state?.revision) || 0,
+        cursor: Number(state?.cursor) || 0,
+        day: String(state?.day || ''),
+        usage: { ...(state?.usage || {}) },
+    };
+}
+
+function setRanchPolicyState(accountId: unknown, state: RanchPolicyState): RanchPolicyState {
+    const current = getAccountConfigSnapshot(accountId);
+    const next = normalizeAccountConfig(current, sharedState.accountFallbackConfig);
+    next.ranchPolicy = state;
+    setAccountConfigSnapshot(accountId, next, true);
+    return getRanchPolicyState(accountId);
+}
+
 function getPlantingStrategy(accountId?: unknown): PlantingStrategy {
     return getAccountConfigSnapshot(accountId).plantingStrategy;
 }
@@ -773,6 +793,8 @@ module.exports = {
     getPreferredSeed,
     getCapitalMode,
     setCapitalMode,
+    getRanchPolicyState,
+    setRanchPolicyState,
     getPlantingStrategy,
     getBagSeedPriority,
     getBagSeedMultiLandReservationEnabled,

@@ -7,6 +7,8 @@ export {};
 
 const { RANCH_SWITCH_KEYS, RANCH_MARKET_SWITCH_KEYS, RANCH_MARKET_SWITCH_BY_CURRENCY, RANCH_NEAR_HARVEST_MS, isRanchMarketEnabled } = require('../../config/ranch-automation');
 const { getAutomation, getRanchFriendBlacklist } = require('../../models/store');
+// 牧场托管策略的日额度闸门与记账（策略原文存在账号配置里，执行器只读扁平开关）。
+const { ranchRemaining, consumeRanchUsage } = require('./automation-settings');
 const { inScene, isUnlocked } = require('./transport');
 const { loadRaw, isPendingShed, shedAwaitingActivation, snapshot, inventory, catalog, market, readMarketRotation, balance } = require('./state');
 const { cubMap, quantity } = require('./model');
@@ -67,6 +69,59 @@ const FRIEND_CONTROLS: Record<string, string> = {
     stroke: 'ranch_stroke', putMosquito: 'ranch_friend_mosquito',
 };
 const enabled = (key: string) => getAutomation()[key] === true;
+
+/**
+ * 日额度闸门（对齐 evolution 的 `policyTools.allowance`）。
+ *
+ * 策略编辑器配的「每日最多放养 / 花费 / 牧草 / 升级 / 集市 / 蚊子」存在 `AccountConfig.ranchPolicy`，
+ * 执行器只读扁平开关，所以每次自动操作前要单独查一次剩余额度；用满就本轮不再发。
+ * 策略不存在（用户没用新编辑器）时 `ranchRemaining` 返回大数，等于不限制。
+ */
+function allowanceFor(key: string, action: string, input: any, quote: any, currency?: number): boolean {
+    const ids = (quote?.costItems || []).map((cost: any) => String(cost.id));
+    if (action === 'place')
+        return ranchRemaining('place', input.itemId || ids[0]) > 0n;
+    if (action === 'buy' || action === 'addGrass')
+        return ranchRemaining(action, ids[0] || String(currency)) > 0n;
+    if (action === 'upgrade' || action === 'completeUpgrade')
+        return action === 'completeUpgrade' ? true : ranchRemaining('upgrade', '1007') > 0n;
+    if (action === 'exchange')
+        return ranchRemaining('exchange', String(currency)) > 0n;
+    if (action === 'placeMosquito' || action === 'putMosquito')
+        return ranchRemaining('placeMosquito', '') > 0n;
+    return true;
+}
+
+/** 自动操作确认回执后按实际花费记账（place / buy / addGrass / 集市 / 升级 / 蚊子）。 */
+function recordUsage(key: string, action: string, input: any, quote: any, result: any, currency?: number): void {
+    try {
+        if (key === 'ranch_friend_mosquito' || action === 'placeMosquito' || action === 'putMosquito') {
+            consumeRanchUsage('placeMosquito', '', 1);
+            return;
+        }
+        if (action === 'upgrade') {
+            const cost = (result?.costs || quote?.costItems || []).find((row: any) => String(row.id) === '1007');
+            if (cost) consumeRanchUsage('upgrade', '1007', cost.count);
+            return;
+        }
+        if (action === 'exchange') {
+            const cost = (result?.costs || quote?.costItems || [])[0];
+            if (cost) consumeRanchUsage('exchange', String(currency ?? cost.id), cost.count);
+            return;
+        }
+        if (action === 'place') {
+            const cost = (result?.costs || quote?.costItems || [])[0];
+            if (cost) consumeRanchUsage('place', String(input.itemId ?? cost.id), cost.count);
+            return;
+        }
+        if (action === 'buy' || action === 'addGrass') {
+            const cost = (result?.costs || quote?.costItems || [])[0];
+            if (cost) consumeRanchUsage(action, String(currency ?? cost.id), cost.count);
+        }
+    }
+    catch { /* 记账失败不阻断已完成的游戏操作 */ }
+}
+
 function logCanFeed(canLabel: string, message: string, result: 'skipped' | 'ok'): void {
     log('牧场', `${canLabel}：${message}`, {
         module: 'ranch', event: 'ranch_feed', result, accountId: process.env.FARM_ACCOUNT_ID,
@@ -264,6 +319,13 @@ async function run(options: { farmDeadline?: () => number; canContinue?: () => b
                         return false;
                     }
                     if (!isEnabled()) return false;
+                    // 每日额度用满就本轮不再发（策略未启用时 ranchRemaining 返回大数，等于不限制）。
+                    if (!allowanceFor(key, action, input, quote, currency)) {
+                        completedSteps.add(step);
+                        markStep(action);
+                        if (canLabel) logCanFeed(canLabel, '今日额度已用满', 'skipped');
+                        return false;
+                    }
                     checkpoint(action === 'exchange');
                     const parent = getAmbientSendContext();
                     const result = await runWithSendContext({
@@ -278,6 +340,7 @@ async function run(options: { farmDeadline?: () => number; canContinue?: () => b
                         return false;
                     }
                     cycleChanged = true;
+                    recordUsage(key, action, input, quote, result, currency);
                     if (canLabel) {
                         logCanFeed(canLabel, `喂养完成，目标 ${quote.count} 只，消耗 ${result.costs[0].count} 秒，桶内剩余 ${result.bucketRemainingSeconds} 秒`, 'ok');
                     } else {

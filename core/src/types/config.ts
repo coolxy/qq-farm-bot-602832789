@@ -16,6 +16,15 @@ export type FertilizerMode = 'both' | 'normal' | 'organic' | 'smart' | 'none' | 
 
 export type FertilizerLandType = 'blue-crystal' | 'purple-gold' | 'gold' | 'black' | 'red' | 'normal';
 
+/** 牧场托管策略存档：策略原文 + 版本号 + 轮转游标 + 当日额度用量。 */
+export interface RanchPolicyState {
+  policy: Record<string, any>;
+  revision: number;
+  cursor: number;
+  day: string;
+  usage: Record<string, string>;
+}
+
 export interface AutomationConfig extends RanchAutomationConfig {
   farm: boolean;
   farm_harvest_tiangong: boolean;
@@ -271,6 +280,12 @@ export interface CapitalModeConfig {
 
 export interface AccountConfig {
   automation: AutomationConfig;
+  /**
+   * 牧场托管策略（evolution 的槽位式策略编辑器）。
+   * 与扁平 `automation` 开关组分开存：策略原文需要整体保存（字段多且有跨字段约束），
+   * 执行侧再由 `services/ranch/policy.ts` 的投影器落到本地开关上。
+   */
+  ranchPolicy: RanchPolicyState;
   plantingStrategy: PlantingStrategy;
   preferredSeedId: number;
   /** 宠物资本模式：按作物成熟时间自动派出守护宠物。 */

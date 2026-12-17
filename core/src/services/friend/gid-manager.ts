@@ -15,6 +15,7 @@ const {
 } = require('../../models/store');
 const { getInteractRecords } = require('../interact');
 
+
 /**
  * 整份名单的读取什么时候不该继续：网关让路、队列里已有请求在排队、或者网关已经不健康。
  * 这些都不是「这位好友有问题」，继续逐批排下去只会把故障连接压得更死。
@@ -316,6 +317,8 @@ export async function fetchFriendsByGids(gids: number[], sceneId: 1 | 2, priorit
         gids: gids.map((gid: number) => toLong(gid)),
         global_scene_id: sceneId,
     })).finish();
+    // 名单读按场景分通道（农场 / 牧场各占一份单接口额度）由网络层统一登记：
+    // 进闸时占在途名额，回包时记账。这里不重复登记，否则画像里的读次数会翻倍。
     const { body: replyBody } = await sendMsgAsync('gamepb.friendpb.FriendService', 'GetGameFriends', body, { priority });
     return extractReplyFriends(types.GetAllFriendsReply.decode(replyBody));
 }

@@ -18,6 +18,15 @@ export function str(value: unknown): string {
   return value === undefined || value === null ? '' : String(value)
 }
 
+/** 3007 的栏舍类型是中文字符串（窝/棚），evolution 快照用 1/2。 */
+export function housingType(value: unknown): number | null {
+  if (value === 1 || value === '1' || value === '窝')
+    return 1
+  if (value === 2 || value === '2' || value === '棚')
+    return 2
+  return null
+}
+
 /** 把 3007 的 itemDto（id 为数字）统一成 evolution 形状（id 为字符串）。 */
 export function item(value: any): any {
   if (!value || typeof value !== 'object')
@@ -51,7 +60,7 @@ export function facilityDto(row: any, serverTime: number): any {
     ranch: row.ranch
       ? {
           ...row.ranch,
-          husbandryType: row.ranch.husbandryType || (Number(row.ranch.husbandryTypeCode) === 1 ? '窝' : '棚'),
+          husbandryType: housingType(row.ranch.husbandryType) ?? housingType(row.ranch.husbandryTypeCode),
           animals: (row.ranch.animals || []).map((animal: any) => ({ ...animal, id: str(animal.id), ranchId: str(animal.ranchId) })),
         }
       : null,
@@ -61,7 +70,13 @@ export function facilityDto(row: any, serverTime: number): any {
 /** console 视图 → evolution 的 animals 视图快照。 */
 export function foldConsole(data: any): any {
   const serverTime = Number(data.serverTime) || Date.now()
-  const inventory = (data.bag || []).map((row: any) => ({ ...row, id: str(row.id), uid: str(row.uid), count: str(row.count) }))
+  const inventory = (data.bag || []).map((row: any) => ({
+    ...row,
+    id: str(row.id),
+    uid: str(row.uid),
+    count: str(row.count),
+    husbandryType: housingType(row.husbandryType) ?? housingType(row.husbandryTypeCode),
+  }))
   const cubs = inventory.filter((row: any) => row.animalId)
   return {
     ...data,

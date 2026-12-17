@@ -2708,6 +2708,38 @@ function syncStatus(force: boolean = false): void {
     fullStats.breaker = { active: false, remainSec: 0 };
     fullStats.requestProfile = getRequestProfile(nowMs);
     fullStats.configRevision = appliedConfigRevision;
+    // ---- evolution「连接详情」需要的三段版本 + 连接升级标记 ----
+    // sessionRuntime 报「管理版本 / 连接版本 / 业务版本」：
+    // 管理版本 = 后端所在 commit；连接版本 = 连接宿主所在 commit（宿主可能是旧代码）；
+    // 业务版本 = 游戏协议客户端版本号。
+    try {
+        const { readSessionRuntime } = require('../runtime/session-runtime');
+        const { getRuntimeConfig } = require('../config/config');
+        const businessVersion = String(getRuntimeConfig().clientVersion || '');
+        fullStats.sessionRuntime = readSessionRuntime(
+            businessVersion,
+            connected,
+            String(process.env.FARM_ACCOUNT_ID || ''),
+        );
+    }
+    catch {
+        // 读不到 commit 时留空：面板显示「待确认」，不编假版本
+    }
+    // sessionUpgrade：本地版没有 evolution 的「持久会话通信策略」，
+    // 但有等价事实 —— 连接宿主跑的是旧代码时，新通信控制（名单分额等）
+    // 要等连接重建才生效。requiresRescan 表示「需要重新建立连接」。
+    try {
+        const runtime = fullStats.sessionRuntime || {};
+        const management = String(runtime.managementCommit || '');
+        const host = String(runtime.hostCommit || '');
+        fullStats.sessionUpgrade = {
+            requiresRescan: Boolean(management && host && management !== host),
+            requestPolicy: null,
+        };
+    }
+    catch {
+        fullStats.sessionUpgrade = null;
+    }
     const hash = JSON.stringify(fullStats);
     const now = Date.now();
     if (force || hash !== lastStatusHash || now - lastStatusSentAt > 8000) {

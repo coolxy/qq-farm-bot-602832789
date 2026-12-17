@@ -32,7 +32,10 @@ test('牧场概览：evolution 页面结构（农场头 + 倒计时 + 生产情�
     assert.ok(overview.includes(`label: '${label}'`), `生产情况缺少「${label}」`)
   assert.match(overview, /<RanchStats :snapshot="snapshot" :live-earnings="[^"]*ranchDailyEarnings[^"]*"/)
   assert.match(overview, /<RanchPanel ref="panel" :account-id="String\(currentAccountId\)"/)
-  assert.match(overview, /<RunLogCard \/>/, '运行日志继续用统一组件')
+  // 一比一复刻 evolution `views/Ranch.vue`：页面只有五块，本地独有的运行日志卡不进概览页
+  assert.doesNotMatch(overview, /RunLogCard/, '概览页按 evolution 结构，不含本地独有的运行日志卡')
+  assert.doesNotMatch(overview, /RanchCareerPanel|RanchLevelForecast/, '概览页不含本地独有的生涯 / 升级预估')
+  assert.match(overview, /ranch\.automation\?\.policy/, '托管状态读策略原文的 policy')
 })
 
 test('牧场概览：自动化改动后自动刷新面板，不打断手动确认单', () => {
@@ -50,10 +53,21 @@ test('牧场统计卡：经验 / 金券 / 松果余额 + 牧场收益（含昨�
   assert.match(stats, /liveEarnings/)
 })
 
-test('操作台：四个页签 + 好友牧场 + 确认弹窗，托管控件换成 3007 的设置入口', () => {
+test('操作台：四个页签 + 好友牧场 + 确认弹窗，托管策略编辑器与 evolution 一致', () => {
   assert.match(panel, /useRanchConsoleStore/)
-  assert.doesNotMatch(panel, /RanchAutomationSettings/, '不搬 evolution 的策略编辑器')
-  assert.match(panel, /to="\/ranch\/settings"/)
+  // 一比一复刻：策略编辑器直接挂在操作台顶部（不再是跳到 /ranch/settings 的入口）
+  assert.match(panel, /<RanchAutomationSettings/)
+  assert.match(panel, /:automation="ranch\.automation"/)
+  assert.match(panel, /:state="ranch\.optionState"/)
+  assert.match(panel, /:shops="ranch\.optionShops"/)
+  assert.match(panel, /:loading="ranch\.loadingOptions"/)
+  assert.match(panel, /:policy-error="ranch\.error"/)
+  assert.match(panel, /:options-error="ranch\.optionError"/)
+  assert.match(panel, /:saving="ranch\.savingAutomation"/)
+  assert.match(panel, /@load="ranch\.loadOptions"/)
+  assert.match(panel, /@retry-policy="ranch\.loadAutomation"/)
+  assert.match(panel, /@save="ranch\.saveAutomation"/)
+  assert.doesNotMatch(panel, /to="\/ranch\/settings"/, '不再跳设置页')
   for (const tab of ['animals', 'shop', 'tasks', 'mallGift'])
     assert.ok(panel.includes(`id: '${tab}'`), `缺少页签 ${tab}`)
   assert.match(panel, /useRanchFriendRoster\(ranch\.readFriend\)/)
@@ -74,6 +88,45 @@ test('store：读写全部走 3007 原生牧场接口，确认单用报价签名
   assert.match(store, /cleanCount: Number\(ranch\.cleanableHazards\)/)
   assert.match(store, /api\.post\('\/api\/ranch\/reportEntry\/quote', \{ entry: 'friends' \}/, '打开好友面板上报拜访任务')
   assert.match(store, /createRequestGuard/, '并发回包用统一守卫')
+})
+
+test('store：托管策略读写 /api/ranch/automation，快照刷新时记住策略编辑器要的选项', () => {
+  assert.match(store, /api\.get\('\/api\/ranch\/automation'/, '读策略')
+  assert.match(store, /api\.post\('\/api\/ranch\/automation'/, '存策略')
+  assert.match(store, /async function loadAutomation\(\)/)
+  assert.match(store, /async function saveAutomation\(policy\?/)
+  assert.match(store, /rememberOptions\(state\.value\)/, '主快照刷新时记住选项')
+  assert.match(store, /function rememberOptions\(snapshot: any\)/)
+  assert.match(store, /optionState\.value = \{ \.\.\.snapshot \}/)
+  assert.match(store, /optionShops\.value = \{ \.\.\.optionShops\.value, \[String\(snapshot\.shop\.shopId \|\| 5\)\]/)
+})
+
+test('后端：牧场托管策略模型 + /api/ranch/automation 路由 + 策略投影成扁平开关', () => {
+  const policyTs = read('../../core/src/services/ranch/policy.ts')
+  const autoTs = read('../../core/src/services/ranch/automation-settings.ts')
+  const routesTs = read('../../core/src/controllers/admin/commerce-routes.ts')
+  const providerTs = read('../../core/src/runtime/data-provider.ts')
+  const ranchIndexTs = read('../../core/src/services/ranch/index.ts')
+  // 策略模型：18 个槽位 + 默认全关 + 严格 usage 键
+  assert.match(policyTs, /export const SLOTS/)
+  assert.match(policyTs, /export function normalizePolicy/)
+  assert.match(policyTs, /export function slotEnabled/)
+  assert.match(policyTs, /export function projectPolicyToSwitches/)
+  assert.match(policyTs, /export function usageKey/)
+  assert.match(policyTs, /export function remainingBudget/)
+  // 读 / 存托管策略，保存后把策略投影落到扁平开关
+  assert.match(autoTs, /function getRanchAutomation/)
+  assert.match(autoTs, /function setRanchAutomation/)
+  assert.match(autoTs, /projectPolicyToSwitches\(policy\)/)
+  assert.match(autoTs, /applyConfigSnapshot\(\{ automation: switches \}/)
+  // 路由必须排在 /api/ranch/:action 之前
+  assert.match(routesTs, /app\.get\('\/api\/ranch\/automation'/)
+  assert.match(routesTs, /app\.post\('\/api\/ranch\/automation'/)
+  // provider + 服务出口都把托管策略暴露出来
+  assert.match(providerTs, /getRanchAutomation: \(accountRef: string\)/)
+  assert.match(providerTs, /setRanchAutomation: \(accountRef: string, value: any\)/)
+  assert.match(providerTs, /broadcastConfigToWorkers\(accountId\)/)
+  assert.match(ranchIndexTs, /getRanchAutomation, setRanchAutomation/)
 })
 
 test('好友名单 roster 整份移植，按可偷 / 可清理排序', () => {
@@ -164,12 +217,13 @@ test('折叠函数：console 视图 → evolution 快照（设施升级状态 / 
   assert.equal(machine.upgrade.canComplete, false)
   const pen = snapshot.facilities[1]
   assert.equal(pen.upgrade.status, 'max', '没有下一级就是满级')
-  assert.equal(pen.ranch.husbandryType, '棚')
+  // 3007 后端下发中文（窝/棚），折成 evolution 快照用的数字 1/2，策略编辑器的下拉才不空
+  assert.equal(pen.ranch.husbandryType, 2)
   assert.equal(snapshot.animals.length, 1, '动物按栏舍摊平')
   assert.equal(snapshot.animals[0].ranchId, '12')
   assert.equal(snapshot.inventory.length, 2)
   assert.deepEqual(snapshot.cubs.map(row => row.id), ['10101'], '幼崽 = 背包里带 animalId 的物品')
-  assert.equal(snapshot.cubs[0].husbandryType, '窝')
+  assert.equal(snapshot.cubs[0].husbandryType, 1)
   assert.equal(snapshot.tasksState, 'known')
   assert.equal(snapshot.mallGift.status, 'ready')
   assert.equal(snapshot.sceneRecoveryRequired, false)

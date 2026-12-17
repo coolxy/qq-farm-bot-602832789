@@ -61,7 +61,8 @@ test('牧场页按 route.meta.ranchSection 选分区，8 个面板都挂上了',
 test('概览页用牧场场景壳，分析页直连 analytics 视图，策略页仍保留自动化表单', () => {
   assert.match(overview, /ranch-console/)
   assert.match(overview, /RanchPanel/)
-  assert.match(overview, /RunLogCard/)
+  // 一比一复刻 evolution：概览页不挂运行日志卡（本地独有的那块已移走）
+  assert.doesNotMatch(overview, /RunLogCard/)
   const analytics = read('../src/views/RanchAnalytics.vue')
   assert.match(analytics, /view: 'analytics'/)
   assert.match(analytics, /api\.get\('\/api\/ranch'/)

@@ -14,7 +14,7 @@ export interface AdminContext {
     server: Server | null;
     io: SocketIOServer | null;
     provider: any;
-    /** 在线更新与版本回滚服务；初始化失败时为 null，路由层会给出明确原因。 */
+    /** 更新执行器（阶段机 + 真正的执行能力）；初始化失败时为 null，路由层会给出明确原因。 */
     systemUpdate: any | null;
 }
 

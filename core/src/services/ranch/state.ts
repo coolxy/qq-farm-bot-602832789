@@ -3,7 +3,7 @@ import { getRanchFriendList } from './friend-roster';
 export {};
 
 const { rpc, inScene, isUnlocked } = require('./transport');
-const { animalMap, mutationMap, cubMap, canMap, facilityMap, itemMap, taskMap, itemDto, pendingOperationView, quantity, levelInfo, error } = require('./model');
+const { animalMap, mutationMap, cubMap, canMap, facilityMap, maxFacilityLevels, itemMap, taskMap, itemDto, pendingOperationView, quantity, levelInfo, error } = require('./model');
 const { getServerTimeSec } = require('../../utils/utils');
 const { logWarn } = require('../../utils/utils');
 const { types } = require('../../utils/proto');
@@ -97,6 +97,8 @@ function facilityDto(facility: any, level: number): any {
     return {
         id: quantity(facility.instance_id), facilityId: facility.facility_id,
         name: metadata?.name || `设施${facility.facility_id}`, moduleType: facility.module_type,
+        // 策略编辑器的升级设施下拉按 maxLevel 算可选目标等级；缺了它整块会消失。
+        maxLevel: maxFacilityLevels.get(Number(facility.module_type)) ?? null,
         state: facility.state, active: facility.state === 1, canActivate: canActivateShed(facility, level),
         level: facility.level, capacity: facility.capacity, upgradeState: facility.upgrade_state,
         upgradeEndTime: Number(facility.upgrade_end_time),

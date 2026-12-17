@@ -56,6 +56,22 @@ const {
     applyWatchlistEnterSuccess,
     applyWatchlistEnterError,
 } = require('./watchlist-state');
+const { noteEnterPresence, resolveFriendDisplayName } = require('./friend-activity');
+
+/** 记一条今日事件（好友上线等）。事件服务不可用时不影响巡查主流程。 */
+function recordDailyEvent(type: string, message: string): void {
+    try {
+        require('../daily-events').recordEvent(
+            process.env.FARM_ACCOUNT_ID || '',
+            'info',
+            type,
+            message,
+        );
+    }
+    catch {
+        /* 事件记录失败不影响巡查主流程 */
+    }
+}
 
 // 延迟引用 scheduler 模块，避免循环依赖
 let _scheduler: any = null;
@@ -433,6 +449,16 @@ export function cacheFriendsListFromReply(reply: any): any[] {
     friendsListCacheTime = Date.now();
     for (const friend of result) friendLastSeenAt.set(friend.gid, friendsListCacheTime);
     friendsListPartial = !!reply?.partial;
+    /**
+     * 把好友名单规模告诉请求治理器。
+     *
+     * 好友多的时候巡查请求本来就多，固定额度会把正常巡查拦掉 —— 总预算按
+     * 名单规模浮额度（每 100 位好友 +20）。概览页「连接详情」也显示这个数。
+     */
+    try {
+        require('../../utils/request-governor').setRosterSize?.(friendsListCache.length);
+    }
+    catch { /* 治理器不可用时不影响名单读取 */ }
     return friendsListCache;
 }
 
@@ -859,6 +885,22 @@ export async function visitFriend(
 
     // 从 Enter 成功开始，无论中间哪一步抛异常，Leave 都必须配对送出（见下面的 finally）。
     try {
+        // 好友在场感知（零新增请求）：进门回包自带 host_at_home 与 last_online。
+        // 必须在「空地块早退」之前——所有进门路径（含空土地）都要先记在场。
+        try {
+            const presence = noteEnterPresence(gid, enterReply);
+            if (presence.onlineEdge) {
+                const displayName = resolveFriendDisplayName(gid, name);
+                log('好友', `[重点] ${displayName} 已上线`, {
+                    module: 'friend', event: 'presence_online', friendGid: gid, friendName: displayName,
+                });
+                recordDailyEvent('friend_online', `好友上线：${displayName}`);
+            }
+        }
+        catch {
+            /* 证据记录失败不影响进门主流程 */
+        }
+
         const lands: any[] = enterReply.lands || [];
         if (lands.length === 0) {
             return { acted: false, entered: true };

@@ -23,7 +23,20 @@ if (!pipeName || !token) {
     process.exit(2);
 }
 
-const server = new HostServer({ accountId, pipeName, token });
+/**
+ * 宿主可能比后端旧（后端热更新了但账号没重启，连接仍挂在这条旧宿主上）。
+ * 面板「连接详情」要报这个差异，所以宿主启动时先读出自己的 commit。
+ * 读不到就留空 —— 空串比编一个假版本好，面板会显示「待确认」。
+ */
+let hostCommit = '';
+try {
+    hostCommit = require('../runtime/session-runtime').initHostCommit(__dirname);
+}
+catch {
+    // 读不到 commit 不影响宿主本身工作
+}
+
+const server = new HostServer({ accountId, pipeName, token, commit: hostCommit });
 
 function shutdown(reason: string): void {
     try {
@@ -53,7 +66,8 @@ process.on('unhandledRejection', (reason: any) => {
 
 server.listen().then(() => {
     // 告知主进程「宿主已就绪」，主进程随后才允许 worker 启动。
-    try { process.send?.({ type: 'host_ready', accountId }); } catch {}
+    // commit 一并回传：主进程据此登记「这条连接跑的是哪个版本」。
+    try { process.send?.({ type: 'host_ready', accountId, commit: hostCommit }); } catch {}
 }).catch((error: any) => {
     console.error(`[host] 启动失败: ${error?.message || error}`);
     process.exit(1);

@@ -92,17 +92,29 @@ function findLiveHost(accountId: string, expectedPipe?: string): any {
     };
 }
 
-function upsertHostEntry(entry: { accountId: string; pipe: string; token: string; pid: number; startedAt?: number }): void {
+function upsertHostEntry(entry: { accountId: string; pipe: string; token: string; pid: number; startedAt?: number; commit?: string }): void {
     const id = String(entry?.accountId || '');
     if (!id || !entry.pipe || !entry.token) return;
     const hosts = readHostRegistry();
+    const previous = hosts[id] || {};
     hosts[id] = {
         pipe: String(entry.pipe),
         token: String(entry.token),
         pid: Number(entry.pid) || 0,
         startedAt: Number(entry.startedAt) || Date.now(),
+        // 宿主跑的是哪个 commit：面板「连接详情」要能看出「后端已更新但连接还挂在旧宿主上」。
+        // 已有值时不覆盖：主进程接管旧宿主时手上没有它的 commit，不该把已登记的值抹掉。
+        commit: String(entry.commit || previous.commit || ''),
     };
     writeHostRegistry(hosts);
+}
+
+/** 读某账号的宿主 commit；没有登记就返回空串。 */
+function readHostCommit(accountId: string): string {
+    const id = String(accountId || '');
+    if (!id) return '';
+    const hosts = readHostRegistry();
+    return String(hosts[id]?.commit || '');
 }
 
 /** 只删自己的条目：避免旧宿主退出时把新宿主的注册信息一起抹掉。 */
@@ -124,5 +136,6 @@ module.exports = {
     isProcessAlive,
     findLiveHost,
     upsertHostEntry,
+    readHostCommit,
     removeHostEntry,
 };

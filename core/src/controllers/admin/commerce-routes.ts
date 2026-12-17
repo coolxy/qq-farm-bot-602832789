@@ -84,6 +84,11 @@ function mountCommerceRoutes(app: Application, ctx: AdminContext): void {
     };
 
     app.get('/api/ranch/automation-options', (_req: Request, res: Response) => res.json({ ok: true, data: require('../../config/ranch-automation').RANCH_ANIMAL_OPTIONS }));
+    // 牧场托管策略：必须排在 `/api/ranch/:action` 之前，否则 POST 会被动作路由吃掉。
+    app.get('/api/ranch/automation', withAccount((accountId: string) => ctx.provider.getRanchAutomation(accountId)));
+    app.post('/api/ranch/automation', withAccount((accountId: string, req: Request) => (
+        ctx.provider.setRanchAutomation(accountId, req.body)
+    )));
     app.post('/api/ranch/illustrated/clear-new', withAccount((accountId: string) => ctx.provider.clearRanchIllustratedNew(accountId)));
     app.get('/api/ranch', withAccount((accountId: string, req: Request) => ctx.provider.getRanchState(
         accountId,

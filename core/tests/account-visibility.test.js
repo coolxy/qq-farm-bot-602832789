@@ -111,9 +111,64 @@ test('/api/accounts 走对外投影，不再把 store 数据原样发给浏览�
         source.indexOf("app.post('/api/account/remark'"),
     );
     assert.ok(listRoute.length > 0);
-    assert.match(listRoute, /toPublicAccountsData\(data, hasWxCredential, getPreflightStatsSnapshot\(\), canRecoverAccount\)/);
+    // 投影的第五个参数是账号运行时状态查询：连接是否活着、是否在等自动重登，
+    // 用来给 evolution 概览页投影 connected / recovery 字段。
+    assert.match(listRoute, /toPublicAccountsData\(/);
+    assert.match(listRoute, /hasWxCredential/);
+    assert.match(listRoute, /getPreflightStatsSnapshot\(\)/);
+    assert.match(listRoute, /canRecoverAccount/);
+    assert.match(listRoute, /getAccountRuntimeState/);
     assert.match(listRoute, /require\('..\/..\/services\/wx-credential'\)/);
     assert.match(listRoute, /const \{ canRecoverAccount \} = require\('..\/..\/services\/wx-keepalive'\)/);
     assert.match(source, /const \{ getPreflightStatsSnapshot, recordAutoRefreshSuccess \} = require\('..\/..\/services\/preflight-stats'\)/);
     assert.doesNotMatch(listRoute, /res\.json\(\{ ok: true, data \}\)/);
+});
+
+test('账号投影带出 evolution 概览页要的连接状态字段', () => {
+    // 运行时状态：连接活着 / 掉线后等重登。
+    const running = { state: 'running', reloginAt: 0 };
+    const waiting = { state: 'relogin_waiting', reloginAt: 1700000000000 };
+
+    const online = toPublicAccount(
+        { id: '1', platform: 'wx' },
+        () => true,
+        undefined,
+        () => true,
+        running,
+    );
+    assert.equal(online.connected, true);
+    assert.equal(online.autoLogin, true);
+    assert.equal(online.needsWxRescan, false);
+    assert.equal(online.recovery, undefined, '在线时没有恢复计划');
+
+    const relogging = toPublicAccount(
+        { id: '2', platform: 'wx' },
+        () => true,
+        undefined,
+        () => true,
+        waiting,
+    );
+    assert.equal(relogging.connected, false);
+    assert.deepEqual(relogging.recovery, {
+        state: 'waiting',
+        nextAt: 1700000000000,
+        kind: 'disconnect',
+    });
+
+    // 微信账号不能免扫码恢复 → 需要重新扫码。
+    const broken = toPublicAccount(
+        { id: '3', platform: 'wx' },
+        () => false,
+        undefined,
+        () => false,
+        { state: 'offline', reloginAt: 0 },
+    );
+    assert.equal(broken.needsWxRescan, true);
+    assert.equal(broken.connected, false);
+
+    // QQ 账号不下发微信专属字段。
+    const qq = toPublicAccount({ id: '4', platform: 'qq' }, () => false, undefined, () => false, running);
+    assert.equal(qq.needsWxRescan, undefined);
+    assert.equal(qq.wxCanRecover, undefined);
+    assert.equal(qq.connected, true);
 });

@@ -150,6 +150,7 @@ export const useRanchConsoleStore = defineStore('ranch-console', () => {
         return false
       if (nextView === 'animals') {
         state.value = foldConsole(data)
+        rememberOptions(state.value)
       }
       else if (nextView === 'shop') {
         state.value = { ...(state.value || {}), ...data, shop: { ...(data.shop || {}), goods: (data.shop?.goods || []).map((good: any) => ({ ...good, id: str(good.id), reward: item(good.reward), price: item(good.price) })) } }
@@ -368,16 +369,120 @@ export const useRanchConsoleStore = defineStore('ranch-console', () => {
   async function refreshAutomaticReceipt() {
     return refresh(view.value)
   }
-  /** 3007 的托管开关在账号设置里；这里只读状态供面板展示，不提供编辑。 */
+  /** 策略编辑器要读的快照（设施 / 幼崽 / 货币），随主快照刷新一起记住。 */
+  function rememberOptions(snapshot: any) {
+    if (!snapshot)
+      return
+    if (!optionState.value || Number(snapshot.serverTime ?? 0) >= Number(optionState.value.serverTime ?? 0))
+      optionState.value = { ...snapshot }
+    if (snapshot.shop && Array.isArray(snapshot.shop.goods))
+      optionShops.value = { ...optionShops.value, [String(snapshot.shop.shopId || 5)]: { ...snapshot.shop, fetchedAt: Date.now() } }
+    if (snapshot.market && Array.isArray(snapshot.market.goods))
+      optionShops.value = { ...optionShops.value, 7: { ...snapshot.market, shopId: '7', fetchedAt: Date.now() } }
+  }
+
+  // 读取 / 保存牧场托管策略（对应 evolution `/api/ranch/automation`）。
+  // 策略原文存在账号配置里，与 worker 无关——账号离线也能改设置。
   async function loadAutomation() {
-    automation.value = { policy: null, source: 'account-settings' }
-    return true
+    const id = accountId.value
+    if (!id || savingAutomation.value)
+      return false
+    savingAutomation.value = true
+    try {
+      const { data } = await api.get('/api/ranch/automation', { ...headers(id), timeout: 30000 })
+      if (data?.ok !== true || !data.data)
+        throw Object.assign(new Error(data?.error || '自动化设置未能读取'), { response: { data } })
+      automation.value = data.data
+      return true
+    }
+    catch (e: any) {
+      if (e?.code !== 'ERR_CANCELED')
+        failure(e)
+      return false
+    }
+    finally {
+      savingAutomation.value = false
+    }
   }
-  async function saveAutomation() {
-    return false
+  async function saveAutomation(policy?: Record<string, any>) {
+    const id = accountId.value
+    if (!id || savingAutomation.value)
+      return false
+    if (!policy)
+      return loadAutomation()
+    savingAutomation.value = true
+    error.value = ''
+    errorCode.value = ''
+    try {
+      const { data } = await api.post('/api/ranch/automation', policy, { ...headers(id), timeout: 30000 })
+      if (data?.ok !== true || !data.data)
+        throw Object.assign(new Error(data?.error || '自动化设置未保存'), { response: { data } })
+      automation.value = data.data
+      return true
+    }
+    catch (e: any) {
+      if (e?.code !== 'ERR_CANCELED')
+        failure(e)
+      return false
+    }
+    finally {
+      savingAutomation.value = false
+    }
   }
-  async function loadOptions() {
-    return undefined
+  /** 读取商店 / 集市货架，填充策略编辑器里的幼崽、商品与集市选项。 */
+  async function loadOptions(selectedShop: string, force = false) {
+    const id = accountId.value
+    if (!id || !['5', '6', '7'].includes(String(selectedShop)))
+      return
+    const shop = String(selectedShop)
+    if (!force && optionShops.value[shop] && Date.now() - Number(optionShops.value[shop].fetchedAt || 0) < 60_000)
+      return
+    loadingOptions.value = true
+    optionError.value = ''
+    try {
+      if (shop === '7') {
+        const { data } = await api.get('/api/ranch', { params: { view: 'market' }, ...headers(id), timeout: 45000 })
+        if (data?.ok !== true || !data.data)
+          throw Object.assign(new Error(data?.error || '集市暂时不可用'), { response: { data } })
+        const cash = (value: any) => (value ? { ...value, id: str(value.id), count: str(value.count) } : value)
+        // 3007 的集市货架没有 evolution 的 terms 分组；这里现场拼一份供策略编辑器预览。
+        const marketGoods = (data.data.market?.goods || []).map((good: any) => {
+          const reward = cash(good.reward)
+          const price = cash(good.price)
+          const count = Number(price?.count) || 0
+          const remaining = good.remaining === null || good.remaining === undefined ? null : good.remaining
+          return {
+            ...good,
+            id: str(good.id),
+            reward,
+            price,
+            shelf: good.shelfName || (good.shelfId ? `货架 ${good.shelfId}` : '货架'),
+            terms: { price: count, base: count, remaining, permitted: good.available !== false },
+            held: undefined,
+          }
+        })
+        const market = { ...(data.data.market || {}), status: data.data.market?.present ? 'open' : 'closed', goods: marketGoods }
+        optionShops.value = { ...optionShops.value, 7: { ...market, shopId: '7', fetchedAt: Date.now() } }
+      }
+      else {
+        const { data } = await api.get('/api/ranch', { params: { view: 'shop', shopId: Number(shop) }, ...headers(id), timeout: 45000 })
+        if (data?.ok !== true || !data.data)
+          throw Object.assign(new Error(data?.error || '商店暂时不可用'), { response: { data } })
+        const cash = (value: any) => (value ? { ...value, id: str(value.id), count: str(value.count) } : value)
+        const shopData = { ...(data.data.shop || {}), goods: (data.data.shop?.goods || []).map((good: any) => ({ ...good, id: str(good.id), reward: cash(good.reward), price: cash(good.price) })) }
+        optionShops.value = { ...optionShops.value, [shop]: { ...shopData, shopId: shop, fetchedAt: Date.now() } }
+        // 选项面板的幼崽列表取一次背包（含数量与窝/棚）。
+        if (!optionState.value || String(optionState.value.shopId) !== shop)
+          optionState.value = state.value
+      }
+    }
+    catch (e: any) {
+      if (e?.code !== 'ERR_CANCELED')
+        optionError.value = e?.response?.data?.error || e?.message || '选项暂时无法读取'
+    }
+    finally {
+      loadingOptions.value = false
+    }
   }
 
   return { accountId, view, shopId, state, mallGiftLabel, loading, preparing, operating, acknowledging, readingCleanOperation, cleanOperationError, error, errorCode, quote, reviewNotice, result, uncertain, blocked, automation, savingAutomation, optionState, optionShops, optionError, loadingOptions, loadOptions, loadAutomation, saveAutomation, bind, cancel, refresh, refreshCleanOperation, refreshAutomaticReceipt, readFriend, reportFriendPanel, prepare, execute, acknowledge, closeQuote }

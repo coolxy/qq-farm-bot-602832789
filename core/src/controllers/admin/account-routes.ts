@@ -42,7 +42,19 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             // 同时附带自动续期账本快照（仅时间戳与次数），供卡片显示无人值守结果。
             const { hasWxCredential } = require('../../services/wx-credential');
             const { canRecoverAccount } = require('../../services/wx-keepalive');
-            res.json({ ok: true, data: toPublicAccountsData(data, hasWxCredential, getPreflightStatsSnapshot(), canRecoverAccount) });
+            // 账号运行时状态（连接是否活着 / 是否在等自动重登）用于投影出
+            // evolution 概览页要的 connected / recovery 字段。
+            const { getAccountRuntimeState } = require('../../services/account-runtime-state');
+            res.json({
+                ok: true,
+                data: toPublicAccountsData(
+                    data,
+                    hasWxCredential,
+                    getPreflightStatsSnapshot(),
+                    canRecoverAccount,
+                    (accountId: string) => getAccountRuntimeState(accountId),
+                ),
+            });
         } catch (e: any) {
             handleApiError(res, e);
         }

@@ -69,7 +69,9 @@ test('账号类型与后端投影接线：只暴露布尔标记，不下发凭�
   assert.match(store, /接口不下发凭证明文/)
 
   const routes = read('../../core/src/controllers/admin/account-routes.ts')
-  assert.match(routes, /toPublicAccountsData\(data, hasWxCredential, getPreflightStatsSnapshot\(\), canRecoverAccount\)/)
+  // 投影还要带上账号运行时状态（连接是否活着 / 是否在等自动重登），
+  // 概览页的 connected / recovery 字段由它派生。
+  assert.match(routes, /toPublicAccountsData\([\s\S]{0,400}canRecoverAccount[\s\S]{0,200}getAccountRuntimeState/)
 
   const visibility = read('../../core/src/services/account-visibility.ts')
   assert.match(visibility, /\['refreshtoken', 'accesstoken', 'loginBuffer'\]/)
@@ -79,6 +81,22 @@ test('账号类型与后端投影接线：只暴露布尔标记，不下发凭�
   assert.match(visibility, /safe\.wxCanRecover = !!canRecover\(account\)/)
   assert.match(visibility, /delete safe\[key\]/)
   assert.match(visibility, /只作用于 HTTP 响应副本/)
+})
+
+test('evolution 概览页依赖的账号字段由后端投影下发', () => {
+  const visibility = read('../../core/src/services/account-visibility.ts')
+  // 连接是否活着：按账号运行时状态投影，不让前端拿轮询快照自己猜。
+  assert.match(visibility, /safe\.connected = String\(runtime\?\.state \|\| ''\) === 'running'/)
+  // 微信凭据被吊销 → 需要重新扫码。
+  assert.match(visibility, /safe\.needsWxRescan = typeof canRecover === 'function' \? !canRecover\(account\) : false/)
+  // 自动登录开关。
+  assert.match(visibility, /safe\.autoLogin = safe\.autoLogin !== false/)
+  // 掉线后的自愈计划。
+  assert.match(visibility, /kind: 'disconnect'/)
+
+  const store = read('../src/stores/account.ts')
+  for (const field of ['connected?: boolean', 'needsWxRescan?: boolean', 'autoLogin?: boolean', 'recovery?: {'])
+    assert.match(store, new RegExp(field.replace(/[?:{}]/g, '\\$&')), `Account 类型缺少 ${field}`)
 })
 
 test('前端不读取任何长效凭证明文', () => {

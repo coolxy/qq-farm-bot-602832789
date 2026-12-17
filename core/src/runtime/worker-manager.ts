@@ -222,6 +222,27 @@ function createWorkerManager(options: WorkerManagerOptions) {
         hosts[id] = entry;
         // 先落注册表：即使主进程马上重启，新主进程也能找到这条管道与令牌。
         upsertHostEntry({ accountId: id, pipe, token, pid, startedAt: Date.now() });
+        // 宿主把自己的 commit 通过 host_ready 回传：面板「连接详情」要能看出
+        // 「后端已更新但连接还挂在旧宿主上」这种版本错位。
+        // 监听必须在 unref 之前挂上 —— unref 只是不让它吊住主进程，消息通道仍在。
+        try {
+            child.on('message', (msg: any) => {
+                if (!msg || msg.type !== 'host_ready')
+                    return;
+                const commit = String(msg.commit || '').trim();
+                if (!commit)
+                    return;
+                try {
+                    require('./session-runtime').recordAccountHostCommit(id, commit);
+                }
+                catch {
+                    // 登记失败不影响宿主本身工作
+                }
+            });
+        }
+        catch {
+            // 某些平台 fork 后没有 IPC 通道：拿不到 commit 就让面板显示「待确认」
+        }
         try { child.unref(); } catch {}
         try { (child as any).channel?.unref?.(); } catch {}
         child.on('exit', (code: number) => {

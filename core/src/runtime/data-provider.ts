@@ -153,6 +153,22 @@ function createDataProvider(options: DataProviderOptions) {
         operateCollections: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateCollections', action, input),
         getRanchState: (accountRef: string, view: string, shopId?: number, hostGid?: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchState', view, shopId, hostGid),
         clearRanchIllustratedNew: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'clearRanchIllustratedNew'),
+        // 牧场托管策略（evolution `/api/ranch/automation`）。策略原文存在账号配置里，
+        // 与 worker 无关，因此直接读写本地 store，账号离线也能改设置。
+        getRanchAutomation: (accountRef: string) => {
+            const accountId = resolveAccountRefId(accountRef);
+            if (!accountId) throw new Error('Missing x-account-id');
+            return require('../services/ranch').getRanchAutomation(accountId);
+        },
+        setRanchAutomation: (accountRef: string, value: any) => {
+            const accountId = resolveAccountRefId(accountRef);
+            if (!accountId) throw new Error('Missing x-account-id');
+            const result = require('../services/ranch').setRanchAutomation(accountId, value);
+            // 策略已投影到扁平开关，必须把新开关推给 worker，否则执行侧还是旧值。
+            const rev = nextConfigRevision();
+            broadcastConfigToWorkers(accountId);
+            return { ...result, configRevision: rev };
+        },
         prepareRanchAction: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'prepareRanchAction', action, input),
         operateRanch: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateRanch', action, input),
         claimIllustratedRewards: (accountRef: string, type: number) => callWorkerApi(resolveAccountRefId(accountRef), 'claimIllustratedRewards', type),

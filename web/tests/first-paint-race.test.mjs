@@ -67,7 +67,7 @@ test('账号未就绪时首屏仍先拉状态，不再整体早退', () => {
   assert.match(branch, /return/, '拉完状态再返回，不继续走依赖 running 的分支')
 })
 
-test('账号列表到位后补一次刷新，补齐背包 / 图鉴 / 钻石', () => {
+test('账号列表到位后补一次刷新，补齐背包 / 钻石', () => {
   assert.match(
     dashboard,
     /watch\(\(\) => currentAccount\.value\?\.id, async \(id, prev\) => \{/,
@@ -77,8 +77,10 @@ test('账号列表到位后补一次刷新，补齐背包 / 图鉴 / 钻石', ()
   const body = dashboard.slice(start, start + 500)
   assert.match(body, /await refresh\(\)/, '账号到位后要补 refresh')
   assert.match(body, /id === prev/, '同一个账号不重复刷新')
-  // refresh() 自身要把钻石与图鉴一起补齐（背包由 refreshBag、图鉴由 refreshIllustrated 负责）。
+  // refresh() 自身要把钻石补齐（背包由 refreshBag 负责）。
+  // 图鉴不再由概览页拉取：一比一复刻 evolution 后，图鉴分数归图鉴页管，
+  // 概览页每 10 秒打两个重接口既没意义，也会拖慢首屏。
   const refreshBody = dashboard.slice(dashboard.indexOf('async function refresh()'), dashboard.indexOf('\nwatch(currentAccountId', dashboard.indexOf('async function refresh()')))
   assert.match(refreshBody, /statusStore\.fetchDiamond\(id\)/, '账号到位后要补钻石')
-  assert.match(refreshBody, /refreshIllustrated\(\)/, '账号到位后要补图鉴')
+  assert.doesNotMatch(refreshBody, /refreshIllustrated\(\)/, '概览页不再拉图鉴接口')
 })

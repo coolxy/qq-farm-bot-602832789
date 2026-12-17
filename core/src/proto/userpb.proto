@@ -145,6 +145,9 @@ message BasicInfo {
     map<int64, ShareInfo> share_infos = 12;
     int32 authorized_status = 13;
     bool disable_nudge = 14;
+    // 最后上线时刻（秒级 epoch）：在线时不下发，离线时=离线时刻。
+    // 用于「好友上线」这类零成本在场信号（进化版 friend-activity 的 last_online 源）。
+    int64 last_online = 17;
     BasicExtraInfo extra_info = 18;
 }
 

@@ -16,6 +16,12 @@ import { runWxLoginStatusPoll } from '@/utils/wx-login-poll'
 const props = defineProps<{
   show: boolean
   editData?: any
+  /**
+   * 打开时直接切到的标签。
+   * evolution 概览页在「重新扫码授权」时传 'wx'，让弹窗直接落在扫码页
+   * 而不是让用户自己再点一次标签。
+   */
+  initialTab?: string
 }>()
 
 const emit = defineEmits(['close', 'saved'])
@@ -713,6 +719,22 @@ watch(() => props.show, (newVal) => {
       form.name = ''
       form.code = ''
       form.platform = 'qq'
+    }
+    // 打开时就落到指定标签：'wx' → 微信扫码，'qq' → QQ 扫码，'code' → 登录码。
+    // 渠道列表与登录设置是异步的，切标签要等它们到位后再做，
+    // 否则 watcher 会因为「扫码未启用」把标签又弹回 code。
+    const requested = String(props.initialTab || '').trim()
+    if (requested === 'wx' || requested === 'wx_qr') {
+      void loadWxChannels().then(() => void loadLoginSettings()).then(() => {
+        if (wechatQrLoginEnabled.value)
+          activeLoginTab.value = 'wx_qr'
+      })
+    }
+    else if (requested === 'qq' || requested === 'qq_qr') {
+      void loadLoginSettings().then(() => {
+        if (qqQrLoginEnabled.value)
+          activeLoginTab.value = 'qq_qr'
+      })
     }
   }
 })

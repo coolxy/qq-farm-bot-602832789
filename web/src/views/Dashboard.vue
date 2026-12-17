@@ -11,14 +11,14 @@ import LevelForecast from '@/components/LevelForecast.vue'
 import FarmHeader from '@/components/overview/FarmHeader.vue'
 import RequestProfile from '@/components/overview/RequestProfile.vue'
 import ResourceBalances from '@/components/overview/ResourceBalances.vue'
-import BaseButton from '@/components/ui/BaseButton.vue'
 import RunLogCard from '@/components/RunLogCard.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { getPlatformLabel, useAccountStore } from '@/stores/account'
 import { useBagStore } from '@/stores/bag'
-import { useIllustratedStore } from '@/stores/illustrated'
 import { useStatusStore } from '@/stores/status'
 import { useToastStore } from '@/stores/toast'
+import { recoveryLabel } from '@/utils/accountRecovery'
 import { AUTOMATION_CATEGORY_LABELS, getDailyEventCategory } from '@/utils/automation-observability'
 import { formatDuration } from '@/utils/duration'
 import { createRequestGuard } from '@/utils/request-guard'
@@ -95,12 +95,11 @@ function rescanFromHome() {
   showReloginModal.value = true
 }
 
-// 微信账号凭据已失效且无法免扫码恢复：提示重新扫码。
-const currentAccountNeedsRescan = computed(() => {
-  const account = currentAccount.value as any
-  return !!(account && account.platform === 'wx' && account.wxCanRecover === false
-    && account.running !== false && !connected.value)
-})
+// 微信账号凭据已被系统判定失效：必须重新扫码。
+// 判据用后端投影的 `needsWxRescan`（= 不能免扫码恢复），不再由前端拼装：
+// 前端只有上次轮询的快照，用它拼会把刚刚恢复的账号又推去扫码。
+const currentAccountNeedsRescan = computed(() =>
+  !!(currentAccount.value as (typeof currentAccount.value & { needsWxRescan?: boolean }) | null)?.needsWxRescan)
 
 // 扫码保存成功：刷新账号列表；仅当保存的就是当前账号时清它的旧状态
 // 显示缓存并等待新状态（打开 QR 或保存失败都不清，保留旧正常显示）
@@ -120,29 +119,11 @@ async function onAccountSaved() {
     await Promise.allSettled([statusStore.fetchStatus(savedId), refresh()])
 }
 const { dashboardItems } = storeToRefs(bagStore)
-const illustratedStore = useIllustratedStore()
-const { data: illustratedData } = storeToRefs(illustratedStore)
 
 const lastBagFetchAt = ref(0)
 const currentAccountDisconnected = computed(() =>
   currentStatusReady.value && !status.value?.connection?.connected,
 )
-
-// 库存里的图鉴用「已解锁 / 总条目」口径，与图鉴页面完全一致：
-// 作物图鉴对应 /api/illustrated 的 crop，超变图鉴对应 mutant。
-function illustratedFraction(book: any): string {
-  const items: any[] = Array.isArray(book?.items) ? book.items : []
-  if (!items.length)
-    return '—'
-  return `${items.filter(item => item.unlocked === true).length}/${items.length}`
-}
-const cropIllustratedFraction = computed(() => illustratedFraction(illustratedData.value?.crop))
-const mutantIllustratedFraction = computed(() => illustratedFraction(illustratedData.value?.mutant))
-/** 资产卡库存区的额外条目：图鉴分数接在化肥之后。 */
-const inventoryExtras = computed(() => [
-  { label: '作物图鉴', value: cropIllustratedFraction.value },
-  { label: '超变图鉴', value: mutantIllustratedFraction.value },
-])
 
 const displayName = computed(() => {
   const account = currentAccount.value
@@ -154,9 +135,9 @@ const displayName = computed(() => {
 })
 const connected = computed(() => {
   const account = currentAccount.value
-  if (!account || account.running === false)
+  if (!account || account.recovery || account.autoLogin === false || account.running === false)
     return false
-  return status.value?.connection ? status.value.connection.connected === true : false
+  return status.value?.connection ? status.value.connection.connected === true : account.connected === true
 })
 /** 平台标签缓存为 ref：账号列表刷新失败的瞬间不会闪掉。 */
 const platformLabel = ref('')
@@ -197,32 +178,21 @@ watch(() => status.value?.uptime, (uptime) => {
   uptimeAnchorSec.value = next
   uptimeAnchorAt.value = anchorAt
 }, { immediate: true })
-const recoveryText = computed(() => {
-  const account = currentAccount.value as any
-  if (connected.value || !account || account.running === false)
-    return ''
-  if (account.runtimeState === 'logging_in')
-    return '登录中'
-  if (account.runtimeState === 'relogin_waiting') {
-    const at = Number(account.reloginAt || 0)
-    return at > 0
-      ? `等待重连 · 预计 ${new Date(at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}`
-      : '等待重连'
-  }
-  return ''
-})
+const recoveryText = computed(() => !connected.value ? recoveryLabel(currentAccount.value) : '')
 const accountState = computed(() => {
-  const account = currentAccount.value as any
+  const account = currentAccount.value
   if (!account)
     return currentAccountId.value || accountStore.loading ? '加载账号中' : '暂无账号'
   if (connected.value)
     return '在线'
   if (currentAccountNeedsRescan.value)
     return '需要重新扫码'
+  if (account.autoLogin === false && !account.running)
+    return '已手动停用'
+  if (recoveryText.value)
+    return account.recovery?.state === 'retrying' ? '重连中' : '等待重连'
   if (account.running === false)
     return '已停止'
-  if (recoveryText.value)
-    return account.runtimeState === 'logging_in' ? '登录中' : '等待重连'
   return currentStatusReady.value ? '离线' : '检查中'
 })
 
@@ -256,7 +226,7 @@ const timeToLevel = computed(() => {
   return `约 ${(minsToLevel / 60).toFixed(1)} 小时后升级`
 })
 
-const uptimeAnchorReset = () => {
+function uptimeAnchorReset() {
   uptimeAnchorSec.value = 0
   uptimeAnchorAt.value = 0
 }
@@ -536,6 +506,7 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
   harvest_failed: '收菜异常',
   plant_failed: '播种异常',
   farming_failed: '务农异常',
+  friend_online: '好友上线',
 }
 
 function formatEventTime(ts: number) {
@@ -555,19 +526,6 @@ async function refreshBag(force = false) {
   await bagStore.fetchBag(currentAccountId.value)
 }
 
-// 图鉴解锁数每天变化很小，10 秒一次的 refresh 里按 60 秒节流，避免反复打两个重接口。
-let lastIllustratedFetchAt = 0
-async function refreshIllustrated() {
-  const id = currentAccountId.value
-  if (!id || !currentAccount.value?.running || !status.value?.connection?.connected)
-    return
-  const now = Date.now()
-  if (now - lastIllustratedFetchAt < 60000)
-    return
-  lastIllustratedFetchAt = now
-  await illustratedStore.fetch(String(id))
-}
-
 async function refresh() {
   const id = currentAccountId.value
   if (!id)
@@ -584,7 +542,6 @@ async function refresh() {
   // 全局状态由侧栏订阅和轮询；运行日志由统一日志组件自己拉取，这里只管库存与事件。
   await Promise.allSettled([
     refreshBag(),
-    refreshIllustrated(),
     fetchDailyEvents(),
     statusStore.fetchDiamond(id),
   ])
@@ -594,21 +551,18 @@ watch(currentAccountId, () => {
   statusStore.clearAccountScopedData()
   bagStore.clearBag()
   resetDashboardState()
-  lastIllustratedFetchAt = 0
   loginGuard.invalidate()
   reloginBusy.value = false
   showReloginModal.value = false
 })
 
 watch(() => status.value?.connection?.connected, (connectedNow) => {
-  if (connectedNow) {
+  if (connectedNow)
     refreshBag(true)
-    void refreshIllustrated()
-  }
 })
 
 // 账号列表到位后补一次刷新：首屏 currentAccount 必然 undefined，没有这个 watch
-// 背包 / 图鉴 / 钻石会一直停在空状态，直到用户手动切一次账号。
+// 背包 / 钻石会一直停在空状态，直到用户手动切一次账号。
 watch(() => currentAccount.value?.id, async (id, prev) => {
   if (!id || id === prev)
     return
@@ -676,6 +630,12 @@ useIntervalFn(updateRuntimeCounters, 1000)
 </script>
 
 <template>
+  <div v-if="currentStatusReady && status?.sessionUpgrade?.requiresRescan" class="mb-4 flex flex-wrap items-center justify-between gap-3 border border-amber-300 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200" role="status">
+    <p>更新已保留旧游戏连接。新通信控制需要重新建立连接后生效。{{ currentAccount?.platform === 'wx' ? '请为此账号重新扫码，新授权会替换旧连接。' : '请更新登录码后重启此账号。' }}</p>
+    <BaseButton v-if="currentAccount?.platform === 'wx'" variant="secondary" @click="rescanFromHome">
+      重新扫码并更新连接
+    </BaseButton>
+  </div>
   <div class="dashboard-content flex flex-col gap-4">
     <div
       v-if="slowdownActive"
@@ -685,7 +645,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
         <div class="i-carbon-warning-alt text-lg" />
         <span>
           请求异常降速中：普通巡查放缓到约 {{ slowdownDelaySec }} 秒级，自己收获、重点在线监控和成熟到点动作保持运行；约
-          <span class="font-bold font-mono">{{ formatDuration(slowdownRemainSec) }}</span>
+          <span class="font-mono font-bold">{{ formatDuration(slowdownRemainSec) }}</span>
           后恢复常规节奏
         </span>
       </div>
@@ -755,10 +715,10 @@ useIntervalFn(updateRuntimeCounters, 1000)
 
     <ResourceBalances
       :balances="balances" :gold-gained="status?.sessionGoldGained" :coupon-gained="status?.sessionCouponGained"
-      :items="dashboardItems" :extras="inventoryExtras" :ready="!!currentAccountId && bagStore.loadedAccountId === currentAccountId"
+      :items="dashboardItems" :ready="!!currentAccountId && bagStore.loadedAccountId === currentAccountId"
       :inventory-error="bagStore.error"
     />
-    <RequestProfile v-if="status" :profile="status.requestProfile" />
+    <RequestProfile v-if="status" :profile="status.requestProfile" :runtime="status.sessionRuntime" :upgrading="!!status.sessionUpgrade" />
 
     <!-- 运行日志：与牧场首页共用同一外壳（统一日志组件），桌面端定高铺满、不留白；手机端高度由面板媒体查询定死 -->
     <div class="flex flex-1 flex-col items-stretch gap-4 md:flex-row">
@@ -843,7 +803,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
                 :title="`已进入 ${watchlistWindowMinutes} 分钟自然成熟布控窗口；按成熟时刻执行，不进行施肥趋势追踪`"
               >成熟观察</span>
             </div>
-            <div class="text-sm font-bold font-mono" :class="item.inWindow ? 'text-emerald-500' : 'text-gray-500'">
+            <div class="text-sm font-mono font-bold" :class="item.inWindow ? 'text-emerald-500' : 'text-gray-500'">
               {{ item.remainSec > 0 ? formatDuration(item.remainSec) : '已成熟，抢收中' }}
             </div>
           </div>
@@ -917,6 +877,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
   <AccountModal
     :show="showReloginModal"
     :edit-data="currentAccount"
+    initial-tab="wx"
     @close="showReloginModal = false"
     @saved="onAccountSaved"
   />

@@ -181,9 +181,8 @@ const INPUT_SURFACE = [
     // 登录任务：taskId 是内存表的键，不是数值。
     ['qq-login-routes.ts', 'taskId', 'params', 'text', 'route'],
 
-    // 在线更新：pullFirst 是布尔开关；tail 是日志条数，走 readCountOr 收敛到 1~300。
-    ['system-update-routes.ts', 'pullFirst', 'body', 'bool', 'route'],
-    ['system-update-routes.ts', 'tail', 'query', 'int', 'route'],
+    // 在线更新：旧的作业视角路由（system-update-routes.ts）已经退役，
+    // 输入面只剩程序更新阶段接口的只读查询，没有需要收敛的数值入参。
 
     ['wx-login-routes.ts', 'app_id', 'body', 'text', 'route'],
     // 扫码渠道 id（gameassist / ldplayer / appstore）。不是数值：路由层先按

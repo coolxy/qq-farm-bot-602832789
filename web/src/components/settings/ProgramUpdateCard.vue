@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ProgramUpdateState } from '@/api/system-update'
+import type { ProgramUpdateState } from '@/api/program-update'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getApiErrorMessage } from '@/api'
-import { checkProgramUpdate, fetchProgramUpdateState, installProgramUpdate } from '@/api/system-update'
+import { checkProgramUpdate, fetchProgramUpdateState, installProgramUpdate } from '@/api/program-update'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { useAppUpdateStore } from '@/stores/app-update'
 
@@ -12,11 +12,8 @@ import { useAppUpdateStore } from '@/stores/app-update'
  * 移植自 evolution（`Xb-Fishing/qq-farm-evolution` v2.3.93）的 `ProgramUpdateCard.vue`，
  * 按本地 UI 约定重写：naive-ui 的 `BaseButton`、UnoCSS 图标、项目的深色配色变量。
  *
- * 与本地 `VersionUpdatePanel.vue` 的分工：
- *   - 本卡片：**阶段视角**。一眼看清「现在到哪一步、有没有新版本、能不能更新」。
- *   - `VersionUpdatePanel`：**作业视角**。后台任务日志、构建产物归档、回滚、Docker 助手。
- *
- * 两块共享同一份状态（后端 `core/runtime/program-update.json`），不会各说各话。
+ * 这是「版本更新」页面里**唯一**的功能区。本地原有的作业视角（待更新提交、作业日志、
+ * 历史版本与回滚、Docker 宿主机助手）已整体移除。
  *
  * 有个反直觉的点：点「安装」之后**服务会把自己杀掉重启**，中间所有请求都会失败。
  * 所以这里的进度区不显示错误，只显示「等待服务回来」，直到后端重新可读为止。
@@ -73,21 +70,22 @@ const busy = computed(() => props.busy || pending.value || BUSY_PHASES.includes(
  *
  * 来源不在受信任名单里时**不能**给「可安装」按钮 —— 那等于给用户一个点了会
  * 拿不到任何东西的按钮。面板要如实说清「这条路走不通」。
+ *
+ * 判据优先取当前展示的状态（store 优先，卡片兜底拉的那份在后），
+ * 只有连状态都没拿到时才退回「可信」——后端版本落后不该把更新按钮全禁掉。
  */
 const originTrusted = computed(() => {
-  // store 已经有状态时以 store 为准（它的 trustedOrigin 来自 /api/system-update/status）。
-  if (store.status)
-    return store.trustedOrigin
-  return true
+  if (update.value)
+    return update.value.trustedOrigin !== false
+  return store.trustedOrigin
 })
-const originReason = computed(() => store.originReason || '')
+const originReason = computed(() => update.value?.originReason || store.originReason || '')
 
 /**
  * 这套部署能不能在面板里点「安装」。
  *
- * 容器 / 打包部署没有 git，一键更新要走宿主机更新助手 —— 那是 `VersionUpdatePanel`
- * 的 Docker 区块负责的路。这种部署下阶段卡片只做版本查询，硬给一个「安装」按钮
- * 点了必然失败，属于给用户一个死按钮。
+ * 容器 / 打包部署没有 git，一键更新要走宿主机更新助手 —— 助手不在时阶段卡片只做
+ * 版本查询，硬给一个「安装」按钮点了必然失败，属于给用户一个死按钮。
  */
 const installable = computed(() => update.value?.installable !== false)
 

@@ -1,12 +1,36 @@
 {
   "major": 3,
-  "minor": 65,
-  "patch": 3,
-  "build": 382,
-  "version": "3.65.3",
-  "updatedAt": "2026-12-16T18:48:58.842Z",
+  "minor": 67,
+  "patch": 1,
+  "build": 386,
+  "version": "3.67.1",
+  "updatedAt": "2026-12-16T22:25:38.709Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.67.1",
+      "build": 386,
+      "date": "2026-12-17",
+      "summary": "牧场概览页一比一复刻 evolution 版（含托管策略编辑器与 /api/ranch/automation）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.0",
+      "build": 385,
+      "date": "2026-12-17",
+      "summary": "农场概览页一比一复刻 evolution 版（前后端完整移植）",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.66.0",
+      "build": 383,
+      "date": "2026-12-17",
+      "summary": "移除本地原有更新功能，设置页标签改名",
+      "commit": "—",
+      "type": "minor"
+    },
     {
       "version": "3.65.3",
       "build": 382,

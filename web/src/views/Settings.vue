@@ -85,8 +85,8 @@ const tabs = [
   { key: 'activity-config', label: '活动设置', icon: 'i-carbon-events' },
   { key: 'notification', label: '通知设置', icon: 'i-carbon-notification' },
   { key: 'system-settings', label: '全局设置', icon: 'i-carbon-settings' },
-  { key: 'system', label: '连接与设备', icon: 'i-carbon-settings-services' },
-  { key: 'system-update', label: '版本与更新', icon: 'i-carbon-cloud-download' },
+  { key: 'system', label: '连接设备', icon: 'i-carbon-settings-services' },
+  { key: 'system-update', label: '版本更新', icon: 'i-carbon-cloud-download' },
 ] as const
 
 async function scrollActiveTabIntoView() {
@@ -1287,10 +1287,10 @@ async function handleResetSystemConfig() {
           </section>
         </div>
 
-        <!-- 连接与设备 -->
+        <!-- 连接设备 -->
         <div v-else-if="activeTab === 'system'" class="space-y-4">
           <h3 class="text-lg text-gray-900 font-bold dark:text-gray-100">
-            连接与设备
+            连接设备
           </h3>
           <p class="text-xs text-gray-500 -mt-2 dark:text-gray-400">
             添加账号时可用的扫码登录方式与 NapCat 接口参数
@@ -1351,7 +1351,7 @@ async function handleResetSystemConfig() {
           </section>
         </div>
 
-        <!-- 版本与更新：在线更新 + 历史版本回滚 -->
+        <!-- 版本更新：程序更新（evolution 移植版） -->
         <VersionUpdatePanel v-else-if="activeTab === 'system-update'" />
       </div>
     </div>
@@ -1468,7 +1468,7 @@ async function handleResetSystemConfig() {
   /*
    * 手机端：固定三列网格，列宽一律均分。
    * 之前是 flex-wrap + flex:1 0 auto，每格宽度由自身标签字数决定，
-   * 「版本与更新」比「好友申请」宽，换行后三列就对不上，图标也跟着漂。
+   * 「版本更新」比「好友申请」宽，换行后三列就对不上，图标也跟着漂。
    * 交给 grid 之后单元格只跟列宽走，9 个入口正好三行三列。
    */
   .settings-categories {
@@ -1487,7 +1487,7 @@ async function handleResetSystemConfig() {
   }
 }
 
-/* 320px 窄屏：列宽只剩 92px，缩字号 + 收内边距 + 缩图标，把「连接与设备」留在单行。 */
+/* 320px 窄屏：列宽只剩 92px，缩字号 + 收内边距 + 缩图标，把「连接设备」留在单行。 */
 @media (max-width: 359px) {
   .settings-category {
     gap: 4px;

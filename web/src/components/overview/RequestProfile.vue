@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import SessionRuntimeStatus from '@/components/SessionRuntimeStatus.vue'
 
 interface ReadQuota { count: number, limit: number }
 interface RequestProfile {
@@ -13,12 +14,11 @@ interface RequestProfile {
   friendCount: number
   watchModeActive?: boolean
   watchModeBoost?: number
-  slowdownActive?: boolean
   rosterReads?: { farm?: ReadQuota, ranch?: ReadQuota }
 }
 const props = defineProps<{
   profile?: RequestProfile
-  runtime?: unknown
+  runtime?: InstanceType<typeof SessionRuntimeStatus>['$props']['runtime']
   upgrading?: boolean
 }>()
 const quotas = computed(() => {
@@ -28,6 +28,8 @@ const quotas = computed(() => {
   const values = [
     { label: '总请求', count: p.windowCount, limit: p.effectiveTotalLimit },
     { label: '好友请求', count: p.friendCount, limit: p.effectiveFriendLimit },
+    { label: '农场摘要', ...p.rosterReads?.farm },
+    { label: '牧场名单', ...p.rosterReads?.ranch },
   ]
   return values.filter(q => Number.isFinite(q.count) && Number(q.limit) > 0)
 })
@@ -35,8 +37,8 @@ const atLimit = computed(() => quotas.value.some(q => Number(q.count) >= Number(
 </script>
 
 <template>
-  <section v-if="profile?.policySupported" class="profile ui-card" aria-label="连接详情">
-    <details>
+  <section v-if="profile?.policySupported || runtime" class="profile ui-card" aria-label="连接详情">
+    <details v-if="profile?.policySupported">
       <summary>
         <span class="i-carbon-meter text-base" />
         <strong :class="{ warn: !profile.enabled || atLimit }">{{ !profile.enabled ? '通信限流已关闭' : atLimit ? '请求已达限额' : '通信限流已开启' }}</strong>
@@ -54,17 +56,24 @@ const atLimit = computed(() => quotas.value.some(q => Number(q.count) >= Number(
       </div>
       <p class="my-2 leading-5">
         好友请求 {{ profile.friendCount }} 次
+        <template v-if="profile.rosterSize">
+          · {{ profile.rosterSize }} 位好友
+        </template>
         <template v-if="profile.enabled">
           · 单接口限额 {{ profile.perMethodLimit }}
         </template>
         <template v-if="profile.watchModeActive">
-          · 热点窗口内进门及读地 ×{{ profile.watchModeBoost }}
+          · 热点窗口内总量及好友限额 ×1.5，进门及读地 ×{{ profile.watchModeBoost }}
         </template>
-        <template v-if="profile.enabled && profile.slowdownActive">
-          · 异常降速中，普通巡查已放缓
+        <template v-if="profile.enabled && !profile.rosterReads && upgrading">
+          · 重启账号进程后启用农牧场名单分额
+        </template>
+        <template v-if="profile.enabled && upgrading && profile.rosterSize === undefined">
+          · 好友增量将在连接更新后生效
         </template>
       </p>
     </details>
+    <SessionRuntimeStatus v-if="runtime" :runtime="runtime" />
   </section>
 </template>
 

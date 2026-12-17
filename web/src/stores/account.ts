@@ -38,6 +38,27 @@ export interface Account {
   wxCredentialRefreshedAt?: number
   wxCredentialLastAttemptAt?: number
   wxCredentialRefreshError?: string
+  /**
+   * 这条连接现在是不是真的活着（后端按账号运行时状态投影）。
+   * evolution 概览页用它替代「拿上次轮询快照猜连接状态」。
+   */
+  connected?: boolean
+  /**
+   * 微信凭据已被吊销、只能重新扫码（后端判定）。
+   * 与 `wxCanRecover` 是同一口径的反面：`wxCanRecover === false` 时为 true。
+   */
+  needsWxRescan?: boolean
+  /** false = 不自动登录，重启服务也不会拉起。 */
+  autoLogin?: boolean
+  /**
+   * 掉线后的自愈计划（后端投影）。本地版只有「掉线后等待自动重登」一种形态：
+   * `state` 恒为 `waiting`，`nextAt` 是预计重登时刻。
+   */
+  recovery?: {
+    state: 'waiting' | 'retrying'
+    nextAt: number | null
+    kind: 'disconnect' | 'kickout'
+  }
 }
 
 export interface AccountLog {

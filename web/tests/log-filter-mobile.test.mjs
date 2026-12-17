@@ -51,9 +51,9 @@ test('日志外壳：农场与牧场共用同一套桌面端定高，避免下�
   assert.match(inner, /position:\s*absolute/, '卡片绝对定位才不会被内容高度左右')
   assert.match(inner, /inset:\s*0/, '卡片铺满外壳')
 
-  // 两侧都挂在外壳上：农场传 farm、牧场走默认 ranch
+  // 农场概览仍挂在统一日志外壳上；牧场概览按 evolution 结构不再挂运行日志卡，
+  // 外壳的牧场默认值保留（其它牧场页复用 RunLogCard 时仍走 ranch）。
   assert.match(dashboard, /<RunLogCard/)
-  assert.match(overview, /<RunLogCard \/>/)
   assert.match(card, /defaultModule: 'ranch'/)
 })
 
@@ -66,7 +66,7 @@ test('农场概览：旧内联日志实现已彻底移除，不留半套逻辑',
 })
 
 test('牧场面板：RunLogCard 只是 RunLogPanel 的牧场壳', () => {
-  assert.match(overview, /<RunLogCard \/>/)
+  // 牧场概览一比一复刻 evolution 后不再挂运行日志卡，但外壳本身仍是纯包装的牧场壳
   assert.match(card, /import RunLogPanel from '@\/components\/RunLogPanel\.vue'/)
   assert.match(card, /defaultModule: 'ranch'/)
   // 壳里不该再有自己的筛选/聚合实现

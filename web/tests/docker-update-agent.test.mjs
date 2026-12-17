@@ -20,7 +20,7 @@ const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8'
 const compose = read('../../docker-compose.yml')
 const dockerfile = read('../../core/Dockerfile')
 const agent = read('../../scripts/docker-update-agent.sh')
-const service = read('../../core/src/services/system-update.ts')
+const service = read('../../core/src/services/update-executor.ts')
 
 function section(text, start, end) {
   const from = text.indexOf(start)

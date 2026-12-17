@@ -27,7 +27,43 @@ function emptyPublicStats(): any {
     return { date: '', lastSuccessAt: 0, lastFailureAt: 0, successesToday: 0, failuresToday: 0 };
 }
 
-function toPublicAccount(account: any, canPreflight: CanPreflight, statsSnapshot?: StatsSnapshot, canRecover?: CanPreflight): any {
+/**
+ * evolution 概览页要用的「连接状态」投影。
+ *
+ * evolution 的账号对象自带四个字段，本地版此前没有，前端只能自己拼：
+ *   - `connected`：这条连接现在是不是真的活着；
+ *   - `recovery`：掉线后的自愈计划（状态 / 下次重试时刻 / 是掉线还是被踢）；
+ *   - `autoLogin`：false = 不自动登录，重启服务也不会拉起；
+ *   - `needsWxRescan`：微信凭据已被吊销，只能重新扫码。
+ *
+ * 这四个字段必须由后端给准：前端只有「上次轮询时的快照」，用它判断
+ * 「需要重新扫码」会把一个刚恢复的账号又推去扫码。
+ *
+ * 数据来源都是本地版已有的事实，不新增任何状态机：
+ *   - 连接活着 → 账号运行时状态是 `running`（子进程在且连上了）；
+ *   - 自愈计划 → `relogin_waiting` 状态（已在等自动重登）+ `reloginAt`；
+ *   - 需要重扫 → 微信账号且「不能免扫码恢复」（`wxCanRecover === false`）。
+ */
+function buildRecoveryView(runtime: any): any {
+    const state = String(runtime?.state || '');
+    if (state !== 'relogin_waiting')
+        return undefined;
+    const nextAt = Number(runtime?.reloginAt) || 0;
+    return {
+        state: 'waiting',
+        nextAt: nextAt > 0 ? nextAt : null,
+        // 本地版只有「掉线后等待重登」这一种自愈，没有 evolution 的「被踢接管」分类。
+        kind: 'disconnect',
+    };
+}
+
+function toPublicAccount(
+    account: any,
+    canPreflight: CanPreflight,
+    statsSnapshot?: StatsSnapshot,
+    canRecover?: CanPreflight,
+    runtime?: any,
+): any {
     const safe: any = { ...(account || {}) };
     for (const key of PRIVATE_CREDENTIAL_KEYS) delete safe[key];
     safe.wxPreflightSupported = typeof canPreflight === 'function' ? !!canPreflight(account) : false;
@@ -42,15 +78,36 @@ function toPublicAccount(account: any, canPreflight: CanPreflight, statsSnapshot
         safe.wxPreflightStats = recorded && typeof recorded === 'object'
             ? { ...emptyPublicStats(), ...recorded }
             : emptyPublicStats();
+        // evolution 概览页的「需要重新扫码」判据：微信账号且不能免扫码恢复。
+        // 只在「确实不能免扫码」时为 true —— 能自动续期的账号不该被推去扫码。
+        safe.needsWxRescan = typeof canRecover === 'function' ? !canRecover(account) : false;
     }
+    // 连接是否活着：账号运行时状态是 running 才算（子进程在且已连上）。
+    safe.connected = String(runtime?.state || '') === 'running';
+    // 自动登录：本地版账号默认自动登录，只有显式停用才不是。
+    safe.autoLogin = safe.autoLogin !== false;
+    const recovery = buildRecoveryView(runtime);
+    if (recovery) safe.recovery = recovery;
     return safe;
 }
 
-function toPublicAccountsData(data: any, canPreflight: CanPreflight, statsSnapshot?: StatsSnapshot, canRecover?: CanPreflight): any {
+function toPublicAccountsData(
+    data: any,
+    canPreflight: CanPreflight,
+    statsSnapshot?: StatsSnapshot,
+    canRecover?: CanPreflight,
+    runtimeLookup?: (accountId: string) => any,
+): any {
     const accounts = Array.isArray(data?.accounts) ? data.accounts : [];
     return {
         ...(data || {}),
-        accounts: accounts.map((account: any) => toPublicAccount(account, canPreflight, statsSnapshot, canRecover)),
+        accounts: accounts.map((account: any) => toPublicAccount(
+            account,
+            canPreflight,
+            statsSnapshot,
+            canRecover,
+            typeof runtimeLookup === 'function' ? runtimeLookup(String(account?.id ?? '')) : undefined,
+        )),
     };
 }
 

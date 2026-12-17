@@ -1,12 +1,15 @@
 /**
- * 面板在线更新与版本回滚。
+ * 更新执行器（`update-executor.ts`）。
  *
  * 这条链路最容易「看起来对、其实不能用」：真的跑一次更新要拉代码、构建、重启，
  * 还得赌网络。所以把可验证的部分全部拆出来做单元测试：
  *   - 归档目录的命名/解析/快照/恢复/清理（release-layout，纯文件系统）
- *   - 归档列表的配对与兼容性判定（release-store）
- *   - 更新服务的各种拒绝路径（脏工作区、无上游、任务在跑、不支持的运行形态）
+ *   - 执行器的各种拒绝路径（脏工作区、无上游、任务在跑、不支持的运行形态）
+ *   - 容器部署下的宿主机更新助手（心跳、请求、占位作业）
  * 真正「按下按钮」的那一步由执行器 `tools/farm-release.mjs` 负责，这里只做静态护栏。
+ *
+ * 本地原有的作业视角功能（回滚、版本归档管理、旧检查通道）已随旧更新功能整体退役，
+ * 相关用例一并移除；`release-store` / `release-compat` 两个只读层也已删除。
  */
 
 const assert = require('node:assert/strict');
@@ -16,8 +19,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const layout = require('../dist/services/release-layout');
-const releaseStore = require('../dist/services/release-store');
-const { createSystemUpdateService } = require('../dist/services/system-update');
+const { createUpdateExecutorService } = require('../dist/services/update-executor');
 
 const REPO_ROOT = path.join(__dirname, '..', '..');
 
@@ -208,149 +210,6 @@ test('release-layout：只保留最近 N 个版本，但绝不删当前运行的
     }
 });
 
-test('release-store：后端与前端按同一次构建配对，兼容性按客户端版本判定', () => {
-    const root = makeFakeRepo();
-    try {
-        const runtimeDir = layout.resolveRuntimeDir(root);
-        const shared = {
-            repoRoot: root,
-            commit: 'abcdef1234567890',
-            shortCommit: 'abcdef1',
-            commitSubject: '同一次构建',
-            version: '9.9.9',
-            build: 9,
-            stamp: '20261124123045',
-        };
-        layout.snapshotRelease({ ...shared, kind: 'backend' });
-        layout.snapshotRelease({ ...shared, kind: 'web' });
-        layout.activateRelease(runtimeDir, 'backend', 'backend-20261124123045-abcdef1');
-        layout.activateRelease(runtimeDir, 'web', 'web-20261124123045-abcdef1');
-
-        const snapshot = releaseStore.listReleases({ repoRoot: root });
-        assert.equal(snapshot.releases.length, 2);
-
-        const backend = snapshot.releases.find((item) => item.kind === 'backend');
-        const web = snapshot.releases.find((item) => item.kind === 'web');
-        assert.equal(backend.pairedReleaseId, 'web-20261124123045-abcdef1');
-        assert.equal(web.pairedReleaseId, 'backend-20261124123045-abcdef1');
-        assert.ok(backend.isActive);
-        assert.equal(backend.canRollback, false, '当前运行版本不能回滚到自己');
-        assert.ok(backend.compat.compatible, '和当前运行版本同源，应当判为兼容');
-        assert.equal(snapshot.summary.activeVersion, '9.9.9');
-        assert.equal(snapshot.summary.totalCount, 2);
-        assert.equal(snapshot.summary.orphanWebCount, 0);
-    }
-    finally {
-        cleanup(root);
-    }
-});
-
-test('release-store：客户端版本不同时标记为不兼容，但不阻断回滚', () => {
-    const root = makeFakeRepo();
-    try {
-        // 先造一个「当前运行版本」，让下面这个旧版本处于可回滚位置。
-        layout.snapshotRelease({
-            repoRoot: root,
-            kind: 'backend',
-            commit: 'fedcba9876543210',
-            shortCommit: 'fedcba9',
-            version: '2.0.0',
-            build: 2,
-            stamp: '20261124124045',
-        });
-        layout.activateRelease(layout.resolveRuntimeDir(root), 'backend', 'backend-20261124124045-fedcba9');
-
-        const dir = path.join(layout.resolveReleasesDir(root), 'backend-20261124123045-abcdef1');
-        fs.mkdirSync(path.join(dir, 'dist', 'config'), { recursive: true });
-        fs.writeFileSync(path.join(dir, 'client.js'), '// old\n', 'utf8');
-        fs.writeFileSync(
-            path.join(dir, 'dist', 'config', 'config.js'),
-            "const DEFAULT_CLIENT_VERSION = '1.0.0.1_20260101';\nconst DEFAULT_WX_CLIENT_VERSION = '1.0.0.2_20260101';\n",
-            'utf8',
-        );
-        fs.writeFileSync(path.join(dir, 'release-meta.json'), JSON.stringify({
-            releaseId: 'backend-20261124123045-abcdef1',
-            kind: 'backend',
-            commit: 'abcdef1234567890',
-            shortCommit: 'abcdef1',
-            version: '1.0.0',
-            build: 1,
-            createdAt: Date.now(),
-        }), 'utf8');
-
-        const snapshot = releaseStore.listReleases({ repoRoot: root });
-        const item = snapshot.releases.find((entry) => entry.releaseId === 'backend-20261124123045-abcdef1');
-        assert.ok(item);
-        assert.equal(item.compat.compatible, false);
-        assert.match(item.compat.reasons.join(''), /QQ 客户端版本不同/);
-        // 不兼容只是「风险提示」，归档完整就仍然允许回滚，由用户二次确认。
-        assert.equal(item.canRollback, true);
-        assert.equal(snapshot.summary.incompatibleCount, 1);
-    }
-    finally {
-        cleanup(root);
-    }
-});
-
-test('release-store：时间戳不同但提交相同也能配对，且前端沿用后端的兼容性结论', () => {
-    const root = makeFakeRepo();
-    try {
-        // 历史归档里真的出现过「后端 04:46:53 / 前端 04:46:59」这种跨秒的情况，
-        // 只按时间戳配对会让前端永远显示「没有配套版本」，从而无法一起回滚。
-        layout.snapshotRelease({
-            repoRoot: root,
-            kind: 'backend',
-            commit: 'abcdef1234567890',
-            shortCommit: 'abcdef1',
-            version: '1.0.0',
-            build: 1,
-            stamp: '20261124044653',
-        });
-        layout.snapshotRelease({
-            repoRoot: root,
-            kind: 'web',
-            commit: 'abcdef1234567890',
-            shortCommit: 'abcdef1',
-            version: '1.0.0',
-            build: 1,
-            stamp: '20261124044659',
-        });
-
-        const snapshot = releaseStore.listReleases({ repoRoot: root });
-        const backend = snapshot.releases.find((item) => item.kind === 'backend');
-        const web = snapshot.releases.find((item) => item.kind === 'web');
-        assert.equal(backend.pairedReleaseId, 'web-20261124044659-abcdef1');
-        assert.equal(web.pairedReleaseId, 'backend-20261124044653-abcdef1');
-        assert.ok(web.compat.compatible, '前端归档没有 config.js，不能因此判成不兼容');
-        assert.equal(snapshot.summary.orphanWebCount, 0);
-    }
-    finally {
-        cleanup(root);
-    }
-});
-
-test('release-store：没有 active 记录时把最新版本当作当前版本，避免面板出现「无一在运行」', () => {
-    const root = makeFakeRepo();
-    try {
-        layout.snapshotRelease({
-            repoRoot: root,
-            kind: 'backend',
-            commit: 'aaaaaaa1111',
-            shortCommit: 'aaaaaaa',
-            version: '1.0.0',
-            build: 1,
-            stamp: '20261124123045',
-        });
-        const snapshot = releaseStore.listReleases({ repoRoot: root });
-        const active = snapshot.releases.filter((item) => item.isActive);
-        assert.equal(active.length, 1);
-        assert.equal(active[0].releaseId, 'backend-20261124123045-aaaaaaa');
-    }
-    finally {
-        cleanup(root);
-    }
-});
-
 /** 构造一个可控的 git 假实现：按命令返回预设输出。 */
 function fakeGit(responses) {
     const calls = [];
@@ -370,7 +229,7 @@ function fakeGit(responses) {
 
 function makeService(root, responses) {
     const { execGit, calls } = fakeGit(responses);
-    const service = createSystemUpdateService({
+    const service = createUpdateExecutorService({
         repoRoot: root,
         runtimeDir: path.join(root, 'core', 'runtime'),
         releasesDir: path.join(root, 'releases'),
@@ -397,7 +256,7 @@ const BASE_GIT = [
 test('system-update：非 git 目录直接给出「不支持」的原因，而不是抛错', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'farm-release-nogit-'));
     try {
-        const service = createSystemUpdateService({
+        const service = createUpdateExecutorService({
             repoRoot: root,
             runtimeDir: path.join(root, 'runtime'),
             releasesDir: path.join(root, 'releases'),
@@ -492,7 +351,7 @@ test('system-update：作业状态写着 running 但进程已死时，判定为�
             updatedAt: Date.now() - 30000,
             recentLines: ['[阶段] 构建前端'],
         });
-        const service = createSystemUpdateService({
+        const service = createUpdateExecutorService({
             repoRoot: root,
             runtimeDir,
             releasesDir: path.join(root, 'releases'),
@@ -510,88 +369,6 @@ test('system-update：作业状态写着 running 但进程已死时，判定为�
     }
 });
 
-test('system-update：回滚必须选后端版本，且运行中/归档缺失的不给回滚', async () => {
-    const root = makeFakeRepo();
-    try {
-        const runtimeDir = layout.resolveRuntimeDir(root);
-        const shared = {
-            repoRoot: root,
-            commit: 'abcdef1234567890',
-            shortCommit: 'abcdef1',
-            version: '1.0.0',
-            build: 1,
-            stamp: '20261124123045',
-        };
-        layout.snapshotRelease({ ...shared, kind: 'backend' });
-        layout.snapshotRelease({ ...shared, kind: 'web' });
-        layout.activateRelease(runtimeDir, 'backend', 'backend-20261124123045-abcdef1');
-
-        const { service } = makeService(root, BASE_GIT);
-        await assert.rejects(
-            () => service.rollback({ releaseId: 'web-20261124123045-abcdef1' }),
-            (err) => {
-                assert.equal(err.code, 'WRONG_RELEASE_KIND');
-                return true;
-            },
-        );
-        await assert.rejects(
-            () => service.rollback({ releaseId: 'backend-20261124123045-abcdef1' }),
-            (err) => {
-                assert.equal(err.code, 'RELEASE_NOT_ROLLBACKABLE');
-                return true;
-            },
-        );
-        await assert.rejects(
-            () => service.rollback({ releaseId: 'backend-20200101000000-deadbee' }),
-            (err) => {
-                assert.equal(err.code, 'RELEASE_NOT_FOUND');
-                return true;
-            },
-        );
-    }
-    finally {
-        cleanup(root);
-    }
-});
-
-test('system-update：删除版本时保护运行中与上一版', async () => {
-    const root = makeFakeRepo();
-    try {
-        const runtimeDir = layout.resolveRuntimeDir(root);
-        for (const stamp of ['20261124123040', '20261124123041', '20261124123042']) {
-            layout.snapshotRelease({
-                repoRoot: root,
-                kind: 'backend',
-                commit: `commit-${stamp}`,
-                shortCommit: `sha${stamp.slice(-2)}`,
-                version: '1.0.0',
-                build: 1,
-                stamp,
-            });
-        }
-        layout.activateRelease(runtimeDir, 'backend', 'backend-20261124123040-sha40');
-        layout.activateRelease(runtimeDir, 'backend', 'backend-20261124123041-sha41');
-
-        const { service } = makeService(root, BASE_GIT);
-        // 运行中（sha41）与上一版（sha40）都不能删。
-        for (const protectedId of ['backend-20261124123041-sha41', 'backend-20261124123040-sha40']) {
-            await assert.rejects(
-                () => service.deleteReleases({ releaseIds: [protectedId] }),
-                (err) => {
-                    assert.equal(err.code, 'RELEASE_NOT_DELETABLE');
-                    return true;
-                },
-            );
-        }
-        const result = await service.deleteReleases({ releaseIds: ['backend-20261124123042-sha42'] });
-        assert.deepEqual(result.deleted, ['backend-20261124123042-sha42']);
-        assert.ok(result.freedBytes > 0);
-    }
-    finally {
-        cleanup(root);
-    }
-});
-
 test('执行器与后端共用同一份目录布局实现，不允许各自复制一套命名规则', () => {
     const runner = read('tools/farm-release.mjs');
     assert.match(runner, /release-layout\.js/, '执行器必须 require release-layout.js，而不是自己拼目录名');
@@ -600,7 +377,7 @@ test('执行器与后端共用同一份目录布局实现，不允许各自复�
         '执行器里不该出现第二套 releaseId 正则',
     );
     // 执行器必须能脱离父进程运行：detached 由后端负责，这里守住关键调用形态。
-    const service = read('core/src/services/system-update.ts');
+    const service = read('core/src/services/update-executor.ts');
     assert.match(service, /detached: true/, '后端拉起执行器时必须 detached');
     assert.match(service, /child\.unref\(\)/, '必须 unref，否则后端退出会带走执行器');
 });
@@ -657,7 +434,7 @@ test('执行器先自举到稳定目录再干活，避免回滚时把自己删�
 });
 
 test('后端拉起的是稳定副本，不是工作树里的执行器', () => {
-    const service = read('core/src/services/system-update.ts');
+    const service = read('core/src/services/update-executor.ts');
     assert.match(service, /layout\.installStableRunner\(/, '拉起前刷新副本');
     assert.match(service, /layout\.locateRunner\(/, '拉起路径必须走 locateRunner');
 });
@@ -674,15 +451,26 @@ test('重启成功的判据是接口能答话，而不是 pid 还活着', () => 
     );
 });
 
-test('路由挂载：接口挂在管理端鉴权之后', () => {
-    const routes = read('core/src/controllers/admin/system-update-routes.ts');
-    assert.match(routes, /app\.use\('\/api\/system-update', createAuthRequired\(ctx\)\)/, '必须先过鉴权');
-    for (const endpoint of ['/status', '/check', '/apply', '/rollback', '/job', '/releases/delete']) {
-        assert.ok(routes.includes(`/api/system-update${endpoint}`), `缺少接口 ${endpoint}`);
+test('路由挂载：程序更新接口挂在管理端鉴权之后', () => {
+    const routes = read('core/src/controllers/admin/program-update-routes.ts');
+    assert.match(routes, /app\.use\('\/api\/program-update', createAuthRequired\(ctx\)\)/, '必须先过鉴权');
+    for (const endpoint of ['', '/check', '/install']) {
+        assert.ok(routes.includes(`/api/program-update${endpoint}`), `缺少接口 ${endpoint}`);
     }
     const index = read('core/src/controllers/admin/index.ts');
-    assert.match(index, /mountSystemUpdateRoutes\(app, ctx\)/, '路由要在 index.ts 里挂上');
-    assert.match(index, /createSystemUpdateSafely/, '服务初始化失败必须降级，不能拖垮管理端');
+    assert.match(index, /mountProgramUpdateRoutes\(app, ctx\)/, '路由要在 index.ts 里挂上');
+    assert.match(index, /createUpdateExecutorSafely/, '服务初始化失败必须降级，不能拖垮管理端');
+});
+
+test('旧的作业视角接口已经退役', () => {
+    // 本地原有的更新功能移除后，/api/system-update/* 整套路由与挂载都不能留。
+    const index = read('core/src/controllers/admin/index.ts');
+    assert.ok(!/mountSystemUpdateRoutes/.test(index), 'index.ts 不该再挂旧的更新路由');
+    assert.ok(!/system-update-routes/.test(index), 'index.ts 不该再 require 旧路由文件');
+    assert.throws(
+        () => read('core/src/controllers/admin/system-update-routes.ts'),
+        '旧路由文件应该已经删除',
+    );
 });
 
 test('前端入口 HTML 必须每次回源，否则更新后浏览器还在跑旧 bundle', () => {
@@ -703,7 +491,7 @@ function makeDockerService(overrides = {}) {
     const localVersion = overrides.localVersion || { version: '3.36.2', build: 255 };
     fs.writeFileSync(path.join(root, 'version.json'), JSON.stringify(localVersion), 'utf8');
     const calls = [];
-    const service = createSystemUpdateService({
+    const service = createUpdateExecutorService({
         repoRoot: root,
         runtimeDir: path.join(root, 'runtime'),
         releasesDir: path.join(root, 'releases'),
@@ -747,28 +535,27 @@ test('Docker 部署：说明指向宿主机重建，不再报「没有 git 仓�
     }
 });
 
-test('Docker 部署：检查更新读远端 version.json，能判定有新版本', async () => {
+test('Docker 部署：检查更新走阶段机的官方发布通道，能判定有新版本', async () => {
+    // 容器里没有 git，版本判定由阶段机的「官方发布通道」负责：
+    // 读 GitHub Releases 的最新稳定版，给出版本号与发布页。
     const { service, root, calls } = makeDockerService({
         fetchImpl: async (url) => {
             calls.push(String(url));
             return new Response(JSON.stringify({
-                version: '3.37.0',
-                build: 260,
-                updatedAt: '2026-11-25T00:00:00.000Z',
-                history: [{ version: '3.37.0', build: 260, summary: '新增批量操作' }],
+                tag_name: 'v3.37.0',
+                draft: false,
+                prerelease: false,
             }), { status: 200 });
         },
     });
     try {
-        const status = await service.checkForUpdates();
-        assert.equal(calls.length, 1);
-        assert.match(calls[0], /api\.github\.com\/repos\/602832789\/qq-farm-bot\/contents\/version\.json/);
-        assert.equal(status.hasNewVersion, true);
-        assert.equal(status.remoteVersion.version, '3.37.0');
-        assert.equal(status.remoteVersion.build, 260);
-        assert.equal(status.remoteVersion.summary, '新增批量操作');
-        assert.equal(status.remoteCheckError, '');
-        assert.ok(status.remoteCheckedAt > 0);
+        const state = await service.programUpdate.check();
+        assert.equal(state.phase, 'available', '容器部署没有提交号可比，但版本号更新就该是 available');
+        assert.equal(state.latestVersion, '3.37.0');
+        assert.ok(calls.some((url) => /api\.github\.com\/repos\/602832789\/qq-farm-bot\/releases\/latest/.test(url)));
+        // 「有更新」这件事要能传到对外状态里（否则面板不给安装按钮）
+        const view = await service.programUpdate.publicState();
+        assert.equal(view.updateAvailable, true);
     }
     finally {
         cleanup(root);
@@ -776,11 +563,19 @@ test('Docker 部署：检查更新读远端 version.json，能判定有新版本
 });
 
 test('Docker 部署：远端与本地同版本时不提示更新', async () => {
-    const { service, root } = makeDockerService();
+    const { service, root } = makeDockerService({
+        fetchImpl: async () => new Response(JSON.stringify({
+            tag_name: 'v3.36.2',
+            draft: false,
+            prerelease: false,
+        }), { status: 200 }),
+    });
     try {
-        const status = await service.checkForUpdates();
-        assert.equal(status.hasNewVersion, false);
-        assert.equal(status.remoteVersion.version, '3.36.2');
+        const state = await service.programUpdate.check();
+        assert.equal(state.phase, 'current', '版本一致就不该提示更新');
+        assert.equal(state.latestVersion, '3.36.2');
+        const view = await service.programUpdate.publicState();
+        assert.equal(view.updateAvailable, false, '同版本不能报「有更新」');
     }
     finally {
         cleanup(root);
@@ -793,36 +588,32 @@ test('Docker 部署：远端读不到时给出原因，不抛错', async () => {
     });
     try {
         // 关键：检查失败要变成一条可读的原因，而不是让面板弹一个 400
-        const status = await service.checkForUpdates();
-        assert.equal(status.hasNewVersion, false);
-        assert.match(status.remoteCheckError, /远端仓库或分支不存在/);
+        const state = await service.programUpdate.check();
+        assert.equal(state.phase, 'manual');
+        assert.ok(state.reason.length > 0, '要给出可读原因');
+        assert.ok(!/404/.test(state.reason), '原始状态码不该透给用户');
     }
     finally {
         cleanup(root);
     }
 });
 
-test('Docker 部署：远端版本比较按 build 优先，同 build 再比语义化版本', async () => {
-    // build 是单调递增的真源：远端 build 更大就算新，哪怕版本字符串看起来更小
-    const buildCase = makeDockerService({
-        fetchImpl: async () => new Response(JSON.stringify({ version: '3.35.0', build: 300 }), { status: 200 }),
-    });
-    try {
-        const status = await buildCase.service.checkForUpdates();
-        assert.equal(status.hasNewVersion, true, 'build 更大就该判为新版本');
-    }
-    finally {
-        cleanup(buildCase.root);
-    }
-
-    // build 相同（都为 0）时退回语义化比较：3.9.0 → 3.10.0 字符串比较会判反
+test('Docker 部署：版本比较按语义化版本号，3.10.0 不会被当成比 3.9.0 旧', async () => {
+    // 阶段机用语义化版本比较：字符串比较会把 3.10.0 判成比 3.9.0 旧。
     const semverCase = makeDockerService({
         localVersion: { version: '3.9.0', build: 0 },
-        fetchImpl: async () => new Response(JSON.stringify({ version: '3.10.0', build: 0 }), { status: 200 }),
+        fetchImpl: async () => new Response(JSON.stringify({
+            tag_name: 'v3.10.0',
+            draft: false,
+            prerelease: false,
+        }), { status: 200 }),
     });
     try {
-        const status = await semverCase.service.checkForUpdates();
-        assert.equal(status.hasNewVersion, true, '3.10.0 应该比 3.9.0 新');
+        const state = await semverCase.service.programUpdate.check();
+        assert.equal(state.phase, 'available');
+        assert.equal(state.latestVersion, '3.10.0');
+        const view = await semverCase.service.programUpdate.publicState();
+        assert.equal(view.updateAvailable, true, '3.10.0 应该比 3.9.0 新');
     }
     finally {
         cleanup(semverCase.root);
@@ -833,7 +624,7 @@ test('源码部署：没有 .git 时仍按源码语义报「没有找到 git 仓
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'farm-release-source-'));
     try {
         fs.writeFileSync(path.join(root, 'version.json'), JSON.stringify({ version: '3.36.2', build: 255 }), 'utf8');
-        const service = createSystemUpdateService({
+        const service = createUpdateExecutorService({
             repoRoot: root,
             runtimeDir: path.join(root, 'runtime'),
             releasesDir: path.join(root, 'releases'),
@@ -951,14 +742,19 @@ test('Docker 部署：心跳过期等于助手已停止', async () => {
 test('Docker 部署：点立即更新会写下请求与占位作业', async () => {
     const { service, root } = makeDockerService({
         fetchImpl: async () => new Response(JSON.stringify({
-            version: '3.37.0',
-            build: 260,
-            history: [{ version: '3.37.0', build: 260, summary: '新版本' }],
+            tag_name: 'v3.37.0',
+            draft: false,
+            prerelease: false,
         }), { status: 200 }),
     });
     try {
         const runtime = path.join(root, 'runtime');
         writeAgentHeartbeat(runtime);
+        // 先检查：阶段机要先知道「有可用更新」，否则 begin() 会以
+        // check_update_first 拒绝发起更新。
+        const checked = await service.programUpdate.check();
+        assert.equal(checked.phase, 'available');
+
         const result = await service.applyUpdate();
 
         assert.equal(result.job.status, 'running', '面板要立刻看到一条 running 的作业');
@@ -970,7 +766,6 @@ test('Docker 部署：点立即更新会写下请求与占位作业', async () =
         assert.match(request.id, /^docker_[0-9a-f]{8}$/, '请求号要能对上作业');
         assert.equal(request.fromVersion, '3.36.2');
         assert.equal(request.targetVersion, '3.37.0');
-        assert.equal(request.targetBuild, 260);
 
         const job = JSON.parse(fs.readFileSync(path.join(runtime, 'update-job.json'), 'utf8'));
         assert.equal(job.origin, 'app', '助手靠 origin 区分「占位」与「自己写的结果」');
@@ -983,7 +778,11 @@ test('Docker 部署：点立即更新会写下请求与占位作业', async () =
 
 test('Docker 部署：助手不在 / 远端没新版本 时都拒绝发起更新', async () => {
     const noAgent = makeDockerService({
-        fetchImpl: async () => new Response(JSON.stringify({ version: '3.38.0', build: 300 }), { status: 200 }),
+        fetchImpl: async () => new Response(JSON.stringify({
+            tag_name: 'v3.38.0',
+            draft: false,
+            prerelease: false,
+        }), { status: 200 }),
     });
     try {
         await assert.rejects(
@@ -996,9 +795,18 @@ test('Docker 部署：助手不在 / 远端没新版本 时都拒绝发起更新
         cleanup(noAgent.root);
     }
 
-    const sameVersion = makeDockerService();
+    const sameVersion = makeDockerService({
+        fetchImpl: async () => new Response(JSON.stringify({
+            tag_name: 'v3.36.2',
+            draft: false,
+            prerelease: false,
+        }), { status: 200 }),
+    });
     try {
         writeAgentHeartbeat(path.join(sameVersion.root, 'runtime'));
+        // 先检查：同版本时阶段是 current，不是 available。
+        const checked = await sameVersion.service.programUpdate.check();
+        assert.equal(checked.phase, 'current');
         await assert.rejects(
             () => sameVersion.service.applyUpdate(),
             (err) => err.code === 'NOTHING_TO_APPLY',
@@ -1103,4 +911,115 @@ test('Docker 部署：作业时间戳是秒时不会被误判成「任务已中�
     finally {
         cleanup(root);
     }
+});
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * 容器部署的「一键更新」闭环护栏。
+ *
+ * 这条链路曾经是**断**的，而且断得很隐蔽：
+ *   容器部署没有 git → check() 走不到 git 那条路 → 落到 `manual` 阶段
+ *   → begin() 抛 check_update_first → 「立即更新」按钮永远点不动
+ *   → 宿主机更新助手整套机制形同虚设
+ *
+ * 现在容器部署用**版本号比较**判定有没有新版本，落到 `available` / `current`，
+ * 「能不能装」单独由 canInstall（助手在不在）回答。
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+test('容器部署：没有 git 也要能检查出「有新版本」，否则一键更新是死的', async () => {
+    const { service, root } = makeDockerService({
+        fetchImpl: async () => new Response(JSON.stringify({
+            tag_name: 'v3.99.0',
+            draft: false,
+            prerelease: false,
+        }), { status: 200 }),
+    });
+    try {
+        const state = await service.programUpdate.check();
+        assert.equal(state.phase, 'available', '容器部署没有提交号可比，但版本号更新就是有更新');
+        assert.equal(state.latestVersion, '3.99.0');
+        const view = await service.programUpdate.publicState();
+        assert.equal(view.updateAvailable, true, '对外状态要能传出「有更新」');
+    }
+    finally {
+        cleanup(root);
+    }
+});
+
+test('容器部署：助手不在时阶段仍是 available，但 installable 为 false', async () => {
+    // 「有没有新版本」和「能不能装」是两件事。
+    // 助手没起来时如实说「有更新但这台部署装不了」，而不是把「有更新」也藏起来。
+    const { service, root } = makeDockerService({
+        fetchImpl: async () => new Response(JSON.stringify({
+            tag_name: 'v3.99.0',
+            draft: false,
+            prerelease: false,
+        }), { status: 200 }),
+    });
+    try {
+        await service.programUpdate.check();
+        const view = await service.programUpdate.publicState();
+        assert.equal(view.updateAvailable, true);
+        assert.equal(view.installable, false, '没有助手就装不了');
+    }
+    finally {
+        cleanup(root);
+    }
+});
+
+test('容器部署：助手在时 installable 为 true，且能真正发起更新', async () => {
+    const { service, root } = makeDockerService({
+        fetchImpl: async () => new Response(JSON.stringify({
+            tag_name: 'v3.99.0',
+            draft: false,
+            prerelease: false,
+        }), { status: 200 }),
+    });
+    try {
+        writeAgentHeartbeat(path.join(root, 'runtime'));
+        await service.programUpdate.check();
+        const view = await service.programUpdate.publicState();
+        assert.equal(view.installable, true, '助手在就应该能装');
+
+        // begin() 不再被 check_update_first 卡住
+        const begun = service.programUpdate.begin();
+        assert.equal(begun.phase, 'queued');
+
+        const result = await service.applyUpdate();
+        assert.equal(result.job.status, 'running');
+        const request = JSON.parse(fs.readFileSync(path.join(root, 'runtime', 'update-request.json'), 'utf8'));
+        assert.equal(request.targetVersion, '3.99.0', '请求里要带上目标版本，助手照着它拉代码');
+    }
+    finally {
+        cleanup(root);
+    }
+});
+
+test('容器部署：还没检查过就发起更新要明确拒绝，而不是装了个空', async () => {
+    const { service, root } = makeDockerService();
+    try {
+        writeAgentHeartbeat(path.join(root, 'runtime'));
+        await assert.rejects(
+            () => service.applyUpdate(),
+            (err) => err.code === 'CHECK_UPDATE_FIRST',
+            '没检查过就更新 = 不知道该装哪个版本',
+        );
+        assert.ok(!fs.existsSync(path.join(root, 'runtime', 'update-request.json')), '拒绝时不该留下请求文件');
+    }
+    finally {
+        cleanup(root);
+    }
+});
+
+test('旧的作业视角接口已经退役', () => {
+    const index = read('core/src/controllers/admin/index.ts');
+    assert.ok(!/mountSystemUpdateRoutes/.test(index), '旧的作业视角路由不该再挂载');
+    assert.ok(!/system-update-routes/.test(index));
+    assert.throws(
+        () => read('core/src/controllers/admin/system-update-routes.ts'),
+        '旧的路由文件应该已经删除',
+    );
+
+    // 只读层（历史版本归档 / 兼容读取）也一并退役
+    assert.throws(() => read('core/src/services/release-store.ts'));
+    assert.throws(() => read('core/src/services/release-compat.ts'));
 });
