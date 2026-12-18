@@ -346,6 +346,8 @@ onMounted(() => {
   padding: 30px;
   border: 1px solid var(--ui-border);
   border-radius: 18px;
+  background: var(--ui-bg);
+
   background: color-mix(in srgb, var(--ui-bg) 82%, transparent);
   box-shadow:
     0 28px 76px rgba(55, 75, 61, 0.16),
@@ -418,6 +420,8 @@ onMounted(() => {
   border-color: var(--ui-border);
   border-radius: 10px;
   color: var(--ui-ink);
+  background: var(--ui-surface-strong);
+
   background: color-mix(in srgb, var(--ui-surface-strong) 70%, transparent);
 }
 

@@ -15,6 +15,8 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.67.3 | #388 | 2026-12-18 | 同步上游 li/main（fbbf74c6 → 486791d2，37 提交）并保留本地改动 | — |
+| v3.67.2 | #387 | 2026-12-18 | 宠物游历页一比一复刻 evolution 版（含托管策略与 /api/activity/pet-travel） | — |
 | v3.67.1 | #386 | 2026-12-17 | 牧场概览页一比一复刻 evolution 版（含托管策略编辑器与 /api/ranch/automation） | — |
 | v3.67.0 | #385 | 2026-12-17 | 农场概览页一比一复刻 evolution 版（前后端完整移植） | — |
 | v3.66.0 | #383 | 2026-12-17 | 移除本地原有更新功能，设置页标签改名 | — |
@@ -353,6 +355,74 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-18 · v3.67.3（#388） · 同步上游 li/main（fbbf74c6 → 486791d2，37 提交）并保留本地改动
+
+- 背景：上游 `muyuewang/qq-farm-bot-li` 的 `main` 已到 `486791d2`（修复琼酿种子领取状态读取日种子活动并保持自动任务默认开启）。本地 `HEAD=465de6a4` 与上游无共同祖先（三方 base 取 `fbbf74c6`，它是 `li/main` 的祖先但不是 `HEAD` 的祖先），按「上游增量 + 本地定制」逐文件三方合并，不做整树覆盖。
+
+- **重叠面精确计算**：上游改动 245 文件；本地相对 base 改动 2463 文件；双方都改 69 个（其中 8 个本地已刻意删除 → 实际待合并 61 个）；仅上游改 176 个（56 个本地已存在可直接 checkout、120 个本地不存在 = 100 张游戏 PNG 素材 + 20 个新增源码 / 测试 / 工具 / PWA）。61 个文件三方合并预演结果：**42 个机械合并成功、19 个有冲突块**。19 个冲突逐个处理 = 8 个后端 / 测试手工合并 + 6 个前端手工插入 + 5 个判定跳过。
+
+- **上游新功能全部落地**：
+  - **琼酿换万金**：活动组 `2026121700` / 日种子 `2026121701` / 主活动 `2026121702`；黑布林种子 `20017`、黑布林 `40017`、奖励金豆豆 `1005`；新增 `core/src/services/qingmei-auto.ts` 与 `qingmei_auto_claim_seed` / `qingmei_auto_brew_sell` 两个开关；worker 挂 `startQingMeiTimer()`（首跑 260s，`QINGMEI_CHECK_PHASE_MS = 46min`，走 `runExclusiveAutomationTask('qingmei', …)`）。
+  - **动物培育所**：`core/src/proto/ranchlabpb.proto` + `core/src/services/ranch/lab.ts` + 新 `activateFacility` action + `web/src/components/ranch/RanchLabPanel.vue` + `view='lab'`；`state.ts` 新增 `isPendingLab()`（`module_type===10 && facility_id===8001001 && state===3`）/ `canActivateFacility()` / `facilityAwaitingActivation()`，snapshot 设施过滤从 `[6,7,8]` 扩到 `[6,7,8,10]`，`facilityDto` 补 `description`。
+  - **宠物看护自动喂狗粮**：`core/src/services/pet-care-auto.ts` + 商城 / 商店狗粮查询 + `pet_auto_feed` / `pet_auto_feed_use_coupon` / `pet_auto_feed_target_days` 三个开关。
+  - **藏品评分奖励自动领取**：`getScoreRewardCandidates()` + `travel_auto_claim_collection_score`。
+  - **图鉴进度奖励协议修正**：`claimProgressPayload()` 改无参、固定 `Buffer.from([0x08, 0x00, 0x10, 0x01])`（不再传档位序号），`claimBookProgressReward` 改为循环最多 `catalog.collection_rewards.length` 次固定请求，直到目标档位进入 `claimed` 或回包无新增已领档位。
+  - **裸协议调试通道**：`rawProto` provider / worker case（返回 hex / b64 / serverErrorCode），`READ_ONLY_PANEL_METHODS` 追加 `'rawProto'`。
+  - **PWA**：`web/public/manifest.webmanifest` + `web/public/icons/` 8 张图标。
+  - **GitHub 国内代理**：`tools/github-proxy.cjs` + `tools/setup-github-proxy.sh` + `core/tests/github-proxy.test.js`。
+  - **场景装扮购买隐藏数量选择**：`ShopBuyDialog.vue` 的 `BuyDialogItem` 加 `singleOnly?: boolean`，单价 / 数量行 `v-if="!item.singleOnly"`，合计行文案改 `item.singleOnly ? '价格' : '合计'`；顺带落地品质徽章 `RARITY_NAMES = ['', '普通', '稀有', '珍品', '天工']` + `rarityName()` / `rarityColor()`。
+
+- **客户端版本与 TSDK 成对换包**：QQ clientVersion → `1.18.2.24_20261218`（updatedAt `1797577200000`），微信保持 `1.18.1.20_20261210`（`1797156300000`）；QQ TSDK → `v3.9.0.1797539261`（160821 B，SHA256 `788149d355a1e16252cc38e6f1cbad2af1a8b2ea56aa43288348d2138e66a60a`），旧包留档为 `core/src/utils/tsdk-v3.9.0.1797075610.wasm`（161048 B / `661c4203…`），`tsdk-runtime.ts` 声明与二进制哈希已用 node 校验一致；微信 wasm 与上游完全一致（160949 B / `0032b0db…`），无需换。
+
+- **前端 iOS 16 `color-mix` fallback**：在 `RunLogPanel.vue`、`ChuanshuMapTab.vue`、`style.css`、`Login.vue`、`ActivityCenter.vue`、`ShopBuyDialog.vue` 六个文件共 26 处补前置 fallback。
+
+- **6 个新自动化开关落本地 9 分区设置组件**（上游挂在已死的 `AutomationSettingsForm.vue`）：`AccountFeatureSettings.vue` 活动区新增「琼酿换万金」section（`qingmei_auto_claim_seed` / `qingmei_auto_brew_sell`）、旅行区新增 `travel_auto_claim_collection_score`、农场日常区新增「宠物看护自动化」section（`pet_auto_feed` / `pet_auto_feed_use_coupon` / `pet_auto_feed_target_days`，与已有 `pet_feed_dog_food*` 分开呈现）。
+
+- **本地固定偏差全部保留**：
+  - `worker.ts` 手工增量合并 —— 保留本地川蜀 / 牧歌 / 活动自动化 / 化肥购买 / 图鉴即时触发等全部定制定时器，只在三处挂载点（`automation_warmup` 回调、`startBusinessLoops()`、`applyRuntimeConfig`）追加 `startQingMeiTimer()` + `startPetCareTimer(workerScheduler, () => loginReady)`。
+  - `ranch/contract.ts` 取并集：上游加 `activateFacility`，本地保留 `claimMallGift`。
+  - `ranch/state.ts` 以本地为底 + 上游增量：保留本地 `maxLevel: maxFacilityLevels.get(…)` 与 `husbandryType`，`canActivate` 改用 `canActivateFacility`；`getState` view 白名单在本地 `'analytics'` / `'console'` 之上追加 `'lab'`。
+  - `ActivityCenter.vue` 保留本地「切号保持当前活动页 + `loadActivitySideData`」，不采纳上游 `activityStore.reset()`。
+  - 策略存档模型不动：`AccountConfig.ranchPolicy` / `AccountConfig.petTravelPolicy` 仍存策略原文、不由扁平开关反推、仍由主进程读写。
+
+- **判定跳过的上游增量**（增量落在本地已不存在的结构上）：`Dashboard.vue`（资产卡已拆到 `ResourceBalances.vue`，无 `ov-tile` 结构）、`Settings.vue`（已重构到 `AccountFeatureSettings.vue`）、`Sidebar.vue`（本地已无 Token 复制，`copyToken` 不存在）、`DefaultLayout.vue`（`farm-page-content` 已有 `overflow-x: hidden`）、`PetTravelPanel.vue`（本地是 evolution 复刻版，走 `EvolutionTravelPanel`）、`RanchOverview.vue`（复刻版无 `ui-warning 30%` 边框）、`README.md`（本地已整体重写 #146）、`docs/updater.md`（`tools/updater/*` 已刻意删除）。
+
+- **测试断言同步修正**（旧契约锁的是「本地不搬 evolution」的实现）：
+  - `core/tests/ranch-policy.test.js`：`maxUpgradeLevel` 期望 8 → 10（上游 `MCFacilityConfig.json` 补齐 9 / 10 级；动物培育所只有 1 级，取各类型最大值）。
+  - `web/tests/ranch-evolution-port.test.mjs`：view 白名单断言加 `'lab'`。
+  - `web/tests/settings-reachable-switches.test.mjs`：`v-if="!inRanch"` 死代码分区计数 7 → 9（琼酿 + 宠物看护两个新分区）。
+  - `core/tests/network-keepalive.test.js` / `wechat-connection.test.js`：版本常量断言同步到 QQ `1.18.2.24_20261218` / 微信 `1.18.1.20_20261210`，保留本地三平台循环 `['qq','wx','wechat']` 与 `require('./helpers/isolate-data')` / `setTimeoutTask` stub / heartbeat 断言。
+
+- **验证**：`npx tsc` 通过；`npx vue-tsc -b` 通过；core 全量 **1657/1657**（新增 `qingmei-auto` / `qingmei-new-activity` / `ranch-lab` / `github-proxy` 四组测试）；web 全量 **522/522**；web ESLint **0 error / 0 warning**；core 本轮引入的唯一 lint 问题（`worker.ts` 的 `regexp/use-ignore-case`，`/[^0-9a-fA-F]/g` → `/[^0-9a-f]/gi`）已修，剩余 4 条经 `git show HEAD:…` 基线验证为既有问题、非本轮引入。
+- `web/dist` 重建：`vite build --outDir dist-verify-388` → `node _sync/sync-dist2.js qq-farm-bot/web/dist-verify-388 qq-farm-bot/web/dist`（copied=1032 removed=1766）→ **再跑** `node web/scripts/copy-plant-images.mjs`（**1750** 张，比同步前多 6 张 = 上游新增的 `Crop_17/1..6.png`），顺序不能反。补跑后 `plant-images.test.js` 由 1744≠1750 转为 4/4 通过。
+
+### 2026-12-18 · v3.67.2（#387） · 宠物游历页一比一复刻 evolution 版（含托管策略与 /api/activity/pet-travel）
+
+- 背景：v3.62.0（#376）搬来的宠物游历页同样只是「看起来像」——页面骨架在，但数据仍走 404 基线的 `/api/activity-center/travel/*` + `stores/travel.ts`，evolution 的六页签（含「托管设置」）整块缺失，evolution 面板真正消费的 `/api/activity/pet-travel` 折叠层在本地根本不存在。用户要求一比一复刻、完全一致，本条按此重做。
+
+- **后端补齐 evolution 的折叠层面板**（新文件，`qq-farm-evolution/core/src/services/pet-travel*.js` 逐条移植）：
+  - `core/src/services/activity-center/pet-travel.ts`（932 行）—— 在本地 `travel.ts` 的扁平 DTO 之上重建 evolution 的 `travel / progress / social / book` 四层折叠：面板、`diaries` 分页、`friends` 同游、`cards` 图册、`policy` 保存、`action` 动作六个方法。
+  - `core/src/services/activity-center/pet-travel-policy.ts`（292 行）—— evolution `pet-travel-access.js` 的 `validPolicy` / `authorize` / `normalizePolicyInput` 等价物，外加把 evolution 策略**投影**为本地扁平开关 `travel_auto_*` 的 `projectPetTravelPolicyToSwitches()`。
+  - `core/src/controllers/admin/activity-center/pet-travel-routes.ts` —— 六条 evolution 契约路由（`GET /api/activity/pet-travel`、`/diaries?cursor=`、`/friends`、`/cards?card=`、`POST /policy`、`POST /action`），统一走 `withAccount` + provider。
+
+- **架构决策：策略原文与扁平开关并列存储**（与牧场 `ranchPolicy` 同范式）
+  - `AccountConfig.petTravelPolicy: PetTravelPolicyState`（`policy` / `revision` / `seq` / `day` / `spent` / `fragmentsSpent` / `seenLetters` / `uids` / `recent`）独立存原策略，**不由扁平开关反推**，否则 evolution 的 `smart` / `dailyGold` / `dailyFragments` / `inviteList` / `joinList` 全部丢失。
+  - 保存时用 `projectPetTravelPolicyToSwitches()` 投影成本地扁平 `travel_auto_*` 开关，执行器 `travel-auto.ts` 继续只读扁平开关，不需要知道 evolution 的策略模型。
+  - `store.applyConfigSnapshot({ automation: switches })` 一次提交全部开关（避免十几次独立落盘 + 十几次版本递增），随后 `nextConfigRevision()` + `broadcastConfigToWorkers(accountId)`，返回体附 `configRevision` —— 否则 worker 侧还是旧开关。
+  - **策略必须在主进程读写**：worker 里的 store 副本无法可靠回写主进程，因此六个方法全部走 `data-provider.ts` 主进程直调 `services/activity-center`，**不新增 worker dispatch case**。
+
+- **stamp 防并发**：面板指纹覆盖 owner / `seq` / `revision` / 行程 / 宠物 / 行囊 / 来信 / 图册 / 邀请 / 收件箱 / 碎片 / 战令档位 / 等级经验，任一变化旧面板的 stamp 即失效，动作提交前先核对（`TRAVEL_STALE`）。`album` / `pass` 两个免费领奖入口**拒绝携带任何额外参数**，避免前端把旧面板算出的档位硬提交。
+
+- **前端**：`web/src/components/pet/travel/TravelPanel.vue` 与 evolution `PetTravelPanel.vue` 一比一（差异只剩三处：import 路径相对化、UnoCSS 类序、本地裁剪布局补的纵向滚动样式）；`TravelParty.vue` / `TravelPostcards.vue` / `TravelRewards.vue` / `TravelLandscape.vue` 与 evolution `diff -q` 一致；新增 `web/src/composables/useGamePanel.ts`（evolution 同名 composable，多一行本地 axios 拦截器要认的 `skipErrorToast`）。
+  - 六页签：行程与行囊 / 好友同游 / 明信片 / 探索地图 / 游历日记 / 托管设置。
+  - 所有写操作先弹 `ConfirmModal` 二次确认，确认后带服务端 stamp 提交。
+
+- 同步更新 3 组测试断言（旧契约锁的是「本地不搬 evolution」的实现）：`pet-page-usability` 三条整体重写（改为六页签 + `useGamePanel` + stamp 二次确认的正向契约，藏品入口改断言图鉴页的 `CollectionsPanel`）、`clipped-page-scroll` 把 `ConfirmModal` 加入免检名单（弹层类组件不参与滚动闸门）、`input-surface` 登记新路由的 `cursor` / `card` 两个输入面。
+
+- 清理死代码：删除 `web/src/components/pet/travel/adapt.ts`（151 行，404 基线 DTO → evolution 组件的适配层）。面板改走 evolution 折叠层后全仓零引用、`vue-tsc -b` 通过、产物里也没有它。
+
+- 新增 `core/tests/pet-travel-panel.test.js`（16 例）：面板形状满足前端 `apply()` 校验、`1000026` 未开放提示、`revision` / `acceptGold` / 社交开关与碎片上限的显式确认与开关投影、stamp 失效与 starter 前置、start / buy / initial / letter / settle / album / pass 校验与记账、invite 与同游出发（received 邀请码）、七类明信片动作、碎片不足文案映射、日记 `cursor` 校验与降级、同游 uid 记录与白名单投影、quiet 模式整段收起。
 
 ### 2026-12-18 · v3.67.1（#386） · 牧场概览页一比一复刻 evolution 版（含托管策略编辑器与 /api/ranch/automation）
 

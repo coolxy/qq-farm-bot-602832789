@@ -1,4 +1,4 @@
-import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, CapitalModeConfig, FertilizerLandType, FertilizerMode, GlobalConfig, IntervalConfig, LoginSettings, OfflineReminder, PlantingStrategy, QuietHoursConfig, RanchPolicyState } from '../../types/config';
+import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, CapitalModeConfig, FertilizerLandType, FertilizerMode, GlobalConfig, IntervalConfig, LoginSettings, OfflineReminder, PetTravelPolicyState, PlantingStrategy, QuietHoursConfig, RanchPolicyState } from '../../types/config';
 import { normalizeNotificationTypes } from '../../config/notification-types';
 import { PUSHOO_CHANNELS } from '../../config/push-channels';
 import { defaultQqBotPushConfig } from '../../config/qq-bot-push';
@@ -102,6 +102,54 @@ function normalizeCapitalMode(value: unknown, fallback: CapitalModeConfig = DEFA
         // 之后 `dog.id === dogId` 永远不成立，资本模式静默变成「从不派狗」。
         dogId: toFiniteInt(input.dogId ?? input.selectedDogId, base.dogId, 0),
         leadSeconds: Math.max(5, Math.min(300, toFiniteInt(input.leadSeconds ?? input.secondsBeforeMature, base.leadSeconds, 10))),
+    };
+}
+
+const DEFAULT_PET_TRAVEL_POLICY_STATE: PetTravelPolicyState = {
+    policy: {},
+    revision: 0,
+    seq: 0,
+    day: '',
+    spent: 0,
+    fragmentsSpent: 0,
+    seenLetters: [],
+    uids: {},
+    recent: null,
+};
+
+function normalizePetTravelPolicyState(input: unknown, fallback: PetTravelPolicyState = DEFAULT_PET_TRAVEL_POLICY_STATE): PetTravelPolicyState {
+    const src = (input && typeof input === 'object') ? input as Record<string, any> : {};
+    const fb = fallback && typeof fallback === 'object' ? fallback : DEFAULT_PET_TRAVEL_POLICY_STATE;
+    const policy = (src.policy && typeof src.policy === 'object' && !Array.isArray(src.policy))
+        ? { ...src.policy }
+        : { ...fb.policy };
+    const rawUids = (src.uids && typeof src.uids === 'object' && !Array.isArray(src.uids)) ? src.uids : {};
+    const uids: Record<string, string> = {};
+    for (const [key, value] of Object.entries(rawUids)) {
+        if (!/^[a-f0-9]{64}$/.test(key)) continue;
+        const uid = String(value ?? '').trim();
+        if (/^[1-9]\d{4,19}$/.test(uid)) uids[key] = uid;
+    }
+    const rawRecent = src.recent;
+    const recent = rawRecent && typeof rawRecent === 'object' && typeof rawRecent.message === 'string'
+        ? {
+            message: rawRecent.message,
+            ...(rawRecent.source === 'auto' || rawRecent.source === 'manual' ? { source: rawRecent.source } : {}),
+            ...(Number.isFinite(Number(rawRecent.at)) ? { at: Math.trunc(Number(rawRecent.at)) } : {}),
+        }
+        : null;
+    return {
+        policy,
+        revision: Math.max(0, Math.trunc(Number(src.revision) || 0)),
+        seq: Math.max(0, Math.trunc(Number(src.seq) || 0)),
+        day: typeof src.day === 'string' ? src.day : '',
+        spent: Math.max(0, Math.trunc(Number(src.spent) || 0)),
+        fragmentsSpent: Math.max(0, Math.trunc(Number(src.fragmentsSpent) || 0)),
+        seenLetters: Array.isArray(src.seenLetters)
+            ? src.seenLetters.map((item: any) => String(item || '')).filter(Boolean).slice(-200)
+            : [],
+        uids,
+        recent,
     };
 }
 
@@ -262,6 +310,8 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         solar_calendar_claim_events: true,
         solar_calendar_claim_seasons: true,
         solar_calendar_answer_quiz: true,
+        qingmei_auto_claim_seed: true,
+        qingmei_auto_brew_sell: true,
         // 密友自动化默认关闭；开启后也只对用户显式选定的密友放道具。
         close_friend_auto_enabled: false,
         close_friend_auto_interval_minutes: 30,
@@ -291,6 +341,13 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         travel_auto_claim_book_progress: true,
         /** 文创藏品收集到后自动激活（0→1 星，只激活不额外升星） */
         travel_auto_activate_collection: true,
+        /** 藏品评分达标后自动领取档位奖励（一次打包领所有达标档） */
+        travel_auto_claim_collection_score: true,
+        /** 看护剩余不足目标天数时自动补狗粮；30 分钟检查一次 */
+        pet_auto_feed: true,
+        pet_auto_feed_target_days: 3,
+        /** 允许用点券买狗粮：默认关，只花金币；钻石永不自动花 */
+        pet_auto_feed_use_coupon: false,
         /** 同游邀请 / 接受默认关：必须先勾白名单，否则等于给全部好友发邀请 */
         travel_auto_invite: false,
         travel_auto_accept_invite: false,
@@ -360,6 +417,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
     autoAcceptHarvestStealHarvest: 8,
     autoAcceptHarvestStealSteal: 1,
     ranchPolicy: { ...DEFAULT_RANCH_POLICY_STATE },
+    petTravelPolicy: { ...DEFAULT_PET_TRAVEL_POLICY_STATE },
 };
 
 const ALLOWED_AUTOMATION_KEYS: Set<string> = new Set(Object.keys(DEFAULT_ACCOUNT_CONFIG.automation));
@@ -740,6 +798,7 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
             : DEFAULT_ACCOUNT_CONFIG.plantingStrategy,
         capitalMode: normalizeCapitalMode(base.capitalMode),
         ranchPolicy: normalizeRanchPolicyState(base.ranchPolicy),
+        petTravelPolicy: normalizePetTravelPolicyState(base.petTravelPolicy),
         preferredSeedId: Math.max(0, Number.parseInt(String(base.preferredSeedId), 10) || 0),
         plantBlacklist: rawPlantBlacklist.map(Number).filter(n => Number.isFinite(n) && n > 0),
         stealDelaySeconds: Math.max(0, Math.min(300, Number(base.stealDelaySeconds) || 0)),
@@ -829,6 +888,10 @@ function normalizeAutomationValue(key: string, value: unknown, current: any): an
     if (key === 'close_friend_auto_interval_minutes') {
         return Math.max(5, Math.min(1440, Number.parseInt(String(value), 10) || 30));
     }
+    // 看护目标天数是数字项：不归一就会被 `!!value` 折成 true（等于 1 天）。
+    if (key === 'pet_auto_feed_target_days') {
+        return Math.max(1, Math.min(30, Math.floor(Number(value)) || 3));
+    }
     if (key === 'close_friend_auto_gids') {
         return Array.isArray(value)
             ? [...new Set(value.map(gid => String(gid).trim()).filter(gid => /^[1-9]\d*$/.test(gid)))]
@@ -896,6 +959,9 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
 
     if (src.ranchPolicy !== undefined)
         cfg.ranchPolicy = normalizeRanchPolicyState(src.ranchPolicy, cfg.ranchPolicy);
+
+    if (src.petTravelPolicy !== undefined)
+        cfg.petTravelPolicy = normalizePetTravelPolicyState(src.petTravelPolicy, cfg.petTravelPolicy);
 
     if (src.intervals && typeof src.intervals === 'object') {
         for (const [type, sec] of Object.entries(src.intervals)) {
@@ -1229,6 +1295,7 @@ module.exports = {
     DEFAULT_OFFLINE_REMINDER,
     DEFAULT_LOGIN_SETTINGS,
     DEFAULT_ACCOUNT_CONFIG,
+    DEFAULT_PET_TRAVEL_POLICY_STATE,
     ALLOWED_AUTOMATION_KEYS,
     // Mutable shared state (by reference)
     globalConfig,
@@ -1255,6 +1322,7 @@ module.exports = {
     normalizeFertilizerMode,
     normalizeTimeString,
     normalizeIntervals,
+    normalizePetTravelPolicyState,
     normalizeAutoAcceptFriendMinLevel,
     normalizeAutoAcceptHarvestStealHarvest,
     normalizeAutoAcceptHarvestStealSteal,

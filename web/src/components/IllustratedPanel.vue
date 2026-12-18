@@ -674,6 +674,8 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
 }
 
 .reward-row.is-claimable {
+  border-color: var(--ui-border);
+
   border-color: color-mix(in srgb, var(--ui-primary) 45%, var(--ui-border));
   background: var(--ui-primary-soft);
 }
@@ -752,6 +754,8 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
 }
 
 .buff-card.is-reached {
+  border-color: var(--ui-border);
+
   border-color: color-mix(in srgb, var(--ui-primary) 40%, var(--ui-border));
   background: var(--ui-primary-soft);
 }

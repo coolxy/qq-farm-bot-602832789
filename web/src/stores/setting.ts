@@ -142,6 +142,8 @@ export interface AutomationConfig {
   solar_calendar_claim_events?: boolean
   solar_calendar_claim_seasons?: boolean
   solar_calendar_answer_quiz?: boolean
+  qingmei_auto_claim_seed?: boolean
+  qingmei_auto_brew_sell?: boolean
   close_friend_auto_enabled?: boolean
   close_friend_auto_interval_minutes?: number
   close_friend_auto_gids?: string[]
@@ -168,6 +170,14 @@ export interface AutomationConfig {
   travel_auto_claim_book_progress?: boolean
   /** 文创藏品收集到后自动激活（0→1 星，只激活不升星） */
   travel_auto_activate_collection?: boolean
+  /** 藏品评分达标后自动领取档位奖励（一次打包领所有达标档） */
+  travel_auto_claim_collection_score?: boolean
+  /** 看护剩余不足目标天数时自动补狗粮（背包优先，不足时按允许的币种买） */
+  pet_auto_feed?: boolean
+  /** 目标看护时长（天，1~30，默认 3） */
+  pet_auto_feed_target_days?: number
+  /** 允许用点券(1002)买狗粮；默认关，关闭时只认金币 */
+  pet_auto_feed_use_coupon?: boolean
   /** 自动邀请同游：只邀请白名单里的好友，出发后 60 分钟窗口内有效 */
   travel_auto_invite?: boolean
   /** 自动接受同游邀请：只接受白名单里的好友 */

@@ -18,6 +18,8 @@ export interface BuyDialogItem {
   currencyImage: string
   limitRemaining: number | null
   owned: boolean
+  /** 只能买一件（如宠物每账号限一只）：隐藏数量选择，固定 1 件 */
+  singleOnly?: boolean
 }
 
 const props = defineProps<{
@@ -38,7 +40,29 @@ const maxCount = computed(() => {
 watch(() => [props.show, props.item?.key], () => {
   count.value = 1
 })
+// singleOnly 时固定 1 件（数量控件已隐藏）
+watch(() => props.item?.singleOnly, (single) => {
+  if (single)
+    count.value = 1
+}, { immediate: true })
 const total = computed(() => (props.item?.price || 0) * count.value)
+
+/** 品质文字标签，与宠物卡片/图鉴一致：普通 / 稀有 / 珍品 / 天工 */
+const RARITY_NAMES = ['', '普通', '稀有', '珍品', '天工']
+function rarityName(rarity: number) {
+  return RARITY_NAMES[rarity] || ''
+}
+function rarityColor(rarity: number): string {
+  if (rarity >= 4)
+    return 'var(--ui-warning)'
+  if (rarity === 3)
+    return 'var(--ui-violet)'
+  if (rarity === 2)
+    return 'var(--ui-blue)'
+  if (rarity === 1)
+    return 'var(--ui-primary)'
+  return 'var(--ui-muted)'
+}
 
 function close() {
   if (!props.pending)
@@ -60,14 +84,19 @@ function confirm() {
         <div class="buy-item__info">
           <div class="buy-item__name">
             {{ item.name }}
+            <b
+              v-if="rarityName(item.rarity)"
+              class="buy-item__rarity"
+              :style="{ color: rarityColor(item.rarity), background: `color-mix(in srgb, ${rarityColor(item.rarity)} 13%, transparent)` }"
+            >{{ rarityName(item.rarity) }}</b>
           </div>
-          <RarityStars :rarity="item.rarity" :color="item.rarityColor" :size="13" />
+          <RarityStars :rarity="item.rarity" :color="rarityColor(item.rarity)" :size="13" />
           <div v-if="item.owned" class="buy-item__owned">
             已拥有
           </div>
         </div>
       </div>
-      <div class="buy-line">
+      <div v-if="!item.singleOnly" class="buy-line">
         <span>单价</span>
         <span class="buy-price">
           <CommerceItemImage :src="item.currencyImage" :alt="item.currencyName" size="sm" />
@@ -75,12 +104,12 @@ function confirm() {
           <small>{{ item.currencyName }}</small>
         </span>
       </div>
-      <div class="buy-line">
+      <div v-if="!item.singleOnly" class="buy-line">
         <span>数量</span>
         <NInputNumber v-model:value="count" :min="1" :max="maxCount" size="small" :disabled="pending" />
       </div>
       <div class="buy-line buy-line--total">
-        <span>合计</span>
+        <span>{{ item.singleOnly ? '价格' : '合计' }}</span>
         <span class="buy-price">
           <CommerceItemImage :src="item.currencyImage" :alt="item.currencyName" size="sm" />
           <b>{{ total.toLocaleString() }}</b>
@@ -128,8 +157,21 @@ function confirm() {
   min-width: 0;
 }
 .buy-item__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 15px;
   font-weight: 600;
+}
+.buy-item__rarity {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: var(--fw-600);
+  line-height: 18px;
+  /* iOS 16.0 不支持 color-mix：内联 style 被忽略时用中性软底，文字色仍由内联 var() 提供 */
+  background: var(--ui-surface-soft);
 }
 .buy-item__owned {
   font-size: 11px;

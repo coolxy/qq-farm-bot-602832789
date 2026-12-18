@@ -89,24 +89,46 @@ test('宠物旅行页只展示旅行数据，自动化设置统一归农场日�
   assert.match(travelPanel, /:account-id="String\(currentAccountId\)"/)
 })
 
-test('游历新版面保留文创藏品状态、激活升星与展示协议', () => {
-  assert.match(evolutionTravelPanel, /ChuanshuMemoryTab/)
-  assert.match(evolutionTravelPanel, /useCollectionsStore/)
-  assert.match(evolutionTravelPanel, /collectionSnapshot\.value\?\.series/)
-  assert.match(evolutionTravelPanel, /collectionsStore\.operate\(id, 'upgrade'/)
-  assert.match(evolutionTravelPanel, /collectionsStore\.operate\(id, 'display'/)
-  assert.match(evolutionTravelPanel, /@upgrade-collection="upgradeCollection"/)
-  assert.match(evolutionTravelPanel, /@display-collection="displayCollection"/)
-  assert.match(evolutionTravelPanel, /watch\(tab, \(value\)/)
+// v3.67.2 / #387：宠物游历页一比一复刻 evolution 的 PetTravelPanel（六页签含「托管设置」），
+// 数据改走 /api/activity/pet-travel*（面板 + policy + action）。文创藏品入口仍在图鉴页的
+// CollectionsPanel，不在游历页签里（旧版 ChuanshuMemoryTab 的藏品 tab 已随复刻退役）。
+test('游历新版面一比一复刻 evolution：六页签 + 托管设置 + 面板统一走 useGamePanel', () => {
+  assert.match(evolutionTravelPanel, /useGamePanel<Panel>\(props\.accountId, '\/api\/activity\/pet-travel'\)/)
+  assert.match(evolutionTravelPanel, /key: 'policy', label: '托管设置'/)
+  assert.match(evolutionTravelPanel, /interface Policy extends ExtraPolicy/)
+  assert.match(evolutionTravelPanel, /smart: boolean/)
+  assert.match(evolutionTravelPanel, /dailyGold: number/)
+  assert.match(evolutionTravelPanel, /const extras = \{ autoInvite: false, autoJoin: false, buyJoinFood: false, autoReceive: false, autoGive: false, autoAsk: false, autoDecline: false, autoMark: false, dailyFragments: 0 \}/)
+  assert.match(evolutionTravelPanel, /requestReview\.value = \{ \.\.\.review, path: '\/action', body: \{ \.\.\.review\.body, stamp: state\.value\.stamp \} \}/)
+  assert.match(evolutionTravelPanel, /void submit\('\/action', \{ stamp: state\.value\.stamp, action \}\)/)
+  assert.match(evolutionTravelPanel, /<ConfirmModal :show="!!requestReview"/)
+  assert.match(evolutionTravelPanel, /<TravelRewards\s+v-if="state\.progress" :progress="state\.progress" :now="now" :busy="busy \|\| stale \|\| !!requestReview"/)
+  assert.match(evolutionTravelPanel, /:automatic="!!\(data\?\.policy\.smart \|\| data\?\.policy\.autoRewards\)" @claim="claim"/)
+  assert.match(evolutionTravelPanel, /<TravelParty\s+v-else-if="tab === 'party' && state && !state\.starter && party"/)
+  assert.match(evolutionTravelPanel, /<TravelPostcards\s+v-else-if="tab === 'book' && state && !state\.starter && book"/)
+  assert.match(evolutionTravelPanel, /<TravelAtlas\s+v-else-if="tab === 'atlas' && state\?\.progress && !state\.starter"/)
+  assert.match(evolutionTravelPanel, /async function moreDiaries\(\)/)
+  assert.doesNotMatch(evolutionTravelPanel, /ChuanshuMemoryTab|useTravelStore|useCollectionsStore/, '游历页不再内嵌藏品 / 旧 404 面板 store')
 })
 
-test('同游接受后保留伙伴与邀请码，待行囊确认后再结伴出发', () => {
-  assert.match(evolutionTravelPanel, /async function joinFriend\(offer: \{ ref: string \}\)/)
-  assert.match(evolutionTravelPanel, /selectedCompanion\.value = \{ uid: offer\.ref, inviteCode: invite\.inviteCode/)
-  assert.match(evolutionTravelPanel, /companionUid: selectedCompanion\.value\?\.uid/)
-  assert.match(evolutionTravelPanel, /inviteCode: selectedCompanion\.value\?\.inviteCode/)
-  assert.match(evolutionTravelPanel, /接受并结伴出发/)
-  assert.match(evolutionTravelPanel, /travelStore\.claimInitial\(accountId\(\)\)/)
+test('文创藏品入口仍在图鉴页，游历页不重复挂 CollectionsPanel', () => {
+  const illustrated = read('../src/views/Illustrated.vue')
+  assert.match(illustrated, /import CollectionsPanel from '@\/components\/CollectionsPanel\.vue'/)
+  assert.match(illustrated, /<CollectionsPanel v-if="currentTab === 'collection'" \/>/)
+  const collections = read('../src/components/CollectionsPanel.vue')
+  assert.match(collections, /useCollectionsStore/)
+  assert.match(collections, /operate\('upgrade', \{/)
+  assert.match(collections, /operate\('display', \{/)
+})
+
+test('同游接受、出发与领奖都经由服务端 stamp 二次确认，未确认不提交', () => {
+  assert.match(evolutionTravelPanel, /function join\(offer: TravelOffer\)/)
+  assert.match(evolutionTravelPanel, /confirmAction\('start', offer\)/)
+  assert.match(evolutionTravelPanel, /body: \{ \.\.\.base, dogId: dogId\.value, toyId: toyId\.value, \.\.\.\(partner && \{ partner: partner\.ref \}\) \}/)
+  assert.match(evolutionTravelPanel, /function claim\(action: 'initial' \| 'letter' \| 'settle' \| 'album' \| 'pass'\)/)
+  assert.match(evolutionTravelPanel, /const base = \{ stamp: trip\.stamp, action, foodId: food\.value\.id, count: count\.value \}/)
+  assert.match(evolutionTravelPanel, /function invite\(person: TravelContact\)/)
+  assert.match(evolutionTravelPanel, /body: \{ action: 'invite', ref: person\.ref \}/)
 })
 
 test('宠物旅行根容器沿用上游 li 布局，并在本地裁剪布局内自行纵向滚动', () => {

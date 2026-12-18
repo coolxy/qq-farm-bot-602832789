@@ -91,6 +91,9 @@ function createDataProvider(options: DataProviderOptions) {
 
     return {
         resolveAccountId: (accountRef: string) => resolveAccountRefId(accountRef),
+        // 调试抓包：把裸发协议请求转发到指定账号的 worker（那里持有游戏连接）。
+        rawProto: (accountRef: string, service: string, method: string, payloadHex: string, timeoutMs: number) =>
+            callWorkerApi(resolveAccountRefId(accountRef), 'rawProto', service, method, payloadHex, timeoutMs),
 
         getStatus: (accountRef: string) => {
             const accountId = resolveAccountRefId(accountRef);
@@ -363,6 +366,42 @@ function createDataProvider(options: DataProviderOptions) {
         claimBookProgressReward: (accountRef: string, target: unknown) => (
             callWorkerApi(resolveAccountRefId(accountRef), 'claimBookProgressReward', target)
         ),
+        // 宠物游历面板（evolution `/api/activity/pet-travel`）。策略账本在主进程 store，
+        // 行程/好友/明信片需要走本进程的 travelService（sendMsgAsync），因此全部主进程直调，不经 worker。
+        getPetTravel: (accountRef: string) => {
+            const accountId = resolveAccountRefId(accountRef);
+            if (!accountId) throw new Error('Missing x-account-id');
+            return require('../services/activity-center').getPetTravel(accountId);
+        },
+        getPetDiaries: (accountRef: string, cursor: unknown) => {
+            const accountId = resolveAccountRefId(accountRef);
+            if (!accountId) throw new Error('Missing x-account-id');
+            return require('../services/activity-center').getPetDiaries(accountId, cursor);
+        },
+        getTravelFriends: (accountRef: string) => {
+            const accountId = resolveAccountRefId(accountRef);
+            if (!accountId) throw new Error('Missing x-account-id');
+            return require('../services/activity-center').getTravelFriends(accountId);
+        },
+        getTravelCards: (accountRef: string, card: unknown) => {
+            const accountId = resolveAccountRefId(accountRef);
+            if (!accountId) throw new Error('Missing x-account-id');
+            return require('../services/activity-center').getTravelCards(accountId, card);
+        },
+        setPetTravelPolicy: (accountRef: string, request: any) => {
+            const accountId = resolveAccountRefId(accountRef);
+            if (!accountId) throw new Error('Missing x-account-id');
+            const result = require('../services/activity-center').setPetTravelPolicy(accountId, request);
+            // 策略已投影到扁平开关 `travel_auto_*`，推给 worker 让执行侧跟上。
+            const rev = nextConfigRevision();
+            broadcastConfigToWorkers(accountId);
+            return { ...result, configRevision: rev };
+        },
+        runPetTravelAction: (accountRef: string, request: any) => {
+            const accountId = resolveAccountRefId(accountRef);
+            if (!accountId) throw new Error('Missing x-account-id');
+            return require('../services/activity-center').runPetTravelAction(accountId, request);
+        },
         giftQixiSachet: (accountRef: string, friendGid: unknown, messageTextId: unknown = 15) => (
             callWorkerApi(resolveAccountRefId(accountRef), 'giftQixiSachet', friendGid, messageTextId)
         ),

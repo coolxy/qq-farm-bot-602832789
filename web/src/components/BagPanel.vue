@@ -1212,6 +1212,8 @@ watch(selectedCategory, () => {
 }
 
 .bag-item--selectable:hover {
+  outline: 1px solid var(--ui-surface-soft);
+
   outline: 1px solid color-mix(in srgb, var(--ui-primary) 45%, transparent);
 }
 
@@ -1219,6 +1221,8 @@ watch(selectedCategory, () => {
 .bag-item--selected:hover {
   outline: 2px solid var(--ui-primary);
   outline-offset: -1px;
+  background: var(--ui-primary-soft) !important;
+
   background: color-mix(in srgb, var(--ui-primary-soft) 70%, var(--ui-surface)) !important;
 }
 
@@ -1359,8 +1363,12 @@ watch(selectedCategory, () => {
   display: grid;
   gap: 8px;
   padding: 14px;
+  border: 1px solid var(--ui-surface-soft);
+
   border: 1px solid color-mix(in srgb, var(--theme-primary, #3b82f6) 28%, transparent);
   border-radius: 8px;
+  background: var(--n-color);
+
   background: color-mix(in srgb, var(--theme-primary, #3b82f6) 7%, var(--n-color));
 }
 

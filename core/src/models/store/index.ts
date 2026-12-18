@@ -16,6 +16,8 @@ module.exports = {
     setCapitalMode: accountConfig.setCapitalMode,
     getRanchPolicyState: accountConfig.getRanchPolicyState,
     setRanchPolicyState: accountConfig.setRanchPolicyState,
+    getPetTravelPolicyState: accountConfig.getPetTravelPolicyState,
+    setPetTravelPolicyState: accountConfig.setPetTravelPolicyState,
     getPlantingStrategy: accountConfig.getPlantingStrategy,
     getBagSeedPriority: accountConfig.getBagSeedPriority,
     getBagSeedMultiLandReservationEnabled: accountConfig.getBagSeedMultiLandReservationEnabled,

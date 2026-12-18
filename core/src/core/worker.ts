@@ -34,9 +34,11 @@ const { resetSessionGains, recordOperation, initStatsWithPersistence, saveStats 
 const { ATTRIBUTION_LOGIN_SYNC, observeBalance: observeLedgerBalance } = require('../services/currency-ledger');
 const { startPetFeedCheckTimer, stopPetFeedCheckTimer } = require('../services/pet-feed');
 const { createSolarCalendarAutomation, isSolarCalendarAutomationEnabled, SOLAR_CALENDAR_CHECK_INTERVAL_MS } = require('../services/solar-calendar-auto');
+const { createQingMeiAutomation, isQingMeiAutomationEnabled, QINGMEI_CHECK_INTERVAL_MS } = require('../services/qingmei-auto');
 const { isRareShopAutomationEnabled } = require('../services/rare-shop-auto');
 const { startCloseFriendTimer } = require('../services/close-friend-auto');
 const { startTravelTimer, startChuanshuAutomationTimer } = require('../services/travel-auto');
+const { startPetCareTimer } = require('../services/pet-care-auto');
 const { initStatusBar, setStatusPlatform, statusData } = require('../services/status');
 const { setRecordGoldExpHook } = require('../services/status');
 const { cleanupTaskSystem, checkAndClaimTasks, getTaskClaimDailyState, getTaskDailyStateLikeApp, getGrowthTaskStateLikeApp } = require('../services/task');
@@ -73,6 +75,8 @@ const SOLAR_CALENDAR_CHECK_PHASE_MS = 19 * 60 * 1000;
 const MYSTERY_SHOP_CHECK_PHASE_MS = 37 * 60 * 1000;
 // 稀有商店 30 分钟一轮，相位取 7 分钟，避开节令(19)/神秘商人(37)。
 const RARE_SHOP_CHECK_PHASE_MS = 7 * 60 * 1000;
+// 琼酿换万金 10 分钟一轮，相位取 46 分钟，避开节令(19)/神秘商人(37)/稀有商店(7)/旅行(3) 的到期时刻。
+const QINGMEI_CHECK_PHASE_MS = 46 * 60 * 1000;
 
 if (parentPort && workerData && workerData.accountId && !process.env.FARM_ACCOUNT_ID) {
     process.env.FARM_ACCOUNT_ID = String(workerData.accountId);
@@ -940,12 +944,14 @@ async function runStartupSequence(canContinue: () => boolean = () => loginReady)
             startMysteryShopTimer();
             startRareShopTimer();
             startSolarCalendarTimer();
+            startQingMeiTimer();
             startActivityAutomationTimer();
             startMugeAutomationTimer();
             startCloseFriendTimer(workerScheduler, () => loginReady);
             startTravelTimer(workerScheduler, () => loginReady);
             startChuanshuAutomationTimer(workerScheduler, () => loginReady);
             startPetFeedCheckTimer();
+            startPetCareTimer(workerScheduler, () => loginReady);
         });
     } catch (e: any) {
         log('系统', `登录启动序列执行失败: ${e.message}`, { module: 'system', event: '启动序列', result: 'error' });
@@ -996,6 +1002,62 @@ function startSolarCalendarTimer(): void {
     }, { phaseMs: SOLAR_CALENDAR_CHECK_PHASE_MS });
 }
 
+let qingMeiAutomation: any = null;
+
+async function runQingMeiTick(): Promise<void> {
+    if (!loginReady) return;
+    const automation = getAutomation() || {};
+    if (!isQingMeiAutomationEnabled(automation)) return;
+    if (!qingMeiAutomation) {
+        const {
+            getCurrentQingMeiActivity,
+            claimQingMeiDailySeed,
+            startQingMeiBrew,
+            continueQingMeiBrew,
+            settleQingMeiBrew,
+        } = require('../services/activity-center');
+        const { getServerTimeSec } = require('../utils/utils');
+        qingMeiAutomation = createQingMeiAutomation({
+            getActivity: getCurrentQingMeiActivity,
+            claimSeed: claimQingMeiDailySeed,
+            startBrew: (ingredients: Array<{ uid: string, count: number }>) => startQingMeiBrew(ingredients),
+            continueBrew: continueQingMeiBrew,
+            settleBrew: settleQingMeiBrew,
+            getServerTimeSec,
+            log,
+        });
+    }
+    try {
+        await qingMeiAutomation.runQingMeiAutomation({
+            claimSeed: automation.qingmei_auto_claim_seed === true,
+            brewSell: automation.qingmei_auto_brew_sell === true,
+        });
+    } catch (e: any) {
+        log('活动', `琼酿换万金自动任务失败: ${e.message}`, {
+            module: 'activity',
+            event: '琼酿换万金自动',
+            result: 'error',
+        });
+    }
+}
+
+function stopQingMeiTimer(): void {
+    workerScheduler.clear('qingmei_initial');
+    workerScheduler.clear('qingmei_interval');
+}
+
+function startQingMeiTimer(): void {
+    stopQingMeiTimer();
+    if (!loginReady || !isQingMeiAutomationEnabled(getAutomation())) return;
+    // 首跑 260s，避开登录后节令/旅行/宠物等首轮同步。
+    workerScheduler.setTimeoutTask('qingmei_initial', 260000, () => {
+        runExclusiveAutomationTask('qingmei', runQingMeiTick).catch(() => null);
+    });
+    workerScheduler.setIntervalTask('qingmei_interval', QINGMEI_CHECK_INTERVAL_MS, () => {
+        runExclusiveAutomationTask('qingmei', runQingMeiTick).catch(() => null);
+    }, { phaseMs: QINGMEI_CHECK_PHASE_MS });
+}
+
 function stopRareShopTimer(): void {
     workerScheduler.clear('rare_shop_interval');
     workerScheduler.clear('rare_shop_after_save');
@@ -1036,12 +1098,14 @@ function startBusinessLoops(): void {
     startMysteryShopTimer();
     startRareShopTimer();
     startSolarCalendarTimer();
+    startQingMeiTimer();
     startActivityAutomationTimer();
     startMugeAutomationTimer();
     startCloseFriendTimer(workerScheduler, () => loginReady);
     startTravelTimer(workerScheduler, () => loginReady);
     startChuanshuAutomationTimer(workerScheduler, () => loginReady);
     startPetFeedCheckTimer();
+    startPetCareTimer(workerScheduler, () => loginReady);
 }
 
 function runMysteryShopTick(): Promise<void> {
@@ -1198,12 +1262,14 @@ function applyRuntimeConfig(snapshot: any, syncNow: boolean = false): number {
                 });
             }
             startSolarCalendarTimer();
+            startQingMeiTimer();
             startActivityAutomationTimer();
             startMugeAutomationTimer();
             startCloseFriendTimer(workerScheduler, () => loginReady);
             startTravelTimer(workerScheduler, () => loginReady);
             startChuanshuAutomationTimer(workerScheduler, () => loginReady);
             startPetFeedCheckTimer();
+            startPetCareTimer(workerScheduler, () => loginReady);
             // 化肥自动购买检测：原来只在 startFarmCheckLoop（登录/启动）建一次，
             // 而两个开关默认都是关的，登录时定时器根本不会建；之后在面板打开开关
             // 也不会再调用，功能永远不启动，间隔改了也不生效。这里随配置下发重建
@@ -1768,6 +1834,7 @@ function onKickout(payload: any): void {
  * 已经自己拿了 runExclusiveAutomationTask，外层这层锁只对写操作有意义。
  */
 const READ_ONLY_PANEL_METHODS: ReadonlySet<string> = new Set([
+    'rawProto',
     'getDecorState',
     'getPetShop',
     'getPetDecor',
@@ -2447,6 +2514,38 @@ async function handleApiCall(msg: any): Promise<void> {
                     const price = Number(args && args[2]) || 0;
                     const buyNum = Number(args && args[3]) || 0;
                     result = await require('../services/skin-shop').buyShopGoods(shopId, goodsId, price, buyNum);
+                    break;
+                }
+                case 'rawProto': {
+                    // 调试抓包：在持有连接的 worker 线程裸发任意协议，返回原始回包 hex。
+                    // 仅用于本地验证字段语义，用完即从面板调用侧撤掉。
+                    const { sendMsgAsync } = require('../utils/network');
+                    const service = String((args && args[0]) || '');
+                    const methodName = String((args && args[1]) || '');
+                    const hex = String((args && args[2]) || '').replace(/[^0-9a-f]/gi, '');
+                    const timeoutMs = Math.min(Math.max(Number(args && args[3]) || 20000, 1000), 60000);
+                    if (!service || !methodName) throw new Error('rawProto: 缺少 service/method');
+                    const body = Buffer.from(hex, 'hex');
+                    let reply: Buffer = Buffer.alloc(0);
+                    let serverErrorCode = 0;
+                    let serverErrorMessage = '';
+                    try {
+                        const sent = await sendMsgAsync(service, methodName, body, timeoutMs);
+                        reply = Buffer.from((sent && sent.body) || []);
+                        serverErrorCode = Number((sent && sent.meta && sent.meta.error_code) || 0);
+                    } catch (e: any) {
+                        if (e && e.name === 'GatewayError') {
+                            serverErrorCode = Number(e.code) || 0;
+                            serverErrorMessage = String(e.errorMessage || '');
+                        } else {
+                            throw e;
+                        }
+                    }
+                    result = {
+                        service, method: methodName, sentLen: body.length, sentHex: body.toString('hex'),
+                        replyLen: reply.length, replyHex: reply.toString('hex'), replyB64: reply.toString('base64'),
+                        serverErrorCode, serverErrorMessage,
+                    };
                     break;
                 }
                 default:

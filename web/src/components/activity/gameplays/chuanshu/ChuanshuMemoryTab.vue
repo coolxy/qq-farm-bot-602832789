@@ -286,6 +286,21 @@ function artStyle(card: TravelCardDto) {
 function stars(count: number) {
   return '★'.repeat(Math.max(1, Math.min(5, count || 1)))
 }
+
+/** 文创藏品品质，与图鉴一致：普通 / 稀有 / 珍品 / 天工 + 对应色标 */
+const COLLECTION_RARITY_NAMES = ['', '普通', '稀有', '珍品', '天工']
+const COLLECTION_RARITY_COLORS: Record<number, string> = {
+  1: 'var(--ui-primary)',
+  2: 'var(--ui-blue)',
+  3: 'var(--ui-violet)',
+  4: 'var(--ui-warning)',
+}
+function collectionRarityName(rarity: number) {
+  return COLLECTION_RARITY_NAMES[rarity] || ''
+}
+function collectionRarityColor(rarity: number) {
+  return COLLECTION_RARITY_COLORS[rarity] || 'var(--ui-primary)'
+}
 </script>
 
 <template>
@@ -549,6 +564,8 @@ function stars(count: number) {
             <div class="sview__tags">
               <span class="sview__tag">{{ pickedCard.city || '四川' }}</span>
               <span class="sview__tag sview__tag--soft">{{ pickedCard.owned ? '已收录' : '未收录' }}</span>
+              <!-- 自己的持有张数来自卡册回包（GetCardBook，权威来源），背包兜底 -->
+              <span v-if="pickedCard.owned" class="sview__tag sview__tag--hold">自己持有 {{ pickedCard.count }} 张</span>
             </div>
             <h3>{{ pickedCard.name }}</h3>
             <p class="sview__desc">
@@ -611,12 +628,18 @@ function stars(count: number) {
                 </span>
               </button>
             </div>
-            <p class="share__tip">
-              <template v-if="holders.length">
-                {{ holders.length }} 位好友持有这张卡 ·
-              </template>
-              重复卡赠出后自己仍保留一张
-            </p>
+            <div class="share__tip">
+              <!-- 自己的持有数来自卡册（GetCardBook）；好友持卡数来自服务器 GetFriendCardCounts，
+                   但服务端不按卡区分、多数账号只下发可交易位，故只数 count>0 的真实持有者。 -->
+              <p>自己持有 {{ pickedCard.count }} 张<template v-if="askRows.length"> · 服务器返回 {{ askRows.length }} 位好友持有这张卡</template></p>
+              <!-- 把两个入口的禁用原因直接写出来，按钮灰着也知道为什么 -->
+              <p class="share__why">
+                赠送：{{ giftBlocked() || `自己留 1 张后可赠出（今日剩 ${quota?.giveLeft ?? 0} 次）` }}
+              </p>
+              <p class="share__why">
+                索要：{{ askBlocked() || `向持有这张卡的好友索要（今日剩 ${quota?.askLeft ?? 0} 次）` }}
+              </p>
+            </div>
 
             <!-- 收件箱：好友赠来的卡与好友发起的求卡。没有消息时整块隐藏 -->
             <div v-if="inbox.length" class="inbox">
@@ -678,7 +701,6 @@ function stars(count: number) {
           >
             <img v-if="pickedCollection.image" :src="travelAsset(pickedCollection.image)" alt="">
             <span v-else class="collect__mark">藏</span>
-            <span class="sview__star">{{ stars(pickedCollection.starLevel || (pickedCollection.activated ? 1 : pickedCollection.rarity)) }}</span>
           </div>
           <div class="sview__body">
             <div class="sview__tags">
@@ -686,7 +708,14 @@ function stars(count: number) {
               <span class="sview__tag sview__tag--soft">{{ pickedCollection.activated ? '已激活' : pickedCollection.owned ? '已收集' : '未收集' }}</span>
               <span v-if="pickedCollection.displayed" class="sview__tag sview__tag--active">展示中</span>
             </div>
-            <h3>{{ pickedCollection.name }}</h3>
+            <h3 class="sview__name">
+              <b
+                v-if="collectionRarityName(pickedCollection.rarity)"
+                class="sview__rarity"
+                :style="{ '--rarity-accent': collectionRarityColor(pickedCollection.rarity) }"
+              >{{ collectionRarityName(pickedCollection.rarity) }}</b>
+              {{ pickedCollection.name }}
+            </h3>
             <p v-if="pickedCollection.effectDesc" class="sview__effect">
               {{ pickedCollection.effectDesc }}
             </p>
@@ -706,10 +735,12 @@ function stars(count: number) {
                 <dt>当前星级</dt>
                 <dd>{{ pickedCollection.starLevel || 1 }} / {{ pickedCollection.maxStarLevel || 5 }}</dd>
               </div>
-              <div v-if="pickedCollection.nextStarCosts?.length">
-                <dt>{{ pickedCollection.activated ? '升星材料' : '激活材料' }}</dt>
+              <div v-if="pickedCollection.nextStarCosts?.length" class="sview__rows-cost">
+                <dt>{{ pickedCollection.activated ? '升至下一星需要' : '激活需要' }}</dt>
                 <dd class="sview__costs">
-                  <span v-for="cost in pickedCollection.nextStarCosts" :key="cost.itemId">{{ cost.name }} ×{{ cost.count }}</span>
+                  <span v-for="cost in pickedCollection.nextStarCosts" :key="cost.itemId">
+                    <img v-if="cost.image" :src="cost.image" alt="">{{ cost.name }}<b>×{{ Number(cost.count).toLocaleString() }}</b>
+                  </span>
                 </dd>
               </div>
             </dl>
@@ -912,6 +943,8 @@ function stars(count: number) {
 }
 .memory__body--cards > .memory__side > .panel {
   padding: 13px;
+  background: var(--ui-surface-solid);
+
   background: color-mix(in srgb, var(--ui-surface-soft) 42%, var(--ui-surface-solid));
   box-shadow: none;
 }
@@ -1027,6 +1060,9 @@ function stars(count: number) {
   position: relative;
   aspect-ratio: 16 / 11;
   overflow: hidden;
+  background: radial-gradient(circle at 26% 22%, var(--ui-surface-soft), transparent 62%),
+    linear-gradient(150deg, var(--ui-surface-solid), var(--ui-surface-soft));
+
   background:
     radial-gradient(circle at 26% 22%, color-mix(in srgb, var(--card-tone) 45%, transparent), transparent 62%),
     linear-gradient(150deg, color-mix(in srgb, var(--card-tone) 24%, var(--ui-surface-solid)), var(--ui-surface-soft));
@@ -1045,12 +1081,16 @@ function stars(count: number) {
   place-items: center;
   font-size: 44px;
   font-weight: 700;
+  color: var(--card-tone);
+
   color: color-mix(in srgb, var(--card-tone) 42%, transparent);
   content: '';
 }
 .card__watermark::after {
   content: var(--card-initial);
   letter-spacing: 2px;
+  text-shadow: 0 2px 8px var(--ui-surface-soft);
+
   text-shadow: 0 2px 8px color-mix(in srgb, var(--card-tone) 26%, transparent);
 }
 .card__stars {
@@ -1062,6 +1102,8 @@ function stars(count: number) {
   font-size: 10px;
   letter-spacing: 1px;
   color: #fff;
+  background: var(--card-tone);
+
   background: color-mix(in srgb, var(--card-tone) 82%, #000 6%);
 }
 /* 新收录未查看的角标（卡册 field 3 = 1） */
@@ -1263,8 +1305,12 @@ function stars(count: number) {
   gap: 9px;
   margin: 0 0 12px;
   padding: 8px 11px;
+  border: 1px dashed var(--ui-border);
+
   border: 1px dashed color-mix(in srgb, var(--chuanshu-accent) 32%, var(--ui-border));
   border-radius: 10px;
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--chuanshu-accent-soft) 40%, transparent);
 }
 .chip__art {
@@ -1331,6 +1377,8 @@ function stars(count: number) {
 }
 .collect:hover {
   transform: translateY(-1px);
+  border-color: var(--ui-border);
+
   border-color: color-mix(in srgb, var(--collect-tone) 40%, var(--ui-border));
 }
 .collect__art {
@@ -1340,6 +1388,10 @@ function stars(count: number) {
   aspect-ratio: 1 / 1;
   border-radius: 10px;
   overflow: hidden;
+  background: radial-gradient(circle at 50% 38%,
+    var(--ui-surface-soft),
+    var(--ui-surface-soft));
+
   background: radial-gradient(circle at 50% 38%,
     color-mix(in srgb, var(--collect-tone) 22%, transparent),
     color-mix(in srgb, var(--collect-tone) 8%, transparent));
@@ -1352,6 +1404,8 @@ function stars(count: number) {
 .collect__mark {
   font-size: 22px;
   font-weight: 700;
+  color: var(--collect-tone);
+
   color: color-mix(in srgb, var(--collect-tone) 60%, var(--ui-subtle));
 }
 .collect__name {
@@ -1364,7 +1418,11 @@ function stars(count: number) {
   color: var(--ui-subtle);
 }
 .collect--owned {
+  border-color: var(--ui-border);
+
   border-color: color-mix(in srgb, var(--collect-tone) 46%, var(--ui-border));
+  background: var(--ui-surface-solid);
+
   background: color-mix(in srgb, var(--collect-tone) 10%, var(--ui-surface-solid));
 }
 .collect--owned .collect__state {
@@ -1425,6 +1483,8 @@ function stars(count: number) {
   font-size: 17px;
   line-height: 1;
   color: var(--ui-muted);
+  background: var(--ui-surface-solid);
+
   background: color-mix(in srgb, var(--ui-surface-solid) 82%, transparent);
   cursor: pointer;
 }
@@ -1438,6 +1498,9 @@ function stars(count: number) {
   place-items: center;
   flex: none;
   width: 210px;
+  background: radial-gradient(circle at 50% 42%, var(--ui-surface-soft), transparent 68%),
+    linear-gradient(160deg, var(--ui-surface-soft), var(--ui-surface-soft));
+
   background:
     radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--collect-tone) 30%, transparent), transparent 68%),
     linear-gradient(160deg, color-mix(in srgb, var(--collect-tone) 14%, var(--ui-surface-soft)), var(--ui-surface-soft));
@@ -1446,6 +1509,8 @@ function stars(count: number) {
   width: 84%;
   height: 84%;
   object-fit: contain;
+  filter: drop-shadow(0 10px 18px var(--ui-surface-soft));
+
   filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--collect-tone) 26%, transparent));
 }
 .sview__star {
@@ -1458,6 +1523,8 @@ function stars(count: number) {
   font-size: 11px;
   letter-spacing: 2px;
   color: #fff;
+  background: var(--collect-tone);
+
   background: color-mix(in srgb, var(--collect-tone) 78%, #000 8%);
 }
 .sview__body {
@@ -1466,6 +1533,9 @@ function stars(count: number) {
   gap: 8px;
   flex: 1;
   min-width: 0;
+  /* 手机端弹层是 column 布局：flex 子项默认 min-height:auto 无法收缩，
+     文字区会被大图挤出可视区（表现为“图片盖住文字”）。设 0 才能正常内部滚动。 */
+  min-height: 0;
   padding: 22px 22px 20px;
   overflow-y: auto;
 }
@@ -1477,21 +1547,52 @@ function stars(count: number) {
   padding: 2px 9px;
   border-radius: 999px;
   font-size: 10.5px;
+  color: var(--collect-tone);
+
   color: color-mix(in srgb, var(--collect-tone) 86%, #000 10%);
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--collect-tone) 14%, transparent);
 }
 .sview__tag--soft {
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
 }
+.sview__tag--hold {
+  color: var(--chuanshu-accent, #c96a35);
+  background: var(--ui-surface-soft);
+
+  background: color-mix(in srgb, var(--chuanshu-accent, #c96a35) 12%, transparent);
+}
 .sview__tag--active {
   color: #fff;
   background: var(--ui-primary);
 }
+/* 升星材料：与图鉴藏品详情「升至下一星需要」保持一致的官方图标胶囊标签 */
 .sview__costs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 6px;
+}
+.sview__costs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  color: var(--ui-muted);
+  background: var(--ui-surface-solid);
+  font-size: 12px;
+}
+.sview__costs b {
+  color: var(--ui-ink);
+  font-weight: var(--fw-600);
+  font-variant-numeric: tabular-nums;
+}
+.sview__costs img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 .sview__actions {
   display: flex;
@@ -1534,10 +1635,30 @@ function stars(count: number) {
   color: var(--ui-ink);
   letter-spacing: 0.5px;
 }
+.sview__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* 品质标签：与图鉴藏品详情一致，带底色的小色标 */
+.sview__rarity {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: var(--fw-600);
+  line-height: 18px;
+  color: var(--rarity-accent);
+  background: var(--ui-surface-soft);
+
+  background: color-mix(in srgb, var(--rarity-accent) 13%, transparent);
+}
 .sview__effect {
   margin: 0;
   font-size: 12px;
   font-weight: 600;
+  color: var(--collect-tone);
+
   color: color-mix(in srgb, var(--collect-tone) 78%, var(--ui-ink));
 }
 .sview__desc {
@@ -1572,6 +1693,15 @@ function stars(count: number) {
   font-size: 12px;
   color: var(--ui-ink);
 }
+/* 升星材料标题较长，单独占一行避免被 60px 的 dt 挤成两行 */
+.sview__rows-cost {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.sview__rows-cost dt {
+  width: auto;
+}
 @keyframes sview-fade {
   from { opacity: 0; }
 }
@@ -1579,12 +1709,23 @@ function stars(count: number) {
   from { opacity: 0; transform: translateY(8px) scale(0.985); }
 }
 @media (max-width: 640px) {
+  /* 手机端卡片宽度用 100%（=100vw-40px，扣掉弹层左右各 20px padding），
+     不再超出 grid 容器 → place-items:center 能真正居中、不偏右；文字也不挤 */
   .sview__card {
     flex-direction: column;
-  }
-  .sview__art {
     width: 100%;
-    height: 190px;
+  }
+  /* 文创藏品：原图仅 100×100，用约 160px 方图居中，避免铺满时过高又发糊 */
+  .sview__art {
+    width: min(160px, 42%);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    align-self: center;
+    margin-inline: auto;
+  }
+  .sview__art img {
+    width: 100%;
+    height: 100%;
   }
 }
 /* 明信片详情：竖版卡面 + 碎片进度 + 好友持卡 */
@@ -1608,7 +1749,7 @@ function stars(count: number) {
 .sview__art--card img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   filter: none;
 }
 .sview__art--card.is-locked img {
@@ -1731,7 +1872,11 @@ function stars(count: number) {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .share__btn:hover:not(:disabled) {
+  border-color: var(--ui-border);
+
   border-color: color-mix(in srgb, var(--collect-tone) 45%, var(--ui-border));
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--collect-tone) 7%, var(--ui-surface-soft));
 }
 .share__btn:disabled {
@@ -1749,11 +1894,19 @@ function stars(count: number) {
   font-weight: 700;
 }
 .share__ico--gift {
+  color: rgb(78, 155, 95);
+
   color: color-mix(in srgb, #4e9b5f 86%, #000 10%);
+  background: rgba(78, 155, 95, 0.15);
+
   background: color-mix(in srgb, #4e9b5f 15%, transparent);
 }
 .share__ico--ask {
+  color: var(--collect-tone);
+
   color: color-mix(in srgb, var(--collect-tone) 88%, #000 8%);
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--collect-tone) 16%, transparent);
 }
 .share__text {
@@ -1778,6 +1931,12 @@ function stars(count: number) {
   line-height: 1.6;
   color: var(--ui-subtle);
 }
+.share__tip p {
+  margin: 0;
+}
+.share__why {
+  color: var(--ui-muted);
+}
 .holders__head {
   display: flex;
   align-items: baseline;
@@ -1793,15 +1952,21 @@ function stars(count: number) {
 .holders__act {
   flex: none;
   padding: 3px 9px;
+  border: 1px solid var(--ui-surface-soft);
+
   border: 1px solid color-mix(in srgb, var(--ui-ink) 16%, transparent);
   border-radius: 999px;
   font-size: 11px;
   line-height: 1.5;
   color: var(--ui-ink);
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-ink) 4%, transparent);
   cursor: pointer;
 }
 .holders__act:hover:not(:disabled) {
+  border-color: var(--ui-accent);
+
   border-color: color-mix(in srgb, var(--ui-accent, #b98a3f) 60%, transparent);
   color: var(--ui-accent, #b98a3f);
 }
@@ -1818,6 +1983,8 @@ function stars(count: number) {
 .inbox {
   margin-top: 12px;
   padding-top: 10px;
+  border-top: 1px dashed var(--ui-surface-soft);
+
   border-top: 1px dashed color-mix(in srgb, var(--ui-ink) 12%, transparent);
 }
 .inbox__list {
@@ -1834,6 +2001,8 @@ function stars(count: number) {
   gap: 8px;
   padding: 6px 8px;
   border-radius: 9px;
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-ink) 4%, transparent);
 }
 .inbox__tag {
@@ -1877,6 +2046,8 @@ function stars(count: number) {
   border-radius: 9px;
   font-size: 11px;
   color: var(--ui-ink);
+  background: rgba(185, 138, 63, 0.12);
+
   background: color-mix(in srgb, #b98a3f 12%, transparent);
 }
 /* 选人面板：叠在详情之上，固定高度内滚动，好友再多也不会把弹层撑破 */
@@ -1976,6 +2147,8 @@ function stars(count: number) {
   outline: none;
 }
 .picker__search input:focus {
+  border-color: var(--collect-tone);
+
   border-color: color-mix(in srgb, var(--collect-tone) 50%, var(--ui-border));
 }
 .picker__list {
@@ -2042,15 +2215,21 @@ function stars(count: number) {
 .picker__act {
   flex: none;
   padding: 3px 10px;
+  border: 1px solid var(--ui-surface-soft);
+
   border: 1px solid color-mix(in srgb, var(--ui-ink) 16%, transparent);
   border-radius: 999px;
   font-size: 10.5px;
   line-height: 1.5;
   color: var(--ui-ink);
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-ink) 4%, transparent);
   cursor: pointer;
 }
 .picker__act:hover:not(:disabled) {
+  border-color: var(--collect-tone);
+
   border-color: color-mix(in srgb, var(--collect-tone) 55%, transparent);
   color: var(--collect-tone);
 }
@@ -2066,9 +2245,15 @@ function stars(count: number) {
   color: var(--ui-subtle);
 }
 @media (max-width: 640px) {
-  .sview__card--card .sview__art {
+  /* 明信片册：卡片宽度 100%（=100vw-40px），不超出弹层 padding → 真正居中不偏右 */
+  .sview__card--card {
     width: 100%;
-    aspect-ratio: 16 / 10;
+  }
+  .sview__card--card .sview__art {
+    width: min(150px, 40%);
+    aspect-ratio: 3 / 4;
+    align-self: center;
+    margin-inline: auto;
   }
 }
 
@@ -2102,15 +2287,23 @@ function stars(count: number) {
   width: 100%;
   min-height: 84px;
   padding: 13px 15px;
+  border: 1px solid var(--ui-border);
+
   border: 1px solid color-mix(in srgb, #d8b98a 34%, var(--ui-border));
   border-radius: 14px;
+  background: linear-gradient(180deg, rgb(255, 253, 247), rgb(253, 246, 231));
+
   background: linear-gradient(180deg, color-mix(in srgb, #fffdf7 78%, var(--ui-surface-solid)), color-mix(in srgb, #fdf6e7 70%, var(--ui-surface-solid)));
   text-align: left;
   cursor: pointer;
   transition: box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
 }
 .diary:hover {
+  border-color: rgb(181, 133, 74);
+
   border-color: color-mix(in srgb, #b5854a 52%, var(--ui-border));
+  box-shadow: 0 6px 16px rgba(120, 90, 45, 0.14);
+
   box-shadow: 0 6px 16px color-mix(in srgb, #785a2d 14%, transparent);
 }
 .diary:focus-visible {
@@ -2170,15 +2363,21 @@ function stars(count: number) {
   font-size: 9.5px;
   font-style: normal;
   color: #6f57ad;
+  background: rgba(139, 116, 201, 0.16);
+
   background: color-mix(in srgb, #8b74c9 16%, transparent);
 }
 .diary__stamp {
   flex: none;
   padding: 3px 7px;
+  border: 1px solid rgba(192, 138, 82, 0.46);
+
   border: 1px solid color-mix(in srgb, #c08a52 46%, transparent);
   border-radius: 50%;
   font-size: 8.5px;
   line-height: 1.1;
+  color: rgba(176, 123, 66, 0.82);
+
   color: color-mix(in srgb, #b07b42 82%, transparent);
   transform: rotate(-9deg);
 }
@@ -2296,6 +2495,8 @@ function stars(count: number) {
   border-radius: 999px;
   font-style: normal;
   color: #6f57ad;
+  background: rgba(139, 116, 201, 0.16);
+
   background: color-mix(in srgb, #8b74c9 16%, transparent);
 }
 .dview__text {

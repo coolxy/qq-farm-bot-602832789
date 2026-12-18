@@ -25,6 +25,31 @@ export interface RanchPolicyState {
   usage: Record<string, string>;
 }
 
+/**
+ * 宠物游历托管策略存档（对齐 evolution `pet-travel.js` 的 settings / record）。
+ *
+ * - `policy`：evolution 的 defaultPolicy 全量字段（smart / dailyGold / autoClaim / …）。
+ * - `revision` / `seq`：revision 每次保存自增（前端拿它做乐观锁）；seq 由动作提交自增，
+ *   参与 stamp 计算，任何一次写动作后旧 stamp 都会失效。
+ * - `spent` / `fragmentsSpent`：当日已花金币与已用碎片（跨日由 `day` 清零）。
+ * - `seenLetters`：已领取过的来信 key。本地 `ClaimLetter` 请求体不带 letter_id
+ *   （只发 {letter_state:1}），用记录避开同一封信反复展示「可领取」。
+ * - `uids`：同游好友 key（fingerprint）→ uid 反查表。前端的策略名单存的是 key，
+ *   投影到扁平开关 `travel_auto_invite_uids/accept_uids` 时只认纯 uid。
+ * - `recent`：最近一次动作结果（前端 `state.recent` 展示用）。
+ */
+export interface PetTravelPolicyState {
+  policy: Record<string, any>;
+  revision: number;
+  seq: number;
+  day: string;
+  spent: number;
+  fragmentsSpent: number;
+  seenLetters: string[];
+  uids: Record<string, string>;
+  recent: { message: string; source?: string; at?: number } | null;
+}
+
 export interface AutomationConfig extends RanchAutomationConfig {
   farm: boolean;
   farm_harvest_tiangong: boolean;
@@ -112,6 +137,10 @@ export interface AutomationConfig extends RanchAutomationConfig {
   solar_calendar_claim_events: boolean;
   solar_calendar_claim_seasons: boolean;
   solar_calendar_answer_quiz: boolean;
+  /** 琼酿换万金：每天自动领取黑布林种子 */
+  qingmei_auto_claim_seed: boolean;
+  /** 琼酿换万金：有黑布林时自动三轮酿造，分享后按 1.5 倍出售 */
+  qingmei_auto_brew_sell: boolean;
   // 密友自动化：对选定密友放农场级互动道具、领取互动/等级奖励；间隔由用户自定。
   close_friend_auto_enabled: boolean;
   /** 执行间隔（分钟），5 ~ 1440，默认 30。 */
@@ -239,10 +268,18 @@ export interface AutomationConfig extends RanchAutomationConfig {
   travel_auto_claim_book_progress: boolean;
   /** 自动激活文创藏品（0→1 星，只激活不升星） */
   travel_auto_activate_collection: boolean;
+  /** 藏品总评分达标后自动领取对应档位的评分奖励（一次打包领取所有达标档） */
+  travel_auto_claim_collection_score: boolean;
   /** 自动邀请同游：只在出发后 60 分钟窗口内、且只邀请白名单里的好友 */
   travel_auto_invite: boolean;
   /** 自动接受同游邀请：只接受白名单里的好友，自己已在旅行中时不接受 */
   travel_auto_accept_invite: boolean;
+  /** 宠物看护自动化：剩余时长低于目标时自动补狗粮（背包优先，不足时按允许的币种买） */
+  pet_auto_feed: boolean;
+  /** 目标看护时长（天，1~30，默认 3）：低于该值才补，不会一路堆到 30 天上限 */
+  pet_auto_feed_target_days: number;
+  /** 允许用点券(1002)买狗粮；默认关，关闭时只认金币(1001)，钻石永不自动花 */
+  pet_auto_feed_use_coupon: boolean;
   /** 自动邀请白名单（好友 uid；空列表=一个都不邀请，不是「全部」） */
   travel_auto_invite_uids: string[];
   /** 自动接受白名单（好友 uid；空列表=一个都不接受） */
@@ -286,6 +323,8 @@ export interface AccountConfig {
    * 执行侧再由 `services/ranch/policy.ts` 的投影器落到本地开关上。
    */
   ranchPolicy: RanchPolicyState;
+  /** 宠物游历托管策略（evolution `pet-travel.js` 的 policy / revision / 账本）。 */
+  petTravelPolicy: PetTravelPolicyState;
   plantingStrategy: PlantingStrategy;
   preferredSeedId: number;
   /** 宠物资本模式：按作物成熟时间自动派出守护宠物。 */

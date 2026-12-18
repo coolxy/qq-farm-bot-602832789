@@ -1155,6 +1155,7 @@ function cancel() {
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_settle" label="自动领取游历结算 / 日记奖励" />
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_initial" label="自动领取初始道具（见面礼）" />
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_card" label="自动收取好友赠送的明信片" />
+                  <BaseSwitch v-model="automation.automation.travel_auto_claim_collection_score" label="自动领取藏品评分奖励" />
                 </div>
 
                 <div v-if="automation.automation.travel_auto_enabled" class="border-t border-gray-100 pt-3 space-y-3 dark:border-gray-700">
@@ -1345,6 +1346,35 @@ function cancel() {
                 </p>
               </section>
 
+              <!-- 宠物看护自动化（上游 2026-12-18 新增）：按目标看护天数补狗粮，与上面的「宠物喂食」是两条链路。 -->
+              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+                <div>
+                  <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                    宠物看护自动化
+                  </div>
+                  <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    看护剩余时长不足时自动补狗粮：背包优先，不足时按允许的币种买 1 份；点券开关打开时组合包会一次全喂完。30 分钟一轮，一轮最多买 1 份。
+                  </div>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <BaseSwitch v-model="automation.automation.pet_auto_feed" label="看护不足时自动买狗粮并喂食" />
+                  <BaseSwitch v-model="automation.automation.pet_auto_feed_use_coupon" label="允许用点券购买狗粮" />
+                </div>
+                <div v-if="automation.automation.pet_auto_feed" class="grid gap-3 sm:grid-cols-2">
+                  <BaseInput
+                    v-model.number="automation.automation.pet_auto_feed_target_days"
+                    label="目标看护时长（天）"
+                    type="number"
+                    :min="1"
+                    :max="30"
+                    :step="1"
+                  />
+                </div>
+                <p v-if="automation.automation.pet_auto_feed" class="text-xs text-gray-500 dark:text-gray-400">
+                  默认只使用金币购买狗粮。打开「允许用点券购买狗粮」后才会花点券（1002），同档次优先点券；点券买的是 1/3/5 天组合包（共 9 天），触发时会把背包里可用狗粮一次全部喂完（不按缺口截断，仍受 30 天上限约束）。钻石与币种未确认的商品一律不买，余额不足直接跳过。没有上场犬只时不喂食。
+                </p>
+              </section>
+
               <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
                 <div>
                   <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
@@ -1474,6 +1504,22 @@ function cancel() {
               <MilkTeaActivityPanel v-if="!milkTeaEnded" v-model:automation="automation" />
 
               <YishuHuanfuActivityPanel v-if="!yishuEnded" v-model:automation="automation" />
+
+              <!-- 琼酿换万金（上游 2026-12-18 新增活动）：黑布林种子 + 三轮酿造 + 分享出售。 -->
+              <section class="border border-emerald-100 rounded-lg p-4 space-y-3 dark:border-emerald-900/40">
+                <div>
+                  <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                    琼酿换万金
+                  </div>
+                  <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    10 分钟检查一次；黑布林种子按天领取，领过不会重复发请求。有黑布林时自动全选投入，逐轮酿造至第 3 轮后执行分享并以 1.5 倍奖励出售；若上次中途中断，会从当前轮次继续完成。
+                  </div>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <BaseSwitch v-model="automation.automation.qingmei_auto_claim_seed" label="每天自动领取黑布林种子" />
+                  <BaseSwitch v-model="automation.automation.qingmei_auto_brew_sell" label="自动三轮酿造并在分享后出售" />
+                </div>
+              </section>
             </div>
           </div>
           <footer class="flex justify-end gap-2 border-t bg-gray-50/70 px-5 py-4 dark:border-gray-700 dark:bg-gray-900/20 sm:px-6">

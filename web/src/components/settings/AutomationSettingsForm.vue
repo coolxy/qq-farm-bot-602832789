@@ -723,6 +723,32 @@ const ranchFeedStages = [
       </details>
     </SettingsSection>
 
+    <!-- ==================== 活动：琼酿换万金 ==================== -->
+    <SettingsSection
+      v-if="!inRanch"
+      id="auto-qingmei"
+      :data-nav="nav ? '琼酿换万金' : undefined"
+      title="琼酿换万金"
+      subtitle="每天自动领取黑布林种子；有黑布林时自动完成三轮酿造并分享出售"
+      icon="i-carbon-chemistry"
+      tone="green"
+    >
+      <div class="automation-grid automation-grid--wide">
+        <div class="automation-setting-item">
+          <BaseSwitch v-model="settings.automation.qingmei_auto_claim_seed" label="每天自动领取黑布林种子" />
+        </div>
+        <div class="automation-setting-item">
+          <BaseSwitch v-model="settings.automation.qingmei_auto_brew_sell" label="自动三轮酿造并在分享后出售" />
+        </div>
+      </div>
+      <details class="automation-notes">
+        <summary>运行细节</summary>
+        <p>
+          10 分钟检查一次；黑布林种子按天领取，领过不会重复发请求。有黑布林时自动全选投入，逐轮酿造至第 3 轮后执行分享并以 1.5 倍奖励出售；若上次中途中断，会从当前轮次继续完成。
+        </p>
+      </details>
+    </SettingsSection>
+
     <!-- ==================== 常驻玩法：宠物旅行自动化 ==================== -->
     <SettingsSection
       v-if="!inRanch"
@@ -757,6 +783,9 @@ const ranchFeedStages = [
         </div>
         <div class="automation-setting-item">
           <BaseSwitch v-model="settings.automation.travel_auto_activate_collection" label="自动激活收集到的文创藏品" />
+        </div>
+        <div class="automation-setting-item">
+          <BaseSwitch v-model="settings.automation.travel_auto_claim_collection_score" label="自动领取藏品评分奖励" />
         </div>
       </div>
 
@@ -905,13 +934,57 @@ const ranchFeedStages = [
             食物优先选已解锁的高等级：库存为 0 时按上面允许使用的货币买 1 份，买完重读状态确认库存才出发；货币不在允许列表里就往下找下一份食物。玩具只从有库存的里挑，全没库存就不带玩具出发。领取、出发、购买都串行执行，笔间隔 800ms，整轮和其它自动任务共用同一把锁。
           </p>
           <p>
-            图鉴进度奖励达标就自动领取（已领档位不会重复领）；文创藏品收集到后自动激活（只点亮到 1 星，后续升星仍需手动确认材料）。这两项每 30 分钟检查一次，避免频繁读取卡册 / 藏品列表触发网关限流；也可以在「个人 → 宠物 → 旅行 → 旅行纪念」里手动领取和激活。
+            图鉴进度奖励达标就自动领取（已领档位不会重复领）；文创藏品收集到后自动激活（只点亮到 1 星，后续升星仍需手动确认材料）；藏品总评分达标后自动领取对应档位的评分奖励（一次打包领取所有达标档）。这三项每 30 分钟检查一次，避免频繁读取卡册 / 藏品列表触发网关限流；也可以在「个人 → 宠物 → 旅行 → 旅行纪念」里手动领取和激活。
           </p>
         </details>
       </div>
       <p v-else class="mt-3 text-xs text-gray-500 dark:text-gray-400">
         关闭后可在「个人 → 宠物 → 旅行」里手动出发与领取游历结算。
       </p>
+    </SettingsSection>
+
+    <!-- ==================== 常驻玩法：宠物看护自动化 ==================== -->
+    <SettingsSection
+      v-if="!inRanch"
+      id="auto-pet-care"
+      :data-nav="nav ? '宠物看护自动化' : undefined"
+      title="宠物看护自动化"
+      subtitle="看护剩余时长不足时自动补狗粮：背包优先，不足时按允许的币种买 1 份；点券开关打开时组合包会一次全喂完"
+      icon="i-fa-solid-paw"
+      tone="green"
+    >
+      <div class="automation-grid automation-grid--wide">
+        <div class="automation-setting-item">
+          <BaseSwitch v-model="settings.automation.pet_auto_feed" label="看护不足时自动买狗粮并喂食" />
+        </div>
+        <div class="automation-setting-item">
+          <BaseSwitch v-model="settings.automation.pet_auto_feed_use_coupon" label="允许用点券购买狗粮" />
+        </div>
+      </div>
+      <div v-if="settings.automation.pet_auto_feed" class="automation-subpanel">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <BaseInput
+            v-model.number="settings.automation.pet_auto_feed_target_days"
+            label="目标看护时长 (天)"
+            type="number"
+            min="1"
+            max="30"
+            step="1"
+          />
+        </div>
+        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          默认只使用金币购买狗粮。打开「允许用点券购买狗粮」后才会花点券(1002)，同档次优先点券；点券买的是 1/3/5 天组合包（共 9 天），触发时会把背包里可用狗粮一次全部喂完（不按缺口截断，仍受 30 天上限约束）。钻石与币种未确认的商品一律不买，余额不足直接跳过。没有上场犬只时不喂食。
+        </p>
+      </div>
+      <details class="automation-notes">
+        <summary>运行细节与花费限制</summary>
+        <p>
+          30 分钟检查一轮，首跑在连接就绪后约 4 分钟，与其它自动任务共用同一把锁。看护剩余时长低于目标天数才动作：先用背包里已有的狗粮，不超 30 天上限；背包没有可用狗粮时，才从商城 / 宠物店找白名单币种（默认只有金币，可开点券）的狗粮买 1 份，买完重读背包确认库存再喂食。点券开关打开时，买到 / 背包里的狗粮（1 天 + 3 天 + 5 天 = 9 天）会一次全部喂完；关闭时仍按缺口只挑一份喂。一轮最多买 1 份，失败只记日志，下一轮再说。
+        </p>
+        <p>
+          目标时长是触发阈值而不是充值量：默认 3 天，低于才动作；开启点券开关后一次组合包全用完约 +9 天，之后等剩余降到低于 3 天再补下一包，不会堆到 30 天上限。喂食走官方狗盆的 DogService.AddFood，与手动在「个人 → 宠物 → 看护」里选狗粮是同一个接口。
+        </p>
+      </details>
     </SettingsSection>
 
     <!-- ==================== 农场：密友自动化 ==================== -->
@@ -1139,6 +1212,8 @@ const ranchFeedStages = [
   padding: 9px 11px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-strong);
+
   background: color-mix(in srgb, var(--ui-surface-strong) 58%, transparent);
 }
 
@@ -1156,14 +1231,20 @@ const ranchFeedStages = [
   gap: 12px;
   padding: 12px;
   border-radius: 8px;
+  background: var(--ui-surface-strong);
+
   background: color-mix(in srgb, var(--ui-surface-strong) 62%, transparent);
 }
 
 .automation-subpanel--green {
+  background: var(--ui-primary-soft);
+
   background: color-mix(in srgb, var(--ui-primary-soft) 70%, transparent);
 }
 
 .automation-subpanel--blue {
+  background: var(--ui-blue-soft);
+
   background: color-mix(in srgb, var(--ui-blue-soft) 55%, transparent);
 }
 
@@ -1220,6 +1301,8 @@ const ranchFeedStages = [
   padding: 12px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-surface-soft) 78%, transparent);
 }
 
@@ -1328,10 +1411,14 @@ const ranchFeedStages = [
 }
 
 .travel-whitelist__row:not(.travel-whitelist__row--head):hover {
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-primary-soft) 45%, transparent);
 }
 
 .travel-whitelist__row.is-picked {
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-primary-soft) 28%, transparent);
 }
 

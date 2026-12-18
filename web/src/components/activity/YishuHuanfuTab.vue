@@ -1013,9 +1013,17 @@ function scanAgo() {
    不在 .yshf-page 内，所以两组选择器都要声明同一套变量。 */
 .yshf-page,
 .exchange-dialog {
+  --yshf-panel-bg: var(--ui-surface-solid);
+
   --yshf-panel-bg: color-mix(in srgb, var(--ui-surface-solid) 72%, transparent);
+  --yshf-card-bg: var(--ui-surface-solid);
+
   --yshf-card-bg: color-mix(in srgb, var(--ui-warning) 5%, var(--ui-surface-solid));
+  --yshf-soft-bg: var(--ui-surface-soft);
+
   --yshf-soft-bg: color-mix(in srgb, var(--ui-ink) 5%, transparent);
+  --yshf-chip-bg: var(--ui-warning-soft);
+
   --yshf-chip-bg: color-mix(in srgb, var(--ui-warning) 12%, transparent);
 }
 
@@ -1069,6 +1077,8 @@ function scanAgo() {
   padding: 6px 14px 6px 8px;
   border-radius: 999px;
   background: var(--yshf-panel-bg);
+  border: 1px solid var(--ui-border);
+
   border: 1px solid color-mix(in srgb, var(--ui-warning) 20%, var(--ui-border));
 }
 
@@ -1245,6 +1255,8 @@ function scanAgo() {
   flex: none;
   padding: 6px 16px;
   border-radius: 999px;
+  border: 1px solid var(--ui-warning);
+
   border: 1px solid color-mix(in srgb, var(--ui-warning) 55%, transparent);
   background: var(--ui-surface-solid);
   color: var(--ui-warning);
@@ -1491,6 +1503,8 @@ function scanAgo() {
 
 .yshf-button.ghost {
   background: var(--yshf-chip-bg);
+  border-color: var(--ui-surface-soft);
+
   border-color: color-mix(in srgb, var(--ui-warning) 45%, transparent);
   color: var(--ui-warning);
 }
@@ -1606,6 +1620,8 @@ function scanAgo() {
   flex: none;
   min-width: 64px;
   padding: 6px 12px;
+  border: 1px solid var(--ui-surface-soft);
+
   border: 1px solid color-mix(in srgb, var(--yshf-accent-soft) 45%, transparent);
   border-radius: 999px;
   background: transparent;
@@ -1616,6 +1632,8 @@ function scanAgo() {
 }
 
 .compare-remove:hover:not(:disabled) {
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--yshf-accent-soft) 10%, transparent);
 }
 
@@ -1763,6 +1781,8 @@ function scanAgo() {
   width: 100%;
   min-height: 28px;
   padding: 5px 0;
+  border: 1px solid var(--ui-surface-soft);
+
   border: 1px solid color-mix(in srgb, var(--ui-warning) 45%, transparent);
   border-radius: 999px;
   background: var(--yshf-chip-bg);
@@ -1899,6 +1919,8 @@ function scanAgo() {
   width: min(420px, 100%);
   padding: 18px 20px 16px;
   border-radius: 18px;
+  background: var(--ui-surface-solid);
+
   background: color-mix(in srgb, var(--ui-warning) 4%, var(--ui-surface-solid));
   box-shadow: var(--ui-shadow-lg);
   border: 1px solid var(--ui-border);

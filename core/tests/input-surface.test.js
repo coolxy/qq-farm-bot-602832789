@@ -240,6 +240,10 @@ const INPUT_SURFACE = [
     // count 走 Math.floor + 1~one_buy_count 区间校验，所以按 int 登记。
     ['activity-center/travel-routes.ts', 'goodsId', 'body', 'text', 'service', ['src/services/activity-center/travel.ts', '商品不存在或已下架']],
     ['activity-center/travel-routes.ts', 'count', 'body', 'int', 'service', ['src/services/activity-center/travel.ts', '购买数量需在']],
+    // 宠物游历面板（evolution 契约）：cursor 是纯数字页码，card 必须落在本期图册白名单内；
+    // policy / action 的整个请求体原样交给 pet-travel.ts 逐项校验（不是逐字段读取，不产生接入点）。
+    ['activity-center/pet-travel-routes.ts', 'cursor', 'query', 'int', 'service', ['src/services/activity-center/pet-travel.ts', '日记页码无效']],
+    ['activity-center/pet-travel-routes.ts', 'card', 'query', 'int', 'service', ['src/services/activity-center/pet-travel.ts', '请选择本期图册中的明信片']],
     ['activity-center/weather-routes.ts', 'count', 'body', 'ignored', 'route'],
     ['activity-center/weather-routes.ts', 'friendGid', 'body', 'int', 'service', ['src/services/weather-activity.ts', 'positiveDecimal(friendGidInput']],
     ['activity-center/weather-routes.ts', 'friendGids', 'body', 'int-list', 'service', ['src/services/weather-activity.ts', 'scanFriendGids(friendGidsInput']],

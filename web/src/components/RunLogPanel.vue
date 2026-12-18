@@ -656,6 +656,7 @@ function formatLogTime(timeStr: string) {
   border-radius: 9999px;
   padding: 3px 9px;
   font-size: 12px;
+  background: var(--ui-primary-soft);
   background: color-mix(in srgb, var(--ui-primary) 12%, transparent);
   color: var(--ui-primary);
 }
@@ -769,6 +770,7 @@ function formatLogTime(timeStr: string) {
   margin: 0 8px 6px 40px;
   padding: 6px 8px;
   border-radius: 6px;
+  background: var(--ui-surface-strong);
   background: color-mix(in srgb, var(--ui-surface-strong) 60%, transparent);
 }
 .run-log-expanded__row {
@@ -789,6 +791,7 @@ function formatLogTime(timeStr: string) {
 }
 .log-row--warn {
   border-left-color: var(--ui-warning);
+  background: var(--ui-warning-soft);
   background: color-mix(in srgb, var(--ui-warning-soft) 70%, transparent);
 }
 .log-row--warn .log-row__tag {
@@ -796,6 +799,7 @@ function formatLogTime(timeStr: string) {
 }
 .log-row--error {
   border-left-color: var(--ui-danger);
+  background: var(--ui-danger-soft);
   background: color-mix(in srgb, var(--ui-danger-soft) 80%, transparent);
 }
 .log-row--error .log-row__tag,
@@ -813,6 +817,7 @@ function formatLogTime(timeStr: string) {
   border-radius: 999px;
   font-size: 12px;
   color: var(--ui-ink);
+  background: var(--ui-surface-strong);
   background: color-mix(in srgb, var(--ui-surface-strong) 82%, transparent);
   border: 1px solid var(--ui-border);
   backdrop-filter: blur(4px);

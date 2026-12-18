@@ -176,7 +176,7 @@ function createTravelService(deps: any) {
         let value = 0;
         let shift = 0;
         for (const byte of raw) {
-            value += (byte & 0x7F) * 2 ** shift;
+            value += (byte & 0x7f) * 2 ** shift;
             if (byte & 0x80) {
                 shift += 7;
                 if (shift > 35) break;
@@ -253,7 +253,7 @@ function createTravelService(deps: any) {
         if (rest <= 0n) fail('好友 uid 无效', 'TRAVEL_INPUT_INVALID');
         const bytes: number[] = [];
         while (rest >= 128n) {
-            bytes.push(Number(rest & 0x7Fn) | 0x80);
+            bytes.push(Number(rest & 0x7fn) | 0x80);
             rest >>= 7n;
         }
         bytes.push(Number(rest));
@@ -278,10 +278,10 @@ function createTravelService(deps: any) {
         const out: Record<string, any> = {};
         for (const def of Object.values(fields)) if (def.repeated) out[def.name] = [];
         function varint(pos: number): { value: bigint; next: number } {
-            let value = 0n; let shift = 0n; let p = pos;
+            let value = 0n, shift = 0n, p = pos;
             while (p < raw.length && shift < 70n) {
                 const byte = raw[p++];
-                value |= BigInt(byte & 0x7F) << shift;
+                value |= BigInt(byte & 0x7f) << shift;
                 if ((byte & 0x80) === 0) return { value, next: p };
                 shift += 7n;
             }
@@ -1680,16 +1680,14 @@ function createTravelService(deps: any) {
     }
 
     /**
-     * ClaimBookProgressReward 请求体：`08 00 10 <档位序号>`。
+     * ClaimBookProgressReward 请求体：官方客户端固定发送 `08 00 10 01`（field1=0、field2=1）。
      *
-     * 抓包 gate-obt 15:06/15:08 的请求体 4B 被 TSDK 加密（两次连接密文都是 e9f85060），
-     * 用 cryptoWasm.decryptBuffer 还原后是 `08001001`：
-     *   field1 = 0（固定值，和回包 album.book=1 不是同一路语义，按客户端原样发）
-     *   field2 = 1（档位序号，1 = 门槛 5 种的档）
-     * 所以既不能传门槛 5，也不能省掉 field1 的显式 0（proto3 编码会把 0 省略掉），按字节拼。
+     * 2026-12-18 最新抓包（3333.har）：进度 12/40 时点第 2 档奖励，官方客户端请求体解密后
+     * 仍是 `08001001`，回包 `album.claimed=[1,2]`，说明由服务端按账号进度领取下一档，
+     * 客户端不传档位序号。此前按 `08 <tier> 10 01` 拼包属于字段误判，多档时不再使用。
      */
-    function claimProgressPayload(tier: number): Buffer {
-        return Buffer.from([0x08, 0x00, 0x10, tier & 0x7F]);
+    function claimProgressPayload(): Buffer {
+        return Buffer.from([0x08, 0x00, 0x10, 0x01]);
     }
 
     /** 「已领取」类拒绝是幂等终态，不该当成失败让自动化每轮重试。 */
@@ -1703,9 +1701,9 @@ function createTravelService(deps: any) {
      * 发 ClaimBookProgressReward，返回回包 body 或「已领取」终态。
      * 回包 album.claimed 是序号列表，顺手记进 claimedLocal，供 GetCardBook 不返 albums 时兜底。
      */
-    async function sendClaimBookProgress(tier: number): Promise<{ body?: Buffer; alreadyClaimed: boolean }> {
+    async function sendClaimBookProgress(): Promise<{ body?: Buffer; alreadyClaimed: boolean }> {
         try {
-            const { body, meta } = await sendMsgAsync(CARD_BOOK_SERVICE, 'ClaimBookProgressReward', claimProgressPayload(tier));
+            const { body, meta } = await sendMsgAsync(CARD_BOOK_SERVICE, 'ClaimBookProgressReward', claimProgressPayload());
             // 生产网络层对非零 error_code 直接抛错，测试桩按 meta 回传，两条路径统一在这里收敛
             const errorCode = Number(meta?.error_code ?? 0);
             if (errorCode !== 0) {
@@ -1724,10 +1722,10 @@ function createTravelService(deps: any) {
 
     /**
      * 领取四川图鉴进度奖励（CardBookService.ClaimBookProgressReward）。
-     * 2026-12-15 抓包（gate-obt 15:06/15:08）：
-     *   请求 4B 密文 → 解密 `08001001`；回包 26B 明文
-     *   {items:[{id:1002, count:200}], album:{book:1, claimed:[1]}}。
-     * 由此定死：档位传**序号**（传门槛 5 会被判 1000020 参数错误），回包 claimed 也是序号。
+     * 2026-12-18 抓包（3333.har）：官方客户端点第 2 档也固定发 `08001001`，
+     * 回包 {items:[{id:1002, count:200}], album:{book:1, claimed:[1,2]}}。
+     * 服务端按账号当前可领进度逐档发放奖励，claimed 是已领档位序号列表；
+     * 若还有更早未领档位，重复固定请求直到目标档位出现在 claimed 中。
      */
     async function claimBookProgressReward(targetInput: unknown) {
         const target = Number(targetInput);
@@ -1740,23 +1738,48 @@ function createTravelService(deps: any) {
                 fail('协议类型缺失: ClaimBookProgressReward', 'TRAVEL_PROTO_MISSING');
             const tier = bookTierIndex(target);
             if (!tier) fail('无效的图鉴进度档位', 'TRAVEL_INPUT_INVALID');
-            const result = await sendClaimBookProgress(tier);
-            if (result.alreadyClaimed) {
-                claimedLocal.add(target);
-                return { ok: true, alreadyClaimed: true, target, tier, claimed: [target], items: [] };
+            const maxAttempts = Math.max(1, (catalog.collection_rewards || []).length);
+            const claimedSet = new Set<number>();
+            const items: any[] = [];
+            let achieved = false;
+            let alreadyClaimed = false;
+            let previousKey = '';
+            for (let attempt = 0; attempt < maxAttempts; attempt++) {
+                const result = await sendClaimBookProgress();
+                if (result.alreadyClaimed) {
+                    alreadyClaimed = true;
+                    claimedLocal.add(target);
+                    claimedSet.add(target);
+                    achieved = true;
+                    break;
+                }
+                const reply = replyType.decode(result.body || new Uint8Array());
+                const claimed = [...claimedTargets(reply?.album?.claimed)].sort((a: number, b: number) => a - b);
+                for (const value of claimed) {
+                    claimedSet.add(value);
+                    claimedLocal.add(value);
+                }
+                for (const item of reply?.items || []) {
+                    const id = str(item.id ?? item.item_id);
+                    items.push({
+                        id,
+                        count: num(item.count),
+                        name: String(catalog.item_names?.[id] || ''),
+                    });
+                }
+                const key = [...claimedSet].sort((a: number, b: number) => a - b).join(',');
+                if (claimed.includes(target)) {
+                    achieved = true;
+                    break;
+                }
+                // 回包没有新增已领档位时停止重试，避免对同一状态反复发请求。
+                if (key === previousKey) break;
+                previousKey = key;
             }
-            const reply = replyType.decode(result.body || new Uint8Array());
-            const claimed = [...claimedTargets(reply?.album?.claimed)].sort((a: number, b: number) => a - b);
-            for (const value of claimed.length ? claimed : [target]) claimedLocal.add(value);
-            const items = (reply?.items || []).map((item: any) => {
-                const id = str(item.id ?? item.item_id);
-                return {
-                    id,
-                    count: num(item.count),
-                    name: String(catalog.item_names?.[id] || ''),
-                };
-            });
-            return { ok: true, alreadyClaimed: false, target, tier, claimed: claimed.length ? claimed : [target], items };
+            if (!achieved)
+                fail('未领取到目标图鉴进度奖励', 'TRAVEL_REJECTED');
+            const claimed = [...claimedSet].sort((a: number, b: number) => a - b);
+            return { ok: true, alreadyClaimed, target, tier, claimed: claimed.length ? claimed : [target], items };
         });
     }
 

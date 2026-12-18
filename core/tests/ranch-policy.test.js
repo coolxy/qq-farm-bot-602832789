@@ -19,8 +19,9 @@ test('策略默认关闭，槽位数量与 evolution 一致（18 个）', () => 
 test('元数据从本地游戏配置派生：幼崽栏舍类型与升级上限', () => {
     assert.ok(Object.keys(policy.cubTypes).length > 0, 'cubTypes 不能为空');
     assert.ok(['1', '2'].includes(String(Object.values(policy.cubTypes)[0])), '栏舍类型只能是 1 或 2');
-    // 窝/棚配置最大等级都是 8，牧草机也是 8 —— 本地没有喂食机设施类型，取两者最大值。
-    assert.equal(policy.maxUpgradeLevel, 8);
+    // 窝 / 棚 / 喂食机配置最大等级都是 10（上游 2026-12-18 补齐 9、10 级），
+    // 动物培育所只有 1 级 —— 本地没有喂食机设施类型，取各类型最大值。
+    assert.equal(policy.maxUpgradeLevel, 10);
     assert.ok(Object.keys(policy.targetTypes.cubs).length > 0);
 });
 

@@ -1,4 +1,4 @@
-import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, CapitalModeConfig, FertilizerLandType, IntervalConfig, PlantingStrategy, QuietHoursConfig, RanchPolicyState } from '../../types/config';
+import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, CapitalModeConfig, FertilizerLandType, IntervalConfig, PetTravelPolicyState, PlantingStrategy, QuietHoursConfig, RanchPolicyState } from '../../types/config';
 export {};
 
 const sharedState = require('./shared-state');
@@ -19,6 +19,7 @@ const {
     normalizeBagSeedLandTypes,
     normalizeBagSeedFallbackStrategy,
     normalizeIntervals,
+    normalizePetTravelPolicyState,
     normalizeTimeString,
     normalizeAutoAcceptFriendMinLevel,
     normalizeAutoAcceptHarvestStealHarvest,
@@ -149,6 +150,9 @@ function getConfigSnapshot(accountId?: unknown): AccountConfig & { ui: typeof gl
         autoAcceptHarvestStealEnabled: !!cfg.autoAcceptHarvestStealEnabled,
         autoAcceptHarvestStealHarvest: cfg.autoAcceptHarvestStealHarvest,
         autoAcceptHarvestStealSteal: cfg.autoAcceptHarvestStealSteal,
+        // 宠物游历托管策略：主进程写入后要随 config_sync 送进 worker 内存，
+        // 否则 worker 里的 getPetTravelPolicyState() 只能读到启动时的旧副本。
+        petTravelPolicy: normalizePetTravelPolicyState(cfg.petTravelPolicy),
         ui: { ...globalConfig.ui },
     } as any;
 }
@@ -374,6 +378,11 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
         );
     }
 
+    if (cfg.petTravelPolicy !== undefined && cfg.petTravelPolicy !== null && typeof cfg.petTravelPolicy === 'object') {
+        // config_sync 到 worker 时 persist=false 只改内存副本；主进程落盘仍走 setPetTravelPolicyState。
+        next.petTravelPolicy = normalizePetTravelPolicyState(cfg.petTravelPolicy, next.petTravelPolicy);
+    }
+
     setAccountConfigSnapshot(accountId, next, persist);
     const theme = String(cfg.ui?.theme || '').toLowerCase();
     if ((theme === 'dark' || theme === 'light') && globalConfig.ui.theme !== theme) {
@@ -426,6 +435,30 @@ function setRanchPolicyState(accountId: unknown, state: RanchPolicyState): Ranch
     next.ranchPolicy = state;
     setAccountConfigSnapshot(accountId, next, true);
     return getRanchPolicyState(accountId);
+}
+
+/** 宠物游历托管策略存档（evolution `pet-travel.js` 的 policy + revision / 账本）。 */
+function getPetTravelPolicyState(accountId?: unknown): PetTravelPolicyState {
+    const state = getAccountConfigSnapshot(accountId).petTravelPolicy;
+    return {
+        policy: { ...(state?.policy || {}) },
+        revision: Number(state?.revision) || 0,
+        seq: Number(state?.seq) || 0,
+        day: String(state?.day || ''),
+        spent: Number(state?.spent) || 0,
+        fragmentsSpent: Number(state?.fragmentsSpent) || 0,
+        seenLetters: Array.isArray(state?.seenLetters) ? [...state.seenLetters] : [],
+        uids: { ...(state?.uids || {}) },
+        recent: state?.recent ? { ...state.recent } : null,
+    };
+}
+
+function setPetTravelPolicyState(accountId: unknown, state: PetTravelPolicyState): PetTravelPolicyState {
+    const current = getAccountConfigSnapshot(accountId);
+    const next = normalizeAccountConfig(current, sharedState.accountFallbackConfig);
+    next.petTravelPolicy = state;
+    setAccountConfigSnapshot(accountId, next, true);
+    return getPetTravelPolicyState(accountId);
 }
 
 function getPlantingStrategy(accountId?: unknown): PlantingStrategy {
@@ -795,6 +828,8 @@ module.exports = {
     setCapitalMode,
     getRanchPolicyState,
     setRanchPolicyState,
+    getPetTravelPolicyState,
+    setPetTravelPolicyState,
     getPlantingStrategy,
     getBagSeedPriority,
     getBagSeedMultiLandReservationEnabled,

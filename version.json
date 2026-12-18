@@ -1,12 +1,28 @@
 {
   "major": 3,
   "minor": 67,
-  "patch": 1,
-  "build": 386,
-  "version": "3.67.1",
-  "updatedAt": "2026-12-16T22:25:38.709Z",
+  "patch": 3,
+  "build": 388,
+  "version": "3.67.3",
+  "updatedAt": "2026-12-18T13:41:14.172Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.67.3",
+      "build": 388,
+      "date": "2026-12-18",
+      "summary": "同步上游 li/main（fbbf74c6 → 486791d2，37 提交）并保留本地改动",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.2",
+      "build": 387,
+      "date": "2026-12-18",
+      "summary": "宠物游历页一比一复刻 evolution 版（含托管策略与 /api/activity/pet-travel）",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.67.1",
       "build": 386,

@@ -24,10 +24,13 @@ watch(() => props.src, () => failed.value = false)
 
 <style scoped>
 .item-image {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
   overflow: hidden;
+  background: var(--ui-surface-strong);
+
   background: color-mix(in srgb, var(--ui-surface-strong) 72%, transparent);
   border: 1px solid rgba(125, 101, 68, 0.14);
   border-radius: 8px;
@@ -47,7 +50,18 @@ watch(() => props.src, () => failed.value = false)
   height: 64px;
 }
 .item-image--lg {
-  width: clamp(112px, 18vw, 164px);
-  height: clamp(112px, 18vw, 164px);
+  /* 用容器宽度约束而非 vw：面板拉大时 18vw 会撑到 164px 超出卡片展示框，
+     改用 min(100%, 148px) + padding-bottom 撑正方形（iOS 16 下 aspect-ratio
+     在嵌套布局会异常拉高，padding-bottom 更稳）。 */
+  width: min(100%, 148px);
+  height: 0;
+  padding-bottom: min(100%, 148px);
+}
+.item-image--lg img {
+  position: absolute;
+  top: 6%;
+  left: 6%;
+  width: 88%;
+  height: 88%;
 }
 </style>

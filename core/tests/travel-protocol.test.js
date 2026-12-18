@@ -1143,11 +1143,12 @@ test('名单里没有的 uid 才回退好友列表，且十分钟内只拉一次
 });
 
 /**
- * 四川图鉴进度奖励（2026-12-15 gate-obt 15:06/15:08 抓包）：
- * 请求体 4B 密文 e9f85060 用 cryptoWasm 还原成 `08001001`——field_1 固定 0、field_2 是档位序号。
- * 之前按「门槛 5」发 `08051001` 会被判 1000020 参数错误，这条用例把字节钉死。
+ * 四川图鉴进度奖励（2026-12-15 gate-obt 15:06/15:08 抓包，2026-12-16 实测修正）：
+ * 请求体 4B 密文 e9f85060 用 cryptoWasm 还原成 `08001001`——field_1 是档位序号（抓包时为 0/1，第 1 档），
+ * field_2 固定 1。真正语义是 field1=档位序号、field2=1：第 1 档两种解读字节恰好相同，
+ * 第 2 档起必须发 `08 02 10 01`，旧字节 `08 00 10 02` 会被判 1000020 参数错误。
  */
-test('领取图鉴进度奖励按解密抓包发 08001001，claimed 序号映射回门槛', async () => {
+test('领取图鉴进度奖励固定发 08001001，claimed 序号映射回门槛', async () => {
     const types = await loadTypes();
     const harness = buildHarness(types, {
         ...replies,
@@ -1158,6 +1159,7 @@ test('领取图鉴进度奖励按解密抓包发 08001001，claimed 序号映射
 
     const sent = harness.sent.filter(row => row.method === 'ClaimBookProgressReward');
     assert.equal(sent.length, 1);
+    // 抓包解密是 08001001：官方客户端固定发送 08 00 10 01，不传档位序号
     assert.equal(sent[0].body.toString('hex'), '08001001');
     assert.equal(result.alreadyClaimed, false);
     assert.equal(result.tier, 1);
@@ -1167,16 +1169,17 @@ test('领取图鉴进度奖励按解密抓包发 08001001，claimed 序号映射
     assert.equal(Number(result.items[0].count), 200);
 });
 
-test('第二档发 08001002（序号 2），第三档是 08001003', async () => {
+test('第二档/第三档仍固定发送 08001001（官方客户端 3333.har 实测）', async () => {
     const types = await loadTypes();
-    for (const [target, hex] of [[10, '08001002'], [20, '08001003']]) {
+    for (const [target, claimedTier] of [[10, 2], [20, 3]]) {
+        const replyHex = `0a1108ea0710c801188092b8c398feffffff011205080112010${claimedTier}`;
         const harness = buildHarness(types, {
             ...replies,
-            ClaimBookProgressReward: '0a1108ea0710c801188092b8c398feffffff0112050801120102',
+            ClaimBookProgressReward: replyHex,
         });
         await harness.service.claimBookProgressReward(undefined, target);
         const sent = harness.sent.filter(row => row.method === 'ClaimBookProgressReward');
-        assert.equal(sent[0].body.toString('hex'), hex);
+        assert.equal(sent[0].body.toString('hex'), '08001001');
     }
 });
 

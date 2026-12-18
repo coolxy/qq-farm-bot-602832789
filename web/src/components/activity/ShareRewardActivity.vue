@@ -502,6 +502,8 @@ onUnmounted(() => sequence++)
 }
 
 .tier-row.is-ready {
+  border-color: var(--ui-border);
+
   border-color: color-mix(in srgb, var(--ui-primary) 40%, var(--ui-border));
   background: var(--ui-primary-soft);
 }
@@ -550,6 +552,8 @@ onUnmounted(() => sequence++)
 }
 
 .tier-reward:hover {
+  border-color: var(--ui-border);
+
   border-color: color-mix(in srgb, var(--ui-primary) 40%, var(--ui-border));
 }
 

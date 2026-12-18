@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 const srcRoot = fileURLToPath(new URL('../src', import.meta.url))
 const TEMPLATE = /<template>([\s\S]*)<\/template>\s*(?:<script|<style|$)/
 // 固定高度 / 弹层类组件不需要滚动
-const EXEMPT = new Set(['FarmPageHeader', 'ShopBuyDialog', 'BaseDialog', 'NModal', 'NDialog', 'Teleport', 'Transition'])
+const EXEMPT = new Set(['FarmPageHeader', 'ShopBuyDialog', 'BaseDialog', 'ConfirmModal', 'NModal', 'NDialog', 'Teleport', 'Transition'])
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

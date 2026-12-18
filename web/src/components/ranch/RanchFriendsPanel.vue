@@ -664,6 +664,8 @@ async function reloadList() {
 
 .friends__search:focus-within {
   border-color: var(--ui-primary);
+  box-shadow: 0 0 0 3px var(--ui-primary-soft);
+
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-primary) 14%, transparent);
 }
 
@@ -703,6 +705,8 @@ async function reloadList() {
 }
 
 .friend-card.is-expanded {
+  border-color: var(--ui-border);
+
   border-color: color-mix(in srgb, var(--ui-primary) 32%, var(--ui-border));
 }
 
@@ -726,11 +730,15 @@ async function reloadList() {
 }
 
 .friend-open:not(:disabled):hover {
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-surface-soft) 60%, transparent);
 }
 
 .friend-open:focus-visible,
 .friend-blacklist-btn:focus-visible {
+  outline: 2px solid var(--ui-primary);
+
   outline: 2px solid color-mix(in srgb, var(--ui-primary) 55%, transparent);
   outline-offset: 2px;
 }
@@ -823,6 +831,8 @@ async function reloadList() {
 .friend-blacklist-btn {
   height: 22px;
   padding: 0 10px;
+  border: 1px solid var(--ui-surface-soft);
+
   border: 1px solid color-mix(in srgb, var(--ui-danger) 35%, transparent);
   border-radius: 7px;
   color: var(--ui-danger);
@@ -835,16 +845,22 @@ async function reloadList() {
 }
 
 .friend-blacklist-btn:hover {
+  background: var(--ui-danger-soft);
+
   background: color-mix(in srgb, var(--ui-danger) 18%, transparent);
 }
 
 .friend-blacklist-btn.is-out {
   color: var(--ui-primary);
+  border-color: var(--ui-surface-soft);
+
   border-color: color-mix(in srgb, var(--ui-primary) 35%, transparent);
   background: var(--ui-primary-soft);
 }
 
 .friend-blacklist-btn.is-out:hover {
+  background: var(--ui-primary-soft);
+
   background: color-mix(in srgb, var(--ui-primary) 18%, transparent);
 }
 
@@ -900,6 +916,8 @@ async function reloadList() {
   gap: 14px;
   padding: 16px 18px 18px;
   border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-surface-soft) 55%, transparent);
 }
 
@@ -1071,6 +1089,8 @@ async function reloadList() {
   border: 1px dashed var(--ui-border-strong);
   border-radius: 10px;
   color: var(--ui-subtle);
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-surface-soft) 50%, transparent);
   font-size: 13px;
   text-align: center;
@@ -1100,7 +1120,11 @@ async function reloadList() {
 }
 
 .shelf.is-stealable {
+  border-color: var(--ui-border);
+
   border-color: color-mix(in srgb, var(--ui-primary) 42%, var(--ui-border));
+  background: var(--ui-surface-soft);
+
   background: color-mix(in srgb, var(--ui-primary-soft) 45%, var(--ui-surface-soft));
 }
 
