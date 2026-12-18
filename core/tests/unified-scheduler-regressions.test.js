@@ -96,3 +96,22 @@ test('nextChecks 注释与两条独立到期线一致，不再宣称同一轮好
     assert.match(nextChecks, /stealRemainSec,/, '偷菜倒计时取独立到期线');
     assert.match(worker, /nextStealRunAt = Date\.now\(\) \+ Math\.max\(1000, Math\.min\(Number\(nextStealDelayMs\)[\s\S]*watchlistWakeMs\)\)/, '偷菜到期线应取常规成熟延迟与重点监控提前唤醒的较早值');
 });
+
+// 回归（v3.67.4）：重点监控成熟快照曾被塞进 `fullStats.nextChecks`，而概览页「成熟观察」
+// 卡片读的是 status **顶层** `watchlistRipe` / `watchlistWakeBeforeMinutes`（对齐 evolution
+// worker.js 的 `stats.watchlistRipe`）。字段位置错配会让卡片永远拿不到数据、静默不渲染，
+// 且前端测试只查字符串存在、查不出位置错。这里把「顶层下发、nextChecks 内不得出现」钉死。
+test('重点监控成熟快照下发在 status 顶层，不放进 nextChecks', () => {
+    // 只切 nextChecks 对象字面量本身（到紧随其后的注释为止），否则顶层赋值语句会被切进来。
+    const nextChecksLiteral = bodyOf(worker, 'fullStats.nextChecks = {', '// 自家最近一块成熟作物的倒计时');
+    assert.doesNotMatch(nextChecksLiteral, /watchlistRipe/, 'watchlistRipe 不得塞进 nextChecks（前端读顶层）');
+    assert.doesNotMatch(nextChecksLiteral, /watchlistWakeBeforeMinutes/, 'watchlistWakeBeforeMinutes 不得塞进 nextChecks（前端读顶层）');
+
+    const syncStatus = bodyOf(worker, 'function syncStatus', 'const hash = JSON.stringify(fullStats)');
+    assert.match(syncStatus, /fullStats\.watchlistRipe = watchlistRipe/, 'watchlistRipe 必须在 syncStatus 里挂到 status 顶层');
+    assert.match(syncStatus, /fullStats\.watchlistWakeBeforeMinutes = watchlistWakeBeforeMinutes/, 'watchlistWakeBeforeMinutes 必须在 syncStatus 里挂到 status 顶层');
+
+    // 快照本身仍由 maturity-plan 产出，且必须带 gids + wakeBeforeMinutes 两个入参
+    // （不带 gids 会把非重点好友的成熟计划也当成重点监控下发）。
+    assert.match(syncStatus, /getWatchlistRipeSnapshots\(\{\s*gids:\s*watchlistGids,\s*wakeBeforeMinutes:\s*watchlistWakeBeforeMinutes\s*\}\)/, '快照必须按重点监控名单与提前唤醒分钟数过滤');
+});

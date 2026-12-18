@@ -73,6 +73,22 @@ function createDataProvider(options: DataProviderOptions) {
     const pendingStarts = new Set<string>();
 
     /**
+     * 宠物游历面板按账号缓存一份（折叠层内部无跨账号进程态，缓存只为省掉重复装配）。
+     * 运输函数绑定 accountId：游戏数据全部回 worker，策略存档留本进程。
+     */
+    const petTravelPanels = new Map<string, any>();
+
+    function petTravelPanel(accountId: string): any {
+        let panel = petTravelPanels.get(accountId);
+        if (!panel) {
+            const { createPetTravelPanel } = require('../services/activity-center/pet-travel-panel');
+            panel = createPetTravelPanel((method: string, ...args: any[]) => callWorkerApi(accountId, method, ...args));
+            petTravelPanels.set(accountId, panel);
+        }
+        return panel;
+    }
+
+    /**
      * 撤掉账号「掉线后等待重登」的定时器。
      *
      * 用户手动「停止」/「启动」/「重启」都是明确的人工意图，必须让自动重登让位：
@@ -158,15 +174,21 @@ function createDataProvider(options: DataProviderOptions) {
         clearRanchIllustratedNew: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'clearRanchIllustratedNew'),
         // 牧场托管策略（evolution `/api/ranch/automation`）。策略原文存在账号配置里，
         // 与 worker 无关，因此直接读写本地 store，账号离线也能改设置。
+        //
+        // ⚠️ 这里必须直连 `ranch/automation-settings`，不能 `require('../services/ranch')`：
+        // ranch 的 index 顶层就 require `./state` + `./actions`，那两个模块顶层又 require
+        // `utils/proto` + `utils/network` —— 主进程加载它们等于把「没有游戏连接的 proto 表」
+        // 和 network 副作用整串拉进来（`core/tests/main-process-service-purity.test.js` 会拦）。
+        // `automation-settings` 只依赖 `models/store` + `./policy`，是纯存档读写。
         getRanchAutomation: (accountRef: string) => {
             const accountId = resolveAccountRefId(accountRef);
             if (!accountId) throw new Error('Missing x-account-id');
-            return require('../services/ranch').getRanchAutomation(accountId);
+            return require('../services/ranch/automation-settings').getRanchAutomation(accountId);
         },
         setRanchAutomation: (accountRef: string, value: any) => {
             const accountId = resolveAccountRefId(accountRef);
             if (!accountId) throw new Error('Missing x-account-id');
-            const result = require('../services/ranch').setRanchAutomation(accountId, value);
+            const result = require('../services/ranch/automation-settings').setRanchAutomation(accountId, value);
             // 策略已投影到扁平开关，必须把新开关推给 worker，否则执行侧还是旧值。
             const rev = nextConfigRevision();
             broadcastConfigToWorkers(accountId);
@@ -366,32 +388,35 @@ function createDataProvider(options: DataProviderOptions) {
         claimBookProgressReward: (accountRef: string, target: unknown) => (
             callWorkerApi(resolveAccountRefId(accountRef), 'claimBookProgressReward', target)
         ),
-        // 宠物游历面板（evolution `/api/activity/pet-travel`）。策略账本在主进程 store，
-        // 行程/好友/明信片需要走本进程的 travelService（sendMsgAsync），因此全部主进程直调，不经 worker。
+        // 宠物游历面板（evolution `/api/activity/pet-travel`）。
+        // 游戏数据（行程 / 好友 / 明信片 / 地图）经 worker 往返 —— 主进程从未 loadProto()，
+        // `types` 表恒空、`sendMsgAsync` 又绑在 worker 的连接上，主进程直调只会静默空数据。
+        // 策略存档（`petTravelPolicy`）必须留在主进程读写：worker 里的 store 副本回写不了本进程，
+        // 整体搬进 worker 会让两侧 revision / seq / spent / uids 分叉，重启后被本进程那份覆盖。
         getPetTravel: (accountRef: string) => {
             const accountId = resolveAccountRefId(accountRef);
             if (!accountId) throw new Error('Missing x-account-id');
-            return require('../services/activity-center').getPetTravel(accountId);
+            return petTravelPanel(accountId).getPetTravel(accountId);
         },
         getPetDiaries: (accountRef: string, cursor: unknown) => {
             const accountId = resolveAccountRefId(accountRef);
             if (!accountId) throw new Error('Missing x-account-id');
-            return require('../services/activity-center').getPetDiaries(accountId, cursor);
+            return petTravelPanel(accountId).getPetDiaries(accountId, cursor);
         },
         getTravelFriends: (accountRef: string) => {
             const accountId = resolveAccountRefId(accountRef);
             if (!accountId) throw new Error('Missing x-account-id');
-            return require('../services/activity-center').getTravelFriends(accountId);
+            return petTravelPanel(accountId).getTravelFriends(accountId);
         },
         getTravelCards: (accountRef: string, card: unknown) => {
             const accountId = resolveAccountRefId(accountRef);
             if (!accountId) throw new Error('Missing x-account-id');
-            return require('../services/activity-center').getTravelCards(accountId, card);
+            return petTravelPanel(accountId).getTravelCards(accountId, card);
         },
         setPetTravelPolicy: (accountRef: string, request: any) => {
             const accountId = resolveAccountRefId(accountRef);
             if (!accountId) throw new Error('Missing x-account-id');
-            const result = require('../services/activity-center').setPetTravelPolicy(accountId, request);
+            const result = petTravelPanel(accountId).setPetTravelPolicy(accountId, request);
             // 策略已投影到扁平开关 `travel_auto_*`，推给 worker 让执行侧跟上。
             const rev = nextConfigRevision();
             broadcastConfigToWorkers(accountId);
@@ -400,7 +425,7 @@ function createDataProvider(options: DataProviderOptions) {
         runPetTravelAction: (accountRef: string, request: any) => {
             const accountId = resolveAccountRefId(accountRef);
             if (!accountId) throw new Error('Missing x-account-id');
-            return require('../services/activity-center').runPetTravelAction(accountId, request);
+            return petTravelPanel(accountId).runPetTravelAction(accountId, request);
         },
         giftQixiSachet: (accountRef: string, friendGid: unknown, messageTextId: unknown = 15) => (
             callWorkerApi(resolveAccountRefId(accountRef), 'giftQixiSachet', friendGid, messageTextId)

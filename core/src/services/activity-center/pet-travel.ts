@@ -13,6 +13,15 @@
  *
  * 策略原文存在账号配置 `AccountConfig.petTravelPolicy`（见 `pet-travel-policy.ts`），
  * 并投影为本地扁平自动化开关 `travel_auto_*` 由 `travel-auto.ts` 继续执行。
+ *
+ * 本文件是**进程无关的纯折叠层**：只依赖 `models/store`（策略存档）与注入的 `travel`
+ * 对象（游戏数据），自己不发任何协议。装配有两个：
+ * - 主进程：`activity-center/pet-travel-panel.ts`（`travel.*` 全部走 worker 往返）；
+ * - 单测：`core/tests/pet-travel-panel.test.js`（假 travel）。
+ *
+ * ⚠️ 不要在本文件里直接 `require('../utils/network')` / `require('../utils/proto')`：
+ * 主进程那份 `types` 表恒为空、`sendMsgAsync` 绑在 worker 的连接上，静态护栏
+ * `core/tests/main-process-service-purity.test.js` 会拦下这种写法。
  */
 import catalog from '../../activity-data/travel-2026122501.json';
 
@@ -87,26 +96,17 @@ function errCode(error: any): string {
     return matched ? matched[1] : '';
 }
 
-function currentOwner(): string {
-    try {
-        const { getUserState } = require('../../utils/network');
-        const gid = getUserState()?.gid;
-        return gid ? String(gid) : '';
-    }
-    catch {
-        return '';
-    }
-}
-
-function inQuietHours(): boolean {
-    try {
-        const { inFriendQuietHours } = require('../friend/visit-strategy');
-        return inFriendQuietHours() === true;
-    }
-    catch {
-        return false;
-    }
-}
+/**
+ * 本人 GID 与好友安静时段都**只能由装配层注入**，本文件不再自己去 require
+ * `utils/network` / `friend/visit-strategy`：
+ *
+ * - 主进程那份 `utils/network` 的 userState 恒为空，`visit-strategy` 顶层还会连带
+ *   拉进 farm / career / warehouse / network 一整串模块，主进程加载既有副作用又没数据；
+ * - 折叠层只需要「当前是谁」与「现在是不是安静时段」两个标量，由
+ *   `pet-travel-panel.ts` 从 worker 的 `getPetTravelContext` 一次带回。
+ *
+ * 缺省（未注入）一律按「未知」处理：owner='' 、quiet=false，与旧版 try/catch 兜底等价。
+ */
 
 function buildSettings(state: any) {
     return {
@@ -525,7 +525,15 @@ function buildBook(dto: any, holders: any[] | null, selected: unknown, settings:
 
 function createPetTravelService(travel: any, deps: any = {}) {
     const nowSec = () => (typeof deps.now === 'function' ? Number(deps.now()) : getServerTimeSec()) | 0;
-    const quietOf = () => (typeof deps.quiet === 'function' ? deps.quiet() === true : inQuietHours());
+    const quietOf = () => (typeof deps.quiet === 'function' ? deps.quiet() === true : false);
+    /**
+     * 本人 GID：同游联系人键 `contactKey(owner, uid)` 要用它做盐。
+     *
+     * 主进程没有游戏连接（`utils/network` 的 userState 在主进程恒为空），所以由装配层
+     * 注入 —— 主进程面板走 `pet-travel-panel.ts`，GID 由 worker 侧
+     * `getPetTravelContext` 带回。未注入时按「未知」处理（空串），不自己去 require network。
+     */
+    const ownerOf = () => (typeof deps.owner === 'function' ? String(deps.owner() || '') : '');
 
     async function getPetTravel(accountId: unknown) {
         const state = store.getPetTravelPolicyState(accountId);
@@ -535,7 +543,7 @@ function createPetTravelService(travel: any, deps: any = {}) {
                 travel.getTravelActivity(accountId),
                 Promise.resolve().then(() => travel.getTravelPass(accountId)).catch(() => null),
             ]);
-            const owner = currentOwner();
+            const owner = ownerOf();
             const now = Math.max(1, Math.floor(Number(dto?.serverTime) || nowSec()));
             return { ...settings, travel: buildTravel(dto, state, owner, now, passDto) };
         }
@@ -594,7 +602,7 @@ function createPetTravelService(travel: any, deps: any = {}) {
 
     async function getTravelFriends(accountId: unknown) {
         const state = store.getPetTravelPolicyState(accountId);
-        const owner = currentOwner();
+        const owner = ownerOf();
         const dto = await travel.getTravelActivity(accountId);
         const now = Math.max(1, Math.floor(Number(dto?.serverTime) || nowSec()));
         const quiet = quietOf();
@@ -667,7 +675,7 @@ function createPetTravelService(travel: any, deps: any = {}) {
 
     async function runPetTravelAction(accountId: unknown, request: any) {
         const rawState = store.getPetTravelPolicyState(accountId);
-        const owner = currentOwner();
+        const owner = ownerOf();
         const prevPolicy = { ...DEFAULT_PET_TRAVEL_POLICY, ...rawState.policy };
         let dto: any;
         let passDto: any = null;

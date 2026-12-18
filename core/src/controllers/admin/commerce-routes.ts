@@ -53,17 +53,40 @@ function friendlyError(error: any): { code: string; message: string } {
     return { code, message: raw || '操作失败，请刷新后重试' };
 }
 
+/**
+ * 请求已发出但回包未能确认（超时 / 连接中断 / 网关未知）。调用方必须按「结果未知」
+ * 处理，不能当明确失败去重试。牧场 `operation-state` 靠这个标记保留待核对记录。
+ */
+function isOutcomeUnknown(error: any): boolean {
+    return error?.outcomeUnknown === true;
+}
+
 function mountCommerceRoutes(app: Application, ctx: AdminContext): void {
+    // `code` 与 `errorCode` 同时下发：`errorCode` 是本文件原有的字段名（老页面在读），
+    // `code` 是牧场 / 活动侧前端统一读取的字段名（`stores/ranch-console.ts` 的
+    // 「报价已变化→重新确认」「结果未知→刷新核对」全靠它分流）。只给 errorCode 会让
+    // 这些分支永不命中——牧场操作台会退化成「所有错误都只是普通失败」。
+    const failureBody = (error: any) => {
+        const result = friendlyError(error);
+        return {
+            ok: false,
+            code: result.code,
+            error: result.message,
+            errorMessage: result.message,
+            errorCode: result.code,
+            ...(isOutcomeUnknown(error) ? { outcomeUnknown: true } : {}),
+            ...(typeof error?.pendingOperationId === 'string' && error.pendingOperationId ? { pendingOperationId: error.pendingOperationId } : {}),
+        };
+    };
     const withAccount = (handler: (accountId: string, req: Request) => Promise<any>) => {
         return async (req: Request, res: Response) => {
             const accountId = getAccId(ctx, req);
-            if (!accountId) return res.status(400).json({ ok: false, error: 'Missing x-account-id' });
+            if (!accountId) return res.status(400).json({ ok: false, code: 'MISSING_ACCOUNT', error: 'Missing x-account-id' });
             try {
                 const data = await handler(accountId, req);
                 return res.json({ ok: true, data });
             } catch (error: any) {
-                const result = friendlyError(error);
-                return res.json({ ok: false, error: result.message, errorMessage: result.message, errorCode: result.code });
+                return res.json(failureBody(error));
             }
         };
     };
@@ -73,12 +96,11 @@ function mountCommerceRoutes(app: Application, ctx: AdminContext): void {
     const withAccountRaw = (handler: (accountId: string, req: Request) => Promise<any>) => {
         return async (req: Request, res: Response) => {
             const accountId = getAccId(ctx, req);
-            if (!accountId) return res.status(400).json({ ok: false, error: 'Missing x-account-id' });
+            if (!accountId) return res.status(400).json({ ok: false, code: 'MISSING_ACCOUNT', error: 'Missing x-account-id' });
             try {
                 return res.json(await handler(accountId, req));
             } catch (error: any) {
-                const result = friendlyError(error);
-                return res.json({ ok: false, error: result.message, errorMessage: result.message, errorCode: result.code });
+                return res.json(failureBody(error));
             }
         };
     };

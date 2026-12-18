@@ -45,6 +45,36 @@ const API_CALL_TIMEOUTS_MS: Record<string, number> = {
     shareYishuHuanfuShop: 120000,
     // 主动加好友：逐条 Enter → ApplyFriend，每条间隔 2 秒，一批可能跑几分钟。
     applyFriendInvites: 10 * 60 * 1000,
+    // ── 宠物游历面板（主进程 pet-travel-panel.ts → worker 往返）────────────────
+    // 面板一次 HTTP 请求会串好几趟 IPC（刷上下文 + 行程 + 通关证 / 回忆 + 持卡人 /
+    // 动作本身），前端 `/pet-travel` 的超时是 85s（GET）/ 105s（POST），所以单趟必须
+    // 明显小于它，否则前端先断、后端还在等，用户看到的是「转圈后报错」。
+    // 上下文只读本进程标量，不需要走网关，给小值。
+    getPetTravelContext: 15000,
+    // 只读：都是单次 RPC，已在 READ_ONLY_PANEL_METHODS 里、不进自动化互斥队列。
+    getTravelActivity: 45000,
+    getTravelMemory: 45000,
+    getTravelPass: 45000,
+    getTravelDiaries: 45000,
+    getTravelCardHolders: 45000,
+    getBookProgress: 45000,
+    // 写操作：要排 runExclusiveAutomationTask 互斥队列（好友巡查等长任务可能先占着），
+    // 余量给到接近前端 POST 的 105s，留出前面几趟只读往返的时间。
+    placeTravelItem: 90000,
+    sendTravelInvite: 90000,
+    buyTravelFood: 90000,
+    claimTravelInitialItem: 90000,
+    claimTravelLetter: 90000,
+    claimTravelSettle: 90000,
+    claimTravelPass: 90000,
+    claimBookProgressReward: 90000,
+    unlockTravelCard: 90000,
+    markTravelCardsRead: 90000,
+    claimTravelCardGift: 90000,
+    agreeTravelCardRequest: 90000,
+    declineTravelCardRequest: 90000,
+    requestTravelCard: 90000,
+    giftTravelCard: 90000,
 };
 
 /**
@@ -526,13 +556,19 @@ function createWorkerManager(options: WorkerManagerOptions) {
         });
     }
 
-    function errorFromWorkerPayload(payload: any): Error & { code?: string | number; errorMessage?: string } {
+    function errorFromWorkerPayload(payload: any): Error & { code?: string | number; errorMessage?: string; outcomeUnknown?: boolean; pendingOperationId?: string } {
         if (!payload || typeof payload !== 'object') return new Error(String(payload || 'Worker API error'));
-        const error: Error & { code?: string | number; errorMessage?: string } = new Error(String(payload.message || 'Worker API error'));
+        const error: Error & { code?: string | number; errorMessage?: string; outcomeUnknown?: boolean; pendingOperationId?: string } = new Error(String(payload.message || 'Worker API error'));
         if (payload.name) error.name = String(payload.name);
         if (payload.code !== undefined && payload.code !== null && payload.code !== '') error.code = payload.code;
         const protocolMessage = payload.errorMessage ?? payload.error_message;
         if (protocolMessage !== undefined && protocolMessage !== null) error.errorMessage = String(protocolMessage);
+        // 请求已发出但回包未确认：调用方必须按「结果未知」处理，不能当明确失败去重试。
+        // 牧场 operation-state 靠这个标记保留待核对记录；丢了它，前端只会看到普通报错，
+        // 「结果未知，请刷新核对」的分支与待核对保护就都失效了。
+        if (payload.outcomeUnknown === true) error.outcomeUnknown = true;
+        // 待核对记录号：面板靠它调 `/api/ranch/acknowledge` 解除该 target 的重复提交保护。
+        if (typeof payload.pendingOperationId === 'string' && payload.pendingOperationId) error.pendingOperationId = payload.pendingOperationId;
         return error;
     }
 

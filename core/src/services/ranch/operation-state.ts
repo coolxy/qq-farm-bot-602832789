@@ -70,6 +70,10 @@ function forCurrentAccount() {
             else {
                 save(pending().map(row => row.id === record.id ? { ...row, message: String(cause.message).slice(0, 300) } : row));
                 cause.outcomeUnknown = true;
+                // 把待核对记录号一起抛出去：面板要靠它调 `/api/ranch/acknowledge` 解除
+                // 这条 target 的重复提交保护。少了它，前端只知道「结果未知」，无法定位
+                // 该解除哪一条，用户只能重启进程 + 手改数据文件。
+                cause.pendingOperationId = record.id;
             }
             throw cause;
         }

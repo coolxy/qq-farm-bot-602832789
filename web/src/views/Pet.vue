@@ -2,7 +2,7 @@
 import type { BuyDialogItem } from '@/components/commerce/ShopBuyDialog.vue'
 import type { ActivityPetDto, PetShopGoodsDto } from '@/stores/commerce'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
 import PetShopPanel from '@/components/commerce/PetShopPanel.vue'
@@ -24,7 +24,7 @@ const petStore = usePetStore()
 const commerceStore = useCommerceStore()
 const toast = useToastStore()
 const { currentAccountId } = storeToRefs(accountStore)
-const { snapshot, dogs, foods, protectLogs, loading, usingFood, operatingDogId, protectLogsLoading, capitalMode } = storeToRefs(petStore)
+const { snapshot, dogs, foods, protectLogs, loading, usingFood, operatingDogId, protectLogsLoading, capitalMode, claimingGifts, giftError } = storeToRefs(petStore)
 const { petShop, purchasingGoodsId, error: commerceStoreError } = storeToRefs(commerceStore)
 // 「宠物装扮」原在「个人 → 宠物 → 商店」（上游），本地宠物相关玩法统一收在宠物页；兼容 /game-mall?tab=petshop 的跳转。
 const PET_TABS: PetTab[] = ['pets', 'travel', 'shop', 'logs', 'capital']
@@ -32,6 +32,26 @@ const tab = ref<PetTab>(PET_TABS.includes(route.query.tab as PetTab) ? route.que
 const feedCounts = reactive<Record<number, number>>({})
 const capitalDraft = reactive({ enabled: false, dogId: 0, leadSeconds: 10 })
 const savingCapital = ref(false)
+
+/**
+ * 牧场概览「守卫犬与喂食」的落点。
+ *
+ * evolution 的 `views/Ranch.vue:96` 跳 `/activity?panel=dog`，由 `Activity.vue` 里的
+ * `GameUpdatePanel` 读 `$route.query.panel === 'dog'` 展开守卫犬区并 `scrollIntoView`。
+ * 本地没有 `GameUpdatePanel.vue`，守卫犬状态 / 喂食补给 / 同气连枝礼包都落在本页「宠物管理」
+ * 页签右侧那块，所以牧场概览改为跳 `/pet?section=feed`，由这里滚动到喂食补给区。
+ *
+ * 必须监听 `route.query.section` 而不只读一次：牧场概览 → 本页是同路由不同 query 的跳转，
+ * 组件不会重新挂载，只读一次会漏掉第二次点击。
+ */
+const feedSection = ref<HTMLElement | null>(null)
+async function focusFeedSection() {
+  if (route.query.section !== 'feed')
+    return
+  tab.value = 'pets'
+  await nextTick()
+  feedSection.value?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+}
 
 const tabs: { key: PetTab, label: string, icon: string }[] = [
   { key: 'pets', label: '宠物管理', icon: 'i-fas-paw' },
@@ -52,6 +72,9 @@ const foodPercent = computed(() => {
 })
 // 上游 PR #125 的 durationLow：守护剩余不足一天时给出醒目提示，避免宠物断粮。
 const durationLow = computed(() => !!deployed.value && remainSeconds.value < 86400)
+// 待领「同气连枝礼包」份数：后端 getPetInfo 已下发 pendingGiftCount，
+// evolution 的 GameUpdatePanel 用它显示「待领技能礼包 N 份」，本地此前没有任何 UI 展示。
+const pendingGiftCount = computed(() => Math.max(0, Number(snapshot.value?.pendingGiftCount) || 0))
 
 // 上游 PR #125 的 rarityTone：稀有度药丸徽章，4+ 金 / 3 蓝 / 2 绿 / 其余灰。
 // rarity 与 rarityLabel 后端和 store 早已下发，这里只补显示，不动接口与数据结构。
@@ -194,6 +217,33 @@ async function load() {
   catch (e: any) {
     toast.error(e?.response?.data?.error || e?.message || '加载失败')
   }
+  // 数据到位后再滚动：首次挂载时锚点已在 DOM 里，但喂食清单要等 fetchPetInfo 才填充。
+  await focusFeedSection()
+}
+
+/**
+ * 手动拾取全部待领「同气连枝礼包」。
+ *
+ * evolution 由 `GameUpdatePanel` 的守卫犬区展示「待领技能礼包 N 份」并可手动拾取；
+ * 本地 store 早有 `claimDogSkillGifts` 却零 UI 调用，只能靠 Worker 收到
+ * `dogSkillGiftPending` 事件时自动领。补上这一环，让牧场概览的入口真正能操作。
+ */
+async function claimSkillGifts() {
+  const id = String(currentAccountId.value || '')
+  if (!id)
+    return
+  try {
+    const data = await petStore.claimDogSkillGifts(id)
+    if (data === null) {
+      toast.error(giftError.value || '拾取礼包失败')
+      return
+    }
+    const claimed = Math.max(0, Number(data.claimed) || 0)
+    toast.success(claimed > 0 ? `已拾取同气连枝礼包 x${claimed}` : '当前没有待领的同气连枝礼包')
+  }
+  catch (e: any) {
+    toast.error(e?.response?.data?.error || e?.message || '拾取礼包失败')
+  }
 }
 
 async function saveCapitalSettings() {
@@ -233,6 +283,11 @@ watch(tab, (next) => {
   if (!id || next !== 'logs')
     return
   void Promise.resolve(petStore.fetchProtectLogs(id)).catch(() => null)
+})
+// 牧场概览的「守卫犬与喂食」是同路由不同 query 的跳转（/pet?section=feed），组件不会重新挂载，
+// 只在 onMounted 里读一次会漏掉第二次点击，必须监听 query 变化。
+watch(() => route.query.section, () => {
+  void focusFeedSection()
 })
 onMounted(load)
 </script>
@@ -417,9 +472,20 @@ onMounted(load)
             <p v-if="durationLow" class="mt-2 flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
               <span class="i-carbon-warning-alt" />守护剩余不足 1 天，建议补充狗粮
             </p>
+            <!-- 待领「同气连枝礼包」：evolution 的 GameUpdatePanel 守卫犬区展示并可手动拾取，
+                 本地此前只有 Worker 自动领，没有手动入口。 -->
+            <div v-if="pendingGiftCount > 0" class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 dark:bg-amber-900/20">
+              <p class="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+                <span class="i-carbon-gift" />待领同气连枝礼包 {{ pendingGiftCount }} 份
+              </p>
+              <BaseButton size="sm" :loading="claimingGifts" :disabled="!currentAccountId" @click="claimSkillGifts">
+                全部拾取
+              </BaseButton>
+            </div>
           </div>
 
-          <div class="flex shrink-0 items-center justify-between px-3 pb-1 pt-3 sm:px-4">
+          <!-- 牧场概览「守卫犬与喂食」（/pet?section=feed）的滚动落点。 -->
+          <div ref="feedSection" class="feed-section flex shrink-0 items-center justify-between px-3 pb-1 pt-3 sm:px-4">
             <div>
               <h2 class="text-sm text-gray-900 font-semibold dark:text-gray-100">
                 喂食补给
@@ -600,6 +666,11 @@ onMounted(load)
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
+}
+
+/* 牧场概览「守卫犬与喂食」滚动落点：留出页头 / 页签高度，smooth 滚动后不被遮住。 */
+.feed-section {
+  scroll-margin-top: 5rem;
 }
 
 .pet-page :deep(.farm-page-header) {

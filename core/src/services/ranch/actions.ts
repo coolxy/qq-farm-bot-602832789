@@ -409,11 +409,18 @@ function animalsInResults(ranches: any[], rows: any[]): any[] {
 
 async function operateCore(action: string, input: any = {}, feedStage?: RanchFeedStage): Promise<any> {
     if (FRIEND_INTERACTIONS.has(action)) return require('./friends').interact(action, input);
-    if (action === 'acknowledge') return inScene(async () => {
-        reservations.forCurrentAccount().acknowledge(String(input.id));
+    // 解除「结果未知」的重复提交保护：纯本地落盘操作，不需要进场、也不需要报价签名，
+    // 所以必须排在 `planAction` 的 ACTIONS 白名单之前单独短路。
+    // 历史上它套了 `inScene(...)`，为一条删记录的操作白切一次牧场场景；场景恢复失败时
+    // 还会连带把 `refreshRequired` / `notice` 写进回执，反而让面板以为操作没完成。
+    if (action === 'acknowledge') {
+        const id = String(input.id || '').trim();
+        if (!id) throw error('INVALID_ARGUMENT', '缺少待核对记录号');
+        reservations.forCurrentAccount().acknowledge(id);
         require('./automation').resetSchedule();
-        return { status: 'confirmed', refreshRequired: true, costs: [], rewards: [] };
-    });
+        return { status: 'confirmed', refreshRequired: true, costs: [], rewards: [], completed: 0,
+            notice: '已核对结果，重复提交保护已解除' };
+    }
     if (action === 'steal') return require('./friends').steal(input);
     if (action === 'claimMallGift') {
         if (input.expected?.signature !== mallGiftSignature()) throw error('RANCH_OFFER_CHANGED', '每日礼包状态已变化，请重新确认');

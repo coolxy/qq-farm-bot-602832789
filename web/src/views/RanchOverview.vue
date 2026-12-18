@@ -101,7 +101,12 @@ function refresh() {
           <button type="button" class="farm-action primary" :aria-busy="ranch.loading" :disabled="!currentAccountId || ranch.loading || ranch.operating" @click="refresh">
             <span class="i-carbon-renew" />{{ ranch.loading ? '同步中' : '刷新牧场' }}
           </button>
-          <RouterLink :to="{ path: '/activity', query: { panel: 'dog' } }" class="farm-action">
+          <!-- evolution 的 `views/Ranch.vue:96` 跳 `/activity?panel=dog`，由 `Activity.vue` 里的
+               `GameUpdatePanel` 读 `$route.query.panel === 'dog'` 展开守卫犬区。本地既没有
+               `GameUpdatePanel.vue`，`ActivityCenter.vue` 也不读 `route.query`，照抄会变成死链。
+               本地的守卫犬状态与喂食补给实际落在宠物小屋页（守护剩余时长 + 喂食补给 + 同气连枝礼包），
+               这里改为直达 `/pet?section=feed`，由 `Pet.vue` 读 section 滚动到喂食补给区。 -->
+          <RouterLink :to="{ path: '/pet', query: { section: 'feed' } }" class="farm-action">
             <span class="i-fas-dog" />守卫犬与喂食
           </RouterLink>
           <RouterLink to="/personal" class="farm-action">

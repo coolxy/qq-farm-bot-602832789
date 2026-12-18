@@ -127,6 +127,28 @@ test('Dashboard 的重点监控成熟观察卡片与 evolution 一致', () => {
   assert.match(dashboardView, /成熟观察/, '缺少「成熟观察」徽标')
 })
 
+// 回归（v3.67.4）：只断言「文件里出现过 watchlistRipe」查不出**字段位置错配**——
+// 后端曾把快照塞进 status.nextChecks，而 Dashboard 读顶层，卡片永远不渲染却全绿。
+// 这里把前后端两侧的字段位置一起钉死。
+test('成熟观察卡片读的是 status 顶层字段，后端也在顶层下发（前后端位置一致）', () => {
+  // 前端：必须读顶层 snapshot?.watchlistRipe / snapshot?.watchlistWakeBeforeMinutes
+  assert.match(dashboardView, /Array\.isArray\(snapshot\?\.watchlistRipe\)\s*\?\s*snapshot\.watchlistRipe/, 'Dashboard 必须读顶层 snapshot.watchlistRipe')
+  assert.match(dashboardView, /Number\(snapshot\?\.watchlistWakeBeforeMinutes\)/, 'Dashboard 必须读顶层 snapshot.watchlistWakeBeforeMinutes')
+  // 前端：不得从 nextChecks 里取（那是后端曾经错放的位置）
+  assert.ok(!/nextChecks[?.]{1,2}watchlist/.test(dashboardView), 'Dashboard 不得从 nextChecks 读重点监控字段')
+
+  // 后端：worker.ts 必须在 status 顶层赋值，且 nextChecks 字面量里不得出现这两个字段
+  const workerSrc = fs.readFileSync(path.join(ROOT, '../core/src/core/worker.ts'), 'utf8').replace(/\r\n/g, '\n')
+  assert.match(workerSrc, /fullStats\.watchlistRipe = watchlistRipe/, 'worker.ts 未在 status 顶层下发 watchlistRipe')
+  assert.match(workerSrc, /fullStats\.watchlistWakeBeforeMinutes = watchlistWakeBeforeMinutes/, 'worker.ts 未在 status 顶层下发 watchlistWakeBeforeMinutes')
+  const literalStart = workerSrc.indexOf('fullStats.nextChecks = {')
+  assert.ok(literalStart > 0, '找不到 fullStats.nextChecks 字面量')
+  const literalEnd = workerSrc.indexOf('// 自家最近一块成熟作物的倒计时', literalStart)
+  assert.ok(literalEnd > literalStart, '找不到 nextChecks 字面量的结束锚点')
+  const literal = workerSrc.slice(literalStart, literalEnd)
+  assert.ok(!/watchlistRipe|watchlistWakeBeforeMinutes/.test(literal), 'watchlistRipe / watchlistWakeBeforeMinutes 不得塞进 nextChecks 字面量')
+})
+
 test('evolution 参考实现存在时，本地展示关键文案与结构与它一致', () => {
   if (!evolutionFriends)
     return

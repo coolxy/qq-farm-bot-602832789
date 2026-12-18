@@ -21,7 +21,6 @@ const { createQingMeiActivityService } = require('./activity-center/qingmei');
 const { createYishuHuanfuActivityService } = require('./activity-center/yishuhuanfu');
 const { createPetDiaryService } = require('./activity-center/pet-diary');
 const { createTravelService } = require('./activity-center/travel');
-const { createPetTravelService } = require('./activity-center/pet-travel');
 const {
     createEmptyCharityRedFlowerState,
     loadCharityRedFlowerState,
@@ -604,8 +603,12 @@ const travelService = createTravelService({
     ),
 });
 
-// evolution 宠物游历面板（/api/activity/pet-travel）：在本地 travelService 之上做折叠层。
-const petTravelService = createPetTravelService(travelService);
+// 宠物游历面板（evolution `/api/activity/pet-travel`）**不在这里装配**：
+// 折叠层 `activity-center/pet-travel.ts` 是进程无关的纯函数层，主进程那份
+// `activity-center/pet-travel-panel.ts` 通过 worker 往返取游戏数据，只把策略存档留在本进程。
+// 早先（v3.67.2）在这里 `createPetTravelService(travelService)` 让主进程直调，
+// 而主进程从未 `loadProto()`、`sendMsgAsync` 又绑在 worker 的连接上，
+// 于是面板整页静默拿不到数据（HTTP 200、内容为空）。
 
 module.exports = {
     getPetDiary: petDiaryService.getPetDiary,
@@ -698,11 +701,4 @@ module.exports = {
     getTravelDiaries: travelService.getTravelDiaries,
     getTravelPass: travelService.getTravelPass,
     claimTravelPass: travelService.claimTravelPass,
-    /** 宠物游历面板（evolution 形态，主进程直接调用，不走 worker） */
-    getPetTravel: petTravelService.getPetTravel,
-    getPetDiaries: petTravelService.getPetDiaries,
-    getTravelFriends: petTravelService.getTravelFriends,
-    getTravelCards: petTravelService.getTravelCards,
-    setPetTravelPolicy: petTravelService.setPetTravelPolicy,
-    runPetTravelAction: petTravelService.runPetTravelAction,
 };

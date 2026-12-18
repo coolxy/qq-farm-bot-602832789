@@ -1,12 +1,36 @@
 {
   "major": 3,
   "minor": 67,
-  "patch": 3,
-  "build": 388,
-  "version": "3.67.3",
-  "updatedAt": "2026-12-18T13:41:14.172Z",
+  "patch": 7,
+  "build": 391,
+  "version": "3.67.7",
+  "updatedAt": "2026-12-18T19:59:39.470Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.67.7",
+      "build": 391,
+      "date": "2026-12-19",
+      "summary": "清理牧场操作台不可达的 evolution 回执分支",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.6",
+      "build": 390,
+      "date": "2026-12-19",
+      "summary": "修复宠物游历面板整页静默失效（主进程没有 proto 与网络能力，游戏数据改为经 worker 往返）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.5",
+      "build": 389,
+      "date": "2026-12-18",
+      "summary": "修复牧场操作台三处「看起来在、实际不生效」的接线缺陷（错误码字段错配 / 结果未知标记跨进程丢失 / 已核对不解除后端保护）",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.67.3",
       "build": 388,

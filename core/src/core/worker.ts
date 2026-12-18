@@ -1883,6 +1883,12 @@ const READ_ONLY_PANEL_METHODS: ReadonlySet<string> = new Set([
     'getTravelPass',
     'getTravelCardHolders',
     'getTravelCardInbox',
+    // 图鉴进度快照（宠物游历面板「图鉴」页签经主进程 pet-travel-panel 往返取）。
+    'getBookProgress',
+    // 宠物游历面板的上下文标量：本人 GID / 好友安静时段 / 服务器时间。
+    // 主进程没有游戏连接（utils/network 的 userState 在主进程恒为空、visit-strategy
+    // 顶层还会连带拉进 farm / career / warehouse），所以这三个标量由 worker 一次带回。
+    'getPetTravelContext',
     'getWeatherFriends',
     'getAutumnActivity',
     'getMugeActivity',
@@ -1902,7 +1908,11 @@ const READ_ONLY_PANEL_METHODS: ReadonlySet<string> = new Set([
 async function handleApiCall(msg: any): Promise<void> {
     const { id, method, args } = msg;
     let result: any = null;
-    let error: { message: string; code?: string | number; errorMessage?: string; name?: string } | string | null = null;
+    // `outcomeUnknown`：请求已发出但回包未能确认（超时 / 连接中断），调用方不能当成
+    // 「明确失败」去重试。牧场 operation-state 靠它保留待核对记录，跨 IPC 一起传走，
+    // 否则前端的「结果未知，请刷新核对」分支永远走不到（见 runtime/worker-manager.ts
+    // 的 errorFromWorkerPayload）。
+    let error: { message: string; code?: string | number; errorMessage?: string; name?: string; outcomeUnknown?: boolean; pendingOperationId?: string } | string | null = null;
 
     try {
         if (method === 'applyRuntimeConfigSnapshot') {
@@ -2340,6 +2350,30 @@ async function handleApiCall(msg: any): Promise<void> {
                 case 'getTravelCardHolders':
                     result = await require('../services/activity-center').getTravelCardHolders(args[0]);
                     break;
+                case 'getBookProgress':
+                    result = await require('../services/activity-center').getBookProgress();
+                    break;
+                case 'getPetTravelContext': {
+                    // 宠物游历面板（主进程 pet-travel-panel.ts）的上下文标量。
+                    // 主进程那份 utils/network 的 userState 恒为空、visit-strategy 顶层还会连带
+                    // 拉进 farm / career / warehouse，所以这三个值只能在这里取好一次带回。
+                    const { getServerTimeSec } = require('../utils/utils');
+                    const state = getUserState() || ({} as any);
+                    let quiet = false;
+                    try {
+                        quiet = require('../services/friend/visit-strategy').inFriendQuietHours() === true;
+                    }
+                    catch {
+                        // 安静时段配置缺失/读取失败按「非安静」处理，与折叠层旧兜底等价。
+                        quiet = false;
+                    }
+                    result = {
+                        gid: state.gid ? String(state.gid) : '',
+                        quiet,
+                        serverTime: Number(getServerTimeSec()) || 0,
+                    };
+                    break;
+                }
                 case 'getTravelCardInbox':
                     result = await require('../services/activity-center').getTravelCardInbox();
                     break;
@@ -2566,6 +2600,10 @@ async function handleApiCall(msg: any): Promise<void> {
             code: e?.code,
             errorMessage: e?.errorMessage ?? e?.error_message,
             name: String(e?.name || 'Error'),
+            // 只有 true 才下发：`undefined` 也会被 JSON 序列化成缺省字段，不影响调用方判真。
+            ...(e?.outcomeUnknown === true ? { outcomeUnknown: true } : {}),
+            // 待核对记录号：面板靠它调 `/api/ranch/acknowledge` 解除该 target 的重复提交保护。
+            ...(typeof e?.pendingOperationId === 'string' && e.pendingOperationId ? { pendingOperationId: e.pendingOperationId } : {}),
         };
     }
 
@@ -2745,8 +2783,6 @@ function syncStatus(force: boolean = false): void {
         helpRemainSec: friendRemainSec,
         stealRemainSec,
         friendRemainSec,
-        watchlistWakeBeforeMinutes,
-        watchlistRipe,
         farmQuiet,
         friendQuiet,
         helpQuiet: friendQuiet,
@@ -2763,6 +2799,12 @@ function syncStatus(force: boolean = false): void {
     if (connected && getOwnFarmMaturityAtSec() > 0) {
         fullStats.nextChecks.harvestRemainSec = Math.max(0, Math.ceil(getOwnFarmMaturityDelayMs() / 1000));
     }
+
+    // 重点监控好友的成熟倒计时快照：必须下发在 status **顶层**（对齐 evolution worker.js 的
+    // `stats.watchlistRipe` / `stats.watchlistWakeBeforeMinutes`）。概览页的「成熟观察」卡片
+    // 读的就是顶层这两个字段；放进 nextChecks 会让卡片永远拿不到数据、静默不渲染。
+    fullStats.watchlistRipe = watchlistRipe;
+    fullStats.watchlistWakeBeforeMinutes = watchlistWakeBeforeMinutes;
 
     // evolution 版牧场页需要的状态字段：牧场三条倒计时 / 今日收益 / 每日礼包领取日 / 状态修订号。
     if (connected) {
