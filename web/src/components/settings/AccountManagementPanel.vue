@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useNow } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import AccountModal from '@/components/AccountModal.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import AccountKeepAliveCard from '@/components/settings/AccountKeepAliveCard.vue'
@@ -65,6 +65,12 @@ const alertConfig = ref({ title: '', message: '', type: 'primary' as 'primary' |
 
 // 收获关联面板：每个账号卡片可展开「收获关联」，配置大号 / 解除关联。
 const harvestLinkAccountId = ref('')
+
+async function openRelatedHarvestLink(accountId: string) {
+  harvestLinkAccountId.value = accountId
+  await nextTick()
+  document.getElementById(`harvest-link-button-${accountId}`)?.focus()
+}
 
 function notify(message: string, type: 'primary' | 'danger' = 'primary') {
   alertConfig.value = { title: type === 'danger' ? '错误' : '提示', message, type }
@@ -355,6 +361,7 @@ async function refreshWxCredentials() {
         <div class="mt-3 flex items-center justify-between border-t border-gray-100 pt-3 sm:mt-4 dark:border-gray-700 sm:pt-4">
           <div class="ml-auto flex flex-1 justify-end gap-1 sm:flex-initial sm:gap-2">
             <BaseButton
+              :id="`harvest-link-button-${acc.id}`"
               variant="ghost"
               class="group relative min-h-[36px] min-w-[36px] !p-2"
               title="收获关联"
@@ -402,6 +409,7 @@ async function refreshWxCredentials() {
           v-if="harvestLinkAccountId === String(acc.id)"
           :account-id="String(acc.id)"
           :accounts="accounts"
+          @open-account="openRelatedHarvestLink"
           @click.stop
         />
       </div>

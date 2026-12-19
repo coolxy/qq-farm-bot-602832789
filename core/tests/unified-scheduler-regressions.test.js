@@ -8,6 +8,7 @@ const worker = src('core/worker.ts');
 const friendScheduler = src('services/friend/scheduler.ts');
 const farmScheduler = src('services/farm/scheduler.ts');
 const planting = src('services/farm/planting.ts');
+const ranchSceneBinding = src('runtime/ranch-scene-binding.js');
 
 function bodyOf(text, startMarker, endMarker) {
     const start = text.indexOf(startMarker);
@@ -92,8 +93,10 @@ test('nextChecks 注释与两条独立到期线一致，不再宣称同一轮好
     const nextChecks = bodyOf(worker, 'fullStats.nextChecks = {', 'fullStats.automation');
     assert.doesNotMatch(nextChecks, /同一轮好友巡查里一起做/);
     assert.match(nextChecks, /两条独立到期时间线/);
-    assert.match(nextChecks, /helpRemainSec: friendRemainSec/, '帮忙倒计时取好友到期线');
-    assert.match(nextChecks, /stealRemainSec,/, '偷菜倒计时取独立到期线');
+    assert.match(nextChecks, /helpRemainSec,/, '帮忙倒计时取好友到期线');
+    assert.match(nextChecks, /stealRemainSec: stealCountdown\.stealRemainSec/, '偷菜倒计时取独立到期线');
+    assert.match(nextChecks, /stealPending: stealCountdown\.stealPending/, '已知成熟到点必须进入待抢收态');
+    assert.match(nextChecks, /stealRetryRemainSec: stealCountdown\.stealRetryRemainSec/, '重试延迟必须与已知成熟时刻分开');
     assert.match(worker, /nextStealRunAt = Date\.now\(\) \+ Math\.max\(1000, Math\.min\(Number\(nextStealDelayMs\)[\s\S]*watchlistWakeMs\)\)/, '偷菜到期线应取常规成熟延迟与重点监控提前唤醒的较早值');
 });
 
@@ -114,4 +117,14 @@ test('重点监控成熟快照下发在 status 顶层，不放进 nextChecks', (
     // 快照本身仍由 maturity-plan 产出，且必须带 gids + wakeBeforeMinutes 两个入参
     // （不带 gids 会把非重点好友的成熟计划也当成重点监控下发）。
     assert.match(syncStatus, /getWatchlistRipeSnapshots\(\{\s*gids:\s*watchlistGids,\s*wakeBeforeMinutes:\s*watchlistWakeBeforeMinutes\s*\}\)/, '快照必须按重点监控名单与提前唤醒分钟数过滤');
+});
+
+test('牧场调度遵循本地静默设置，场景协调器让位给已到点的自家收获', () => {
+    assert.match(worker, /function ranchPauseMs\(\): number[\s\S]{0,220}inFarmQuietHours\(\) \? 60_000 : 0/);
+    assert.match(worker, /pauseMs: ranchPauseMs/);
+    assert.match(worker, /if \(!ranchSchedulerReady\(\) \|\| ranchPauseMs\(\) > 0\) return \{ deferred: true \}/);
+    assert.match(worker, /scheduleUnifiedNextTick\(\);\s*ranchScheduler\.farmTurnEnded\(\)/, '农场这一轮结束后要及时解除牧场让路');
+    assert.match(worker, /const watchlistWakeMs = friendMaturity\.getNextWatchlistWakeDelayMs/);
+    assert.match(ranchSceneBinding, /ownQuietActive: behavior\.ownHarvestIsDue\(\)/);
+    assert.match(ranchSceneBinding, /justDue\(behavior\.getOwnHarvestDueAt\(\)\) && 'harvest_due'/);
 });

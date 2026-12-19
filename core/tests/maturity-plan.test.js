@@ -10,6 +10,8 @@ const {
     observeFriendLands,
     claimDueFriends,
     getNextStealDelayMs,
+    getNextKnownStealAtMs,
+    summarizeStealCountdown,
     resetFriendMaturityPlans,
     dropFriendMaturityPlans,
     getFriendMaturityPlanSnapshot,
@@ -121,6 +123,56 @@ test('getNextStealDelayMs clamps and falls back with no plans', () => {
     // 极远成熟点被 fallback 钳制
     observeFriendSummary({ gid: 4, plant: { ripe_time_sec: 86400 * 30 } }, NOW_MS, NOW_SEC);
     assert.equal(getNextStealDelayMs({ nowMs: NOW_MS, nowSec: NOW_SEC, fallbackMs: 900_000 }), 900_000);
+});
+
+test('已知成熟时刻与普通唤醒延迟分开建模，到期后保留重试读数', () => {
+    resetFriendMaturityPlans();
+    observeFriendSummary({ gid: 41, plant: { ripe_time_sec: 45 } }, NOW_MS, NOW_SEC);
+    assert.equal(getNextKnownStealAtMs({ nowMs: NOW_MS, nowSec: NOW_SEC }), NOW_MS + 45_000);
+
+    const future = summarizeStealCountdown({
+        nowMs: NOW_MS,
+        nextStealAt: NOW_MS + 45_000,
+        knownStealAt: NOW_MS + 45_000,
+        enabled: true,
+    });
+    assert.deepEqual(future, {
+        stealEnabled: true,
+        stealScheduled: true,
+        stealPending: false,
+        stealRemainSec: 45,
+        stealKnownRemainSec: 45,
+        stealRetryRemainSec: 0,
+    });
+
+    const pending = summarizeStealCountdown({
+        nowMs: NOW_MS,
+        nextStealAt: NOW_MS + 5_000,
+        knownStealAt: NOW_MS - 1_000,
+        enabled: true,
+    });
+    assert.deepEqual(pending, {
+        stealEnabled: true,
+        stealScheduled: true,
+        stealPending: true,
+        stealRemainSec: 0,
+        stealKnownRemainSec: 0,
+        stealRetryRemainSec: 5,
+    });
+
+    assert.deepEqual(summarizeStealCountdown({
+        nowMs: NOW_MS,
+        nextStealAt: NOW_MS + 60_000,
+        knownStealAt: NOW_MS + 10_000,
+        enabled: false,
+    }), {
+        stealEnabled: false,
+        stealScheduled: false,
+        stealPending: false,
+        stealRemainSec: 0,
+        stealKnownRemainSec: 0,
+        stealRetryRemainSec: 0,
+    });
 });
 
 test('静态锁：pruneExpiredPlans 按服务器时间清过期计划，不混用本地 Date.now()', () => {

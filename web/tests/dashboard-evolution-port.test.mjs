@@ -46,6 +46,35 @@ test('概览页挂满 evolution 的五个区块组件，旧 ov-* 实现不再残
     assert.doesNotMatch(dashboard, new RegExp(legacy), `旧概览实现不应残留：${legacy}`)
 })
 
+test('概览核心组件与 evolution 源文件逐字一致（路径与冒险场景数据源除外）', () => {
+  const referenceRoot = path.resolve(ROOT, '../../qq-farm-evolution/web/src/components')
+  if (!fs.existsSync(referenceRoot))
+    return
+  const normalizePresentation = source => source
+    .replace(/\r\n/g, '\n')
+    .replace(/(?<!:)class="([^"]*)"/g, (_, value) => `class="${value.trim().split(/\s+/).sort().join(' ')}"`)
+    .replace(/>\s+/g, '>')
+    .replace(/\s+</g, '<')
+    .replace(/\s+/g, ' ')
+    .trim()
+  for (const relative of [
+    'CheckCountdowns.vue',
+    'DailyEarnings.vue',
+    'SessionRuntimeStatus.vue',
+    'overview/FarmHeader.vue',
+    'overview/FarmLandscape.vue',
+    'overview/RequestProfile.vue',
+    'overview/ResourceBalances.vue',
+  ]) {
+    const reference = fs.readFileSync(path.join(referenceRoot, relative), 'utf8').replace(/\r\n/g, '\n')
+    const local = read(`src/components/${relative}`)
+    if (relative === 'SessionRuntimeStatus.vue')
+      assert.equal(normalizePresentation(local), normalizePresentation(reference), `${relative} 仅允许本地格式化差异`)
+    else
+      assert.equal(local, reference, `${relative} 必须与 evolution 逐字一致`)
+  }
+})
+
 test('异常降速横幅：读 status.slowdown，取消走 POST /api/breaker/clear', () => {
   assert.match(dashboard, /snapshot\?\.slowdown\?\.active === true/)
   assert.match(dashboard, /api\.post\('\/api\/breaker\/clear'/)
@@ -62,11 +91,14 @@ test('今日事件：拉取、分类筛选、下载与偷菜日志接口齐全',
   assert.match(dashboard, /createRequestGuard\(\{ accountId: \(\) => currentAccountId\.value \}\)/, '切号后丢弃晚到的事件回包')
 })
 
-test('下次检查倒计时按 nextChecks 四路显示，未登录 / 关闭 / 静默各有文案', () => {
+test('下次检查倒计时按 evolution 四路显示，未登录 / 关闭 / 调度 / 重试各有文案', () => {
   for (const field of ['farmRemainSec', 'harvestRemainSec', 'helpRemainSec', 'stealRemainSec'])
     assert.match(countdowns, new RegExp(field), `倒计时要读 ${field}`)
-  assert.match(countdowns, /automation\?\.farm/, '农场开关取 status.automation.farm')
-  for (const text of ['账号未登录', '--:--:--', '已关闭', '静默时段', '检查中...'])
+  assert.match(countdowns, /checks\.value\?\.farmEnabled/, '农场开关取 nextChecks.farmEnabled')
+  assert.match(countdowns, /helpExpCapped/, '帮助经验上限提示与 evolution 一致')
+  assert.match(countdowns, /stealScheduled === false/, '未调度时显示等待调度')
+  assert.match(countdowns, /stealPending/, '抢收重试状态与 evolution 一致')
+  for (const text of ['账号未登录', '--:--:--', '已关闭', '等待调度', '检查中...', '帮助经验上限', '抢收重试', '正在抢收...'])
     assert.match(countdowns, new RegExp(text), `缺少文案 ${text}`)
   assert.match(countdowns, /store\.currentStatusReady \? store\.status : null/, '倒计时要等当前账号状态就绪')
   assert.match(countdowns, /store\.statusReceivedAt/, '按状态接收时刻本地推进倒计时')

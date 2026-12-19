@@ -13,10 +13,9 @@ import { useStatusStore } from '@/stores/status'
 /**
  * 牧场概览（一比一移植 qq-farm-evolution `views/Ranch.vue`）。
  *
- * 与 evolution 的差异仅限「数据源」：本地没有 evolution 的三进程 ranch store，
- * 由 `stores/ranch-console.ts` 把 3007 原生接口（`/api/ranch?view=console|shop|tasks`、
- * `/api/ranch/:action/quote`、`/api/ranch/:action`）折成 evolution 的快照形状。
- * 页面结构、组件、指标、文案与操作行为与 evolution 完全一致。
+ * 页面结构、组件、指标、文案与操作行为与 evolution 完全一致；数据由本地的
+ * `stores/ranch-console.ts` 通过 evolution 的 `/api/ranch/state|prepare|operate`
+ * 服务端确认链接入。旧 `/api/ranch` 子页面兼容由后端单独保留。
  */
 const accountStore = useAccountStore()
 const ranch = useRanchConsoleStore()

@@ -2,6 +2,13 @@ import { useStorage } from '@vueuse/core'
 import axios from 'axios'
 import { useToastStore } from '@/stores/toast'
 
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    errorFeedback?: 'consumer'
+    skipErrorToast?: boolean
+  }
+}
+
 const tokenRef = useStorage('admin_token', '')
 const accountIdRef = useStorage('current_account_id', '')
 
@@ -59,7 +66,7 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use((response) => {
   const responseData = response?.data
-  const skipToast = (response?.config as any)?.skipErrorToast
+  const skipToast = (response?.config as any)?.skipErrorToast || (response?.config as any)?.errorFeedback === 'consumer'
   if (responseData && typeof responseData === 'object' && responseData.ok === false) {
     const message = getApiErrorMessage(responseData, '')
     if (message) {
@@ -83,7 +90,7 @@ api.interceptors.response.use((response) => {
   }
 
   // 支持 skipErrorToast 配置，让调用方自行处理错误
-  const skipToast = error.config?.skipErrorToast
+  const skipToast = error.config?.skipErrorToast || error.config?.errorFeedback === 'consumer'
 
   if (error.response) {
     if (error.response.status === 401) {

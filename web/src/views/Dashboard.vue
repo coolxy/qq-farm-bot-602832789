@@ -721,7 +721,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
     <RequestProfile v-if="status" :profile="status.requestProfile" :runtime="status.sessionRuntime" :upgrading="!!status.sessionUpgrade" />
 
     <!-- 运行日志：与牧场首页共用同一外壳（统一日志组件），桌面端定高铺满、不留白；手机端高度由面板媒体查询定死 -->
-    <div class="flex flex-1 flex-col items-stretch gap-4 md:flex-row">
+    <div class="dashboard-cards grid flex-1 gap-4">
       <RunLogCard
         default-module="farm"
         :max-logs="200"
@@ -896,6 +896,14 @@ useIntervalFn(updateRuntimeCounters, 1000)
 <style scoped>
 .dashboard-content {
   container: dashboard / inline-size;
+}
+.dashboard-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container dashboard (min-width: 50rem) {
+  .dashboard-cards {
+    grid-template-columns: minmax(0, 1.9fr) minmax(20rem, 1fr);
+  }
 }
 .experience,
 .runtime {

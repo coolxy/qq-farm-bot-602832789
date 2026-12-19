@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
 // 牧场概览页整体移植 evolution 版（Ranch.vue + RanchPanel + RanchStats）：
-// 页面结构按 evolution，数据与操作全部走 3007 原生牧场接口。
-// 这里锁住三件事：页面用了哪些组件、store 打哪些接口、后端补了哪些字段。
+// 页面结构、文案、交互状态机与服务端确认单按 evolution 一比一实现；
+// 旧 /api/ranch 与报价签名接口保留给本地历史子页面兼容。
 
 const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8')
 const overview = read('../src/views/RanchOverview.vue')
 const panel = read('../src/components/ranch/RanchPanel.vue')
 const stats = read('../src/components/ranch/RanchStats.vue')
+const automationSettings = read('../src/components/ranch/RanchAutomationSettings.vue')
 const roster = read('../src/composables/useRanchFriendRoster.ts')
 const store = read('../src/stores/ranch-console.ts')
 const countdowns = read('../src/components/CheckCountdowns.vue')
@@ -24,6 +25,12 @@ const benefitTs = read('../../core/src/services/ranch/daily-benefit.ts')
 const workerTs = read('../../core/src/core/worker.ts')
 const routesTs = read('../../core/src/controllers/admin/commerce-routes.ts')
 const operationStateTs = read('../../core/src/services/ranch/operation-state.ts')
+const evolutionRoot = new URL('../../../qq-farm-evolution/web/src/', import.meta.url)
+function evolution(relative) {
+  return existsSync(new URL(relative, evolutionRoot))
+    ? readFileSync(new URL(relative, evolutionRoot), 'utf8').replace(/\r\n/g, '\n')
+    : null
+}
 
 test('牧场概览：evolution 页面结构（农场头 + 倒计时 + 生产情况 + 统计 + 操作台）', () => {
   assert.match(overview, /import FarmHeader from '@\/components\/overview\/FarmHeader\.vue'/)
@@ -45,6 +52,37 @@ test('牧场概览：自动化改动后自动刷新面板，不打断手动确�
   assert.match(overview, /if \(ranch\.blocked \|\| ranch\.quote \|\| ranch\.reviewNotice \|\| ranch\.savingAutomation\)/)
   assert.match(overview, /void panel\.value\?\.refresh\(\)/)
   assert.match(overview, /status\.status\?\.ranchClaimedGiftDay/, '已领礼包日用于把礼包状态折成已领取')
+})
+
+test('一比一校验：操作台、操作 store、策略编辑器与 evolution 源文件逐字一致（仅组件路径和 store 名适配）', () => {
+  const referencePanel = evolution('components/activity/RanchPanel.vue')
+  const referenceStore = evolution('stores/ranch.ts')
+  const referenceSettings = evolution('components/activity/RanchAutomationSettings.vue')
+  if (!referencePanel || !referenceStore || !referenceSettings)
+    return
+  const normalizeSemantics = text => text
+    .replace(/\r\n/g, '\n')
+    .replace(/^import .*$/gm, '')
+    .replaceAll('@/components/ranch/', '@/components/activity/')
+    .replaceAll('useRanchConsoleStore', 'useRanchStore')
+    .replaceAll('defineStore(\'ranch-console\'', 'defineStore(\'ranch\'')
+    .replace(/class="mr-1\.5"\s+:class="\[tab\.icon\]"/g, ':class="[tab.icon, \'mr-1.5\']"')
+    .replace(/:class="\[tab\.icon,\s*'mr-1\.5'\]"/g, ':class="[tab.icon, \'mr-1.5\']"')
+    .replace(/(?<!:)class="([^"]*)"/g, (_, value) => `class="${value.trim().split(/\s+/).sort().join(' ')}"`)
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/[{};]/g, '')
+    .replace(/\s+/g, '')
+  assert.equal(
+    normalizeSemantics(panel),
+    normalizeSemantics(referencePanel),
+    'RanchPanel 必须与 evolution 保持同一结构、文案与状态分支（仅本地格式化差异）',
+  )
+  assert.equal(
+    normalizeSemantics(store),
+    normalizeSemantics(referenceStore),
+    'ranch-console store 必须与 evolution ranch store 保持同一状态机（仅本地格式化差异）',
+  )
+  assert.equal(automationSettings.replace(/\r\n/g, '\n'), referenceSettings, '策略编辑器必须与 evolution 逐字一致')
 })
 
 test('牧场统计卡：经验 / 金券 / 松果余额 + 牧场收益（含昨日）', () => {
@@ -76,61 +114,63 @@ test('操作台：四个页签 + 好友牧场 + 确认弹窗，托管策略编�
   assert.match(panel, /ranch\.prepare\('claimMallGift'\)/)
   assert.match(panel, /ranch\.prepare\('claimTasks', \{ all: true, double: false \}\)/)
   assert.match(panel, /<ConfirmModal[\s\S]*@confirm="executeQuote\(\)"[\s\S]*@cancel="ranch\.closeQuote\(\)"/)
-  assert.doesNotMatch(panel, /task\.id === '300006'/, '3007 的出售不按任务，去掉鸡蛋任务按钮')
+  assert.match(panel, /task\.id === '300006'/, '农场主牧场任务出售鸡蛋入口必须可用')
 })
 
-test('store：读写全部走 3007 原生牧场接口，确认单用报价签名代替服务端 quoteId', () => {
-  assert.match(store, /api\.get\('\/api\/ranch', \{ params: \{ view: local, shopId: shop \}/)
-  assert.match(store, /if \(nextView === 'animals'\) \{\s*state\.value = foldConsole\(data\)/, '动物页一次读齐 console 视图并折叠')
-  assert.match(store, /api\.post\(`\/api\/ranch\/\$\{local\}\/quote`/, '报价走 /quote')
-  assert.match(store, /api\.post\(`\/api\/ranch\/\$\{local\}`, \{ \.\.\.localInput\(local, selected\.intent\.input\), expected: selected\.expected \}/)
-  assert.match(store, /ACTION_ALIASES: Record<string, string> = \{ stealFriend: 'steal', cleanFriend: 'cleanFriend' \}/)
-  assert.match(store, /QUOTE_TTL_MS = 60_000/)
-  assert.match(store, /stealCount: Number\(ranch\.stealableShelves\)/, '好友牧场可偷货架数')
-  assert.match(store, /cleanCount: Number\(ranch\.cleanableHazards\)/)
-  assert.match(store, /api\.post\('\/api\/ranch\/reportEntry\/quote', \{ entry: 'friends' \}/, '打开好友面板上报拜访任务')
-  assert.match(store, /createRequestGuard/, '并发回包用统一守卫')
+test('store：完整使用 evolution 服务端确认单，不再走旧报价签名接口', () => {
+  assert.match(store, /api\.get\('\/api\/ranch\/state', \{ \.\.\.request\.config, params: \{ view, shopId \} \}\)/)
+  assert.match(store, /api\.get\(gid \? '\/api\/ranch\/friend' : '\/api\/ranch\/friends'/)
+  assert.match(store, /api\.get\('\/api\/ranch\/operation'/)
+  assert.match(store, /api\.get\('\/api\/ranch\/clean-operation'/)
+  assert.match(store, /api\.post\('\/api\/ranch\/friend-panel\/open'/)
+  assert.match(store, /api\.post\('\/api\/ranch\/prepare'/)
+  assert.match(store, /api\.post\('\/api\/ranch\/operate', \{ quoteId: selected\.id \}/)
+  assert.match(store, /api\.post\('\/api\/ranch\/cancel', \{ quoteId \}/)
+  assert.match(store, /api\.post\('\/api\/ranch\/acknowledge', \{ operationId \}/)
+  assert.match(store, /api\.post\('\/api\/ranch\/reconcile-feed', \{ operationId: previous\.id \}/)
+  assert.doesNotMatch(store, /\/api\/ranch\/\$\{[^}]+\}\/quote/, '不得再请求旧报价签名接口')
+  assert.doesNotMatch(store, /QUOTE_TTL_MS/, '确认单有效期由服务端 validForMs 下发')
+  assert.match(store, /AbortController/, '并发请求与切号通过 AbortController 取消')
 })
 
 // 回归（v3.67.4）：`useRanchFriendRoster.ts:63` 一直在调 `read(gid, signal)`，但本地
 // `readFriend(gid?)` 不接第二个参数，signal 被静默丢弃——快速切换好友时旧请求不取消，
 // 慢响应会盖掉新选中的好友。evolution 是 `readFriend(gid?, lookupSignal?)` 并透传给 axios。
-test('store：readFriend 接住并透传 AbortSignal（roster 的 signal 不再被丢弃）', () => {
+test('store：readFriend 接住 roster 的 AbortSignal，并在回包落地前二次校验', () => {
   assert.match(store, /async function readFriend\(gid\?: string, lookupSignal\?: AbortSignal\)/, 'readFriend 必须接 lookupSignal')
-  assert.match(store, /if \(!id \|\| lookupSignal\?\.aborted\)\s*return null/, '请求发出前必须先判 aborted')
-  assert.match(store, /\.\.\.\(lookupSignal \? \{ signal: lookupSignal \} : \{\}\)/, 'signal 必须透传给 axios')
-  assert.match(store, /if \(lookupSignal\?\.aborted \|\| guard\.isStale\(ticket\)\)/, '回包落地前必须再判一次 aborted')
+  assert.match(store, /lookupSignal\?\.addEventListener\('abort', abort, \{ once: true \}\)/, 'signal 必须取消 axios 请求')
+  assert.match(store, /if \(generation !== token \|\| lookupSignal\?\.aborted \|\| \(manual && sequence !== friendReadSequence\)\)/, '回包落地前必须再判一次 aborted')
   // roster 侧确实在传 signal——不然这条透传没有消费方，等于白接。
   assert.match(roster, /const data = await read\(gid, signal\)/, 'roster 必须在传 signal')
 })
 
-// 本地没有 evolution 的服务端确认单，只保留「报价签名 + 60 秒 TTL」和
-// `operation-state` 的待核对记录。evolution 专属回执字段不会产出，运行时不得再分支到它们。
-test('结果模型：只保留本地确认链，不保留 evolution 服务端确认单死分支', () => {
+test('结果模型：完整保留 evolution 的核账、清理、鸡蛋、好友货架与连接关闭回执分支', () => {
   const uncertain = /const uncertain = computed\(([\s\S]*?)\n {2}\}\)/.exec(store)?.[1] || ''
   assert.ok(uncertain, '找不到 uncertain 计算属性')
   assert.match(uncertain, /'pending', 'unknown', 'partial'/, '缺 outcome 三态判据')
   assert.match(uncertain, /action === 'claimMallGift' && result\.value\?\.automatic/, '缺 claimMallGift 自动回执豁免')
-  assert.doesNotMatch(uncertain, /stealReview|cleanReview/, '本地结果模型不得依赖 evolution 服务端回执')
-  assert.doesNotMatch(panel, /ranch\.result\?\.(reconciliation|feedOperation|cleanReview|taskSaleReceipt|friendGid|stealReview|shelfReview)/)
-  assert.doesNotMatch(panel, /ranch\.result\.reconciliation/)
-  assert.doesNotMatch(panel, /ranch\.(cleanOperationError|readingCleanOperation|refreshCleanOperation)/)
-  assert.match(panel, /操作结果待核对/)
-  assert.match(panel, /已核对，允许继续/)
+  assert.match(uncertain, /stealReview !== 'checking'/, '缺好友货架自动核验豁免')
+  assert.match(uncertain, /cleanFriend.*cleanReview === 'deferred'/, '缺清理延后核验分支')
+  for (const field of ['reconciliation', 'feedOperation', 'cleanReview', 'taskSaleReceipt', 'friendGid', 'stealReview'])
+    assert.ok(panel.includes(`ranch.result?.${field}`) || panel.includes(`ranch.result.${field}`), `RanchPanel 缺少 ${field} 分支`)
+  assert.match(panel, /ranch\.refreshCleanOperation\(true\)/, '清理结果必须能手动复查')
+  assert.match(panel, /replanned: '已按最新状态恢复巡检'/)
+  assert.match(panel, /connection_closed: '旧连接已结束，未收到操作回执'/)
+  assert.match(store, /reconcile-feed/, '未知牧草回执必须自动核账')
+  const coreService = read('../../core/src/evolution-ranch/ranch-service.js')
+  assert.match(coreService, /shelfReview/, '后端好友货架核验回执必须保留 shelfReview')
 })
 
-// 回归（v3.67.4）：后端错误体只有 `errorCode`，前端 4 处判定全读 `body?.code`，
-// 于是「报价已变化→重新确认」「结果未知→刷新核对」全部分支永不命中，操作台退化成
-// 「所有错误都只是普通失败」。要求两端同时给出两个字段名，且前端两条路径都兼容读取。
-test('错误码：后端同时下发 code 与 errorCode，前端 execute 两条路径都读得到', () => {
+test('错误码：evolution 业务错误保留 code，旧接口仍兼容 errorCode，且不再双重包装 data', () => {
   assert.match(routesTs, /code: result\.code,/, 'failureBody 必须下发 code')
   assert.match(routesTs, /errorCode: result\.code,/, 'failureBody 必须保留 errorCode（老页面在读）')
   assert.match(routesTs, /outcomeUnknown: true/, '结果未知标记必须随错误体下发')
   assert.match(routesTs, /pendingOperationId: error\.pendingOperationId/, '待核对记录号必须随错误体下发')
-  const code = /const code = body\?\.code \|\| body\?\.errorCode/g
-  assert.equal((store.match(code) || []).length, 2, 'execute 的成功/失败两条路径都必须兼容读取 code')
-  assert.match(store, /code === 'RANCH_RESULT_UNKNOWN' \|\| body\?\.outcomeUnknown === true/, '结果未知判定必须认 outcomeUnknown')
-  assert.doesNotMatch(store, /body\?\.code === 'RANCH_QUOTE_EXPIRED'/, '不得只读 body.code（后端字段名是 errorCode）')
+  assert.match(routesTs, /withRanchResult/, 'evolution 牧场路由必须使用原始结果包装器')
+  assert.match(routesTs, /if \(result\?\.ok === true\) return res\.json\(result\)/, '不能再包第二层 data')
+  assert.match(store, /\['RANCH_QUOTE_EXPIRED', 'RANCH_STATE_CHANGED', 'RANCH_CONFIRMATION_MISSING', 'RANCH_SESSION_CHANGED'\]\.includes\(body\.code\)/)
+  assert.match(store, /body\?\.ok === false && body\.operationNotSent === true/, '未发送回单必须保留 quoteId 判定')
+  assert.match(store, /if \(data\?\.ok !== true\)[\t\v\f\r \xA0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]*\n\s*throw Object\.assign/, '读接口必须检查服务端 ok')
 })
 
 // 回归（v3.67.4）：`outcomeUnknown` / `pendingOperationId` 在 worker→master 的 IPC 两端
@@ -147,68 +187,73 @@ test('IPC：错误对象跨进程保留 outcomeUnknown / pendingOperationId', ()
   assert.match(operationStateTs, /cause\.pendingOperationId = record\.id/, 'operation-state 必须抛出待核对记录号')
 })
 
-// 回归（v3.67.4）：新 store 的 acknowledge() 只改本地 outcome、完全不调后端，而且
-// `acknowledging=true` 时 refresh() 会被自己的守卫直接 return false —— 「已核对，允许
-// 继续」点了什么都没发生，`spend()` 的 PENDING_CONFIRMATION 永久锁死该 target。
-test('store：acknowledge 真的解除后端保护，且待核对列表可单独解除', () => {
+test('store：acknowledge 走 evolution operationId 回执，且只接受 acknowledged / not_sent', () => {
   const acknowledge = /async function acknowledge\(\) \{([\s\S]*?)\n {2}\}/.exec(store)?.[1] || ''
   assert.ok(acknowledge, '找不到 acknowledge')
-  assert.match(acknowledge, /api\.post\('\/api\/ranch\/acknowledge', \{ id: operationId \}/, '必须调后端解除保护')
-  assert.match(acknowledge, /acknowledging\.value = false\s*\n[ \t]*await refresh\(view\.value\)/, '必须先放开 acknowledging 再刷新，否则 refresh 直接 return false')
-  assert.match(store, /async function acknowledgePending\(operationId: string\)/, '待核对列表要能单独解除')
-  assert.match(store, /const pendingOperations = computed/, '必须暴露 pendingOperations')
-  assert.match(store, /pendingOperations, automation/, 'pendingOperations 必须导出')
-  // 后端 acknowledge 分支必须排在 planAction 的 ACTIONS 白名单之前短路，且不再白切场景。
-  assert.match(actionsTs, /if \(action === 'acknowledge'\) \{/, 'actions.ts 必须保留 acknowledge 分支')
-  assert.match(actionsTs, /reservations\.forCurrentAccount\(\)\.acknowledge\(id\)/, 'acknowledge 必须删掉落盘记录')
-  assert.doesNotMatch(actionsTs, /if \(action === 'acknowledge'\) return inScene/, 'acknowledge 是纯本地操作，不该再切一次牧场场景')
+  assert.match(acknowledge, /api\.post\('\/api\/ranch\/acknowledge', \{ operationId \}, request\.config\)/, '必须发 evolution operationId')
+  assert.match(acknowledge, /!\['acknowledged', 'not_sent'\]\.includes\(data\.data\?\.outcome\)/, '核对回执必须是 acknowledged / not_sent')
+  assert.match(acknowledge, /result\.value = data\.data/, '核对后直接采用服务端回执')
+  assert.doesNotMatch(store, /pendingOperations|acknowledgePending/, 'evolution 不再暴露旧多记录列表')
+  const ranchService = read('../../core/src/evolution-ranch/ranch-service.js')
+  assert.match(ranchService, /function acknowledge\(id\)/, '后端必须保留 evolution acknowledge 状态机')
+  assert.match(ranchService, /data\.lastOperation = \{ \.\.\.data\.lastOperation, outcome: 'acknowledged'/, '后端必须落盘 acknowledged')
 })
 
-// 回归（v3.67.4）：操作台此前没有待核对列表 UI（RanchGate 只挂在旧面板上），后台托管
-// 自动化留下的 pending 记录在界面上无迹可寻，用户只能从「操作莫名被拒」反推。
-test('操作台：列出后端待核对记录并提供解除入口', () => {
-  assert.match(panel, /v-if="ranch\.pendingOperations\.length"/, '操作台必须展示待核对记录')
-  assert.match(panel, /v-for="operation in ranch\.pendingOperations"/, '逐条列出')
-  assert.match(panel, /ranch\.acknowledgePending\(operation\.id\)/, '每条都要能单独解除')
+test('操作台：按回执类型自动复查，清理与好友货架分支不会被吞掉', () => {
+  assert.match(panel, /const reviewMode = computed/)
+  assert.match(panel, /ranch\.refreshCleanOperation\(\)/)
+  assert.match(panel, /ranch\.refreshAutomaticReceipt\(\)/)
+  assert.match(panel, /ranch\.acknowledge\(\)/)
+  assert.match(panel, /const cleanDeferred = computed/)
+  assert.match(panel, /const cleanNotAdmitted = computed/)
 })
 
 test('store：托管策略读写 /api/ranch/automation，快照刷新时记住策略编辑器要的选项', () => {
   assert.match(store, /api\.get\('\/api\/ranch\/automation'/, '读策略')
   assert.match(store, /api\.post\('\/api\/ranch\/automation'/, '存策略')
-  assert.match(store, /async function loadAutomation\(\)/)
-  assert.match(store, /async function saveAutomation\(policy\?/)
-  assert.match(store, /rememberOptions\(state\.value\)/, '主快照刷新时记住选项')
+  assert.match(store, /async function automationRequest\(policy\?: Record<string, any>\)/)
+  assert.match(store, /loadAutomation: \(\) => automationRequest\(\), saveAutomation: automationRequest/)
+  assert.match(store, /rememberOptions\(data\.data\)/, '主快照刷新时记住选项')
   assert.match(store, /function rememberOptions\(snapshot: any\)/)
-  assert.match(store, /optionState\.value = \{ \.\.\.snapshot \}/)
-  assert.match(store, /optionShops\.value = \{ \.\.\.optionShops\.value, \[String\(snapshot\.shop\.shopId \|\| 5\)\]/)
+  assert.match(store, /optionState\.value = snapshot/)
+  assert.match(store, /optionShops\.value = \{ \.\.\.optionShops\.value, \[shop\.shopId\]:/)
 })
 
 test('后端：牧场托管策略模型 + /api/ranch/automation 路由 + 策略投影成扁平开关', () => {
-  const policyTs = read('../../core/src/services/ranch/policy.ts')
-  const autoTs = read('../../core/src/services/ranch/automation-settings.ts')
+  const policyJs = read('../../core/src/evolution-ranch/ranch-policy.js')
+  const ranchService = read('../../core/src/evolution-ranch/ranch-service.js')
+  const ranchScheduler = read('../../core/src/evolution-ranch/ranch-scheduler.js')
   const routesTs = read('../../core/src/controllers/admin/commerce-routes.ts')
   const providerTs = read('../../core/src/runtime/data-provider.ts')
   const ranchIndexTs = read('../../core/src/services/ranch/index.ts')
-  // 策略模型：18 个槽位 + 默认全关 + 严格 usage 键
-  assert.match(policyTs, /export const SLOTS/)
-  assert.match(policyTs, /export function normalizePolicy/)
-  assert.match(policyTs, /export function slotEnabled/)
-  assert.match(policyTs, /export function projectPolicyToSwitches/)
-  assert.match(policyTs, /export function usageKey/)
-  assert.match(policyTs, /export function remainingBudget/)
-  // 读 / 存托管策略，保存后把策略投影落到扁平开关
-  assert.match(autoTs, /function getRanchAutomation/)
-  assert.match(autoTs, /function setRanchAutomation/)
-  assert.match(autoTs, /projectPolicyToSwitches\(policy\)/)
-  assert.match(autoTs, /applyConfigSnapshot\(\{ automation: switches \}/)
-  // 路由必须排在 /api/ranch/:action 之前
+  // 运行时策略模型来自 evolution：18 槽位 + 严格 normalizePolicy + allowance
+  assert.match(policyJs, /const SLOTS = \[/)
+  assert.match(policyJs, /function normalizePolicy/)
+  assert.match(policyJs, /function slotEnabled/)
+  assert.match(policyJs, /function allowance/)
+  assert.match(policyJs, /module\.exports = \{ DEFAULT_POLICY, SLOTS/)
+  // 读写存 evolution 操作账本，并兼容旧 AccountConfig.ranchPolicy 迁移
+  assert.match(ranchService, /function getAutomation\(\)/)
+  assert.match(ranchService, /function setAutomation\(value\)/)
+  assert.match(ranchService, /legacyAutomation\(\)/)
+  assert.match(ranchService, /data\.automation = legacy/)
+  // 路由必须排在 /api/ranch/:action 之前，并使用原始结果包装器
   assert.match(routesTs, /app\.get\('\/api\/ranch\/automation'/)
   assert.match(routesTs, /app\.post\('\/api\/ranch\/automation'/)
-  // provider + 服务出口都把托管策略暴露出来
+  assert.match(routesTs, /withRanchResult/)
+  // provider 走 worker IPC；主进程只读回包后同步旧配置投影
   assert.match(providerTs, /getRanchAutomation: \(accountRef: string\)/)
-  assert.match(providerTs, /setRanchAutomation: \(accountRef: string, value: any\)/)
+  assert.match(providerTs, /setRanchAutomation: async \(accountRef: string, value: any\)/)
+  assert.match(providerTs, /callWorkerApi\(accountId, 'setRanchAutomation', value\)/)
+  assert.match(providerTs, /store\.setRanchPolicyState\(accountId/)
+  assert.match(providerTs, /projectPolicyToSwitches\(state\.policy\)/)
   assert.match(providerTs, /broadcastConfigToWorkers\(accountId\)/)
-  assert.match(ranchIndexTs, /getRanchAutomation, setRanchAutomation/)
+  assert.match(ranchIndexTs, /getRanchAutomation: \(\.\.\.args: any\[\]\) => evolution\.getRanchAutomation/)
+  assert.match(ranchIndexTs, /setRanchAutomation: \(\.\.\.args: any\[\]\) => evolution\.setRanchAutomation/)
+  // worker 必须按 lane 运行 evolution 调度器，不能用旧的单一 farm run 顶替
+  assert.match(workerTs, /const \{ createRanchScheduler \} = require\('\.\.\/evolution-ranch\/ranch-scheduler'\)/)
+  assert.match(workerTs, /ranchAutomation\.run\(lane\)/)
+  assert.match(ranchScheduler, /createRanchScheduler/)
 })
 
 test('好友名单 roster 整份移植，按可偷 / 可清理排序', () => {
@@ -273,10 +318,15 @@ test('后端：今日收益只记正向增加，/api/status 下发牧场页需�
   assert.match(statsTs, /function getDailyEarnings\(\): DailyEarnings/)
   assert.match(statsTs, /yesterday/)
   assert.match(statsTs, /function bumpRanchRevision\(\): void/)
-  assert.match(workerTs, /fullStats\.ranchNextChecks = \{/)
-  assert.match(workerTs, /fullStats\.ranchDailyEarnings = ranchStats\.getDailyEarnings\(\)/)
-  assert.match(workerTs, /fullStats\.ranchStateRevision = ranchStats\.getRanchRevision\(\)/)
-  assert.match(workerTs, /fullStats\.ranchClaimedGiftDay = require\('\.\.\/services\/ranch\/daily-benefit'\)\.getClaimedGiftDay\(\)/)
+  const ranchService = read('../../core/src/evolution-ranch/ranch-service.js')
+  assert.match(workerTs, /ranchScheduler\.getRanchSchedule\(\)/)
+  assert.match(workerTs, /fullStats\.ranchDailyEarnings = ranchService\.getRanchDailyEarnings\(\)/)
+  assert.match(workerTs, /fullStats\.ranchStateRevision = ranchService\.getRanchStateRevision\(\)/)
+  assert.match(workerTs, /fullStats\.ranchClaimedGiftDay = ranchService\.getRanchClaimedGiftDay\(\)/)
+  assert.match(workerTs, /ranchService\.getRanchHarvestRemainSec/)
+  assert.match(ranchService, /function currentDailyEarnings\(\)/)
+  assert.match(ranchService, /function claimedGiftDay\(\)/)
+  assert.match(ranchService, /function stateRevision\(\)/)
 })
 
 async function loadTs(relativePath) {

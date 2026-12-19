@@ -104,22 +104,120 @@ function mountCommerceRoutes(app: Application, ctx: AdminContext): void {
             }
         };
     };
+    const validQuoteId = (value: unknown) => typeof value === 'string'
+        && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+    const RANCH_VIEWS = new Set(['animals', 'overview', 'shop', 'market', 'tasks', 'mallGift']);
+    const RANCH_SHOPS = new Set(['5', '6']);
+    // evolution ranch-service 的返回值已经带 { ok, data } / { ok:false, code, error }，
+    // 不能再经过 withAccount 包第二层 data（前端读 data.data 会取到外壳）。
+    const withRanchResult = (handler: (accountId: string, req: Request, res: Response) => Promise<any>) => {
+        return async (req: Request, res: Response) => {
+            const accountId = getAccId(ctx, req);
+            if (!accountId) return res.status(400).json({ ok: false, code: 'MISSING_ACCOUNT', error: 'Missing x-account-id' });
+            try {
+                const result = await handler(accountId, req, res);
+                if (res.destroyed) return;
+                if (result?.ok === true) return res.json(result);
+                return res.status(result?.code === 'RANCH_READ_FAILED' ? 502 : 409)
+                    .json(result || { ok: false, error: '牧场响应无效' });
+            } catch (error: any) {
+                const status = error?.code === 'INVALID_ARGUMENT' || error?.code === 'MISSING_ACCOUNT' ? 400 : 409;
+                return res.status(status).json(failureBody(error));
+            }
+        };
+    };
 
     app.get('/api/ranch/automation-options', (_req: Request, res: Response) => res.json({ ok: true, data: require('../../config/ranch-automation').RANCH_ANIMAL_OPTIONS }));
     // 牧场托管策略：必须排在 `/api/ranch/:action` 之前，否则 POST 会被动作路由吃掉。
-    app.get('/api/ranch/automation', withAccount((accountId: string) => ctx.provider.getRanchAutomation(accountId)));
-    app.post('/api/ranch/automation', withAccount((accountId: string, req: Request) => (
+    app.get('/api/ranch/automation', withRanchResult((accountId: string) => ctx.provider.getRanchAutomation(accountId)));
+    app.post('/api/ranch/automation', withRanchResult((accountId: string, req: Request) => (
         ctx.provider.setRanchAutomation(accountId, req.body)
     )));
     app.post('/api/ranch/illustrated/clear-new', withAccount((accountId: string) => ctx.provider.clearRanchIllustratedNew(accountId)));
-    app.get('/api/ranch', withAccount((accountId: string, req: Request) => ctx.provider.getRanchState(
+    app.get('/api/ranch/friends', withRanchResult((accountId: string) => ctx.provider.getRanchFriends(accountId)));
+    app.get('/api/ranch/friend', withRanchResult((accountId: string, req: Request) => {
+        const gid = String(req.query?.gid || '');
+        if (!/^[1-9]\d{0,18}$/.test(gid) || BigInt(gid) > (1n << 63n) - 1n) {
+            throw Object.assign(new Error('好友账号无效'), { code: 'INVALID_ARGUMENT' });
+        }
+        return ctx.provider.getRanchFriend(accountId, gid, req.query?.lookup === '1');
+    }));
+    app.post('/api/ranch/friend-panel/open', withRanchResult((accountId: string) => ctx.provider.reportRanchFriendPanel(accountId)));
+    app.get('/api/ranch/clean-operation', withRanchResult((accountId: string, req: Request) => {
+        const id = String(req.query?.operationId || '');
+        if (!validQuoteId(id)) throw Object.assign(new Error('操作记录无效'), { code: 'INVALID_ARGUMENT' });
+        return ctx.provider.getRanchCleanOperation(accountId, id);
+    }));
+    app.get('/api/ranch/operation', withRanchResult((accountId: string, req: Request) => {
+        const id = String(req.query?.operationId || '');
+        if (!validQuoteId(id)) throw Object.assign(new Error('操作记录无效'), { code: 'INVALID_ARGUMENT' });
+        return ctx.provider.getRanchOperation(accountId, id);
+    }));
+    app.get('/api/ranch/state', withRanchResult((accountId: string, req: Request) => {
+        const view = String(req.query.view || 'animals');
+        const rawShop = req.query.shopId === undefined || req.query.shopId === '' ? undefined : String(req.query.shopId);
+        if (!RANCH_VIEWS.has(view) || (rawShop !== undefined && !RANCH_SHOPS.has(rawShop))) {
+            throw Object.assign(new Error('牧场页面或商店参数无效'), { code: 'INVALID_ARGUMENT' });
+        }
+        return ctx.provider.getRanchState(
+            accountId,
+            view,
+            rawShop === undefined ? undefined : readId(rawShop, 'shopId'),
+            req.query.manualOpen === '1',
+        );
+    }));
+    app.post('/api/ranch/prepare', withRanchResult((accountId: string, req: Request) => ctx.provider.prepareRanchAction(
+        accountId, String(req.body?.action || ''), req.body?.input || {},
+    )));
+    app.post('/api/ranch/operate', withRanchResult(async (accountId: string, req: Request, res: Response) => {
+        const quoteId = String(req.body?.quoteId || '');
+        if (!validQuoteId(quoteId)) throw Object.assign(new Error('确认记录无效'), { code: 'INVALID_ARGUMENT' });
+        let finished = false;
+        const cancel = () => {
+            if (finished || res.writableEnded) return;
+            finished = true;
+            void Promise.resolve(ctx.provider.cancelRanchAction(accountId, quoteId)).catch(() => {});
+        };
+        req.on?.('aborted', cancel);
+        res.on?.('close', cancel);
+        try {
+            return await ctx.provider.operateRanch(accountId, quoteId);
+        }
+        finally {
+            finished = true;
+            req.off?.('aborted', cancel);
+            res.off?.('close', cancel);
+        }
+    }));
+    app.post('/api/ranch/cancel', withRanchResult((accountId: string, req: Request) => {
+        const quoteId = String(req.body?.quoteId || '');
+        if (!validQuoteId(quoteId)) throw Object.assign(new Error('确认记录无效'), { code: 'INVALID_ARGUMENT' });
+        return ctx.provider.cancelRanchAction(accountId, quoteId);
+    }));
+    app.post('/api/ranch/acknowledge', withRanchResult((accountId: string, req: Request) => {
+        const id = String(req.body?.operationId || '');
+        if (!validQuoteId(id)) throw Object.assign(new Error('操作记录无效'), { code: 'INVALID_ARGUMENT' });
+        return ctx.provider.acknowledgeRanch(accountId, id);
+    }));
+    app.post('/api/ranch/reconcile-feed', withRanchResult((accountId: string, req: Request) => {
+        const id = String(req.body?.operationId || '');
+        if (!validQuoteId(id)) throw Object.assign(new Error('牧草单据无效'), { code: 'INVALID_ARGUMENT' });
+        return ctx.provider.reconcileFeedRanch(accountId, id);
+    }));
+    // 旧牧场子页面（个人 / 图鉴 / 好友 / 商城 / 策略）仍消费 3007 原生视图；
+    // evolution 操作台统一走上面的 /state 等接口。
+    app.get('/api/ranch', withAccount((accountId: string, req: Request) => ctx.provider.getLegacyRanchState(
         accountId,
         String(req.query.view || 'animals'),
         req.query.shopId === undefined || req.query.shopId === '' ? undefined : readId(req.query.shopId, 'shopId'),
         req.query.hostGid === undefined || req.query.hostGid === '' ? undefined : String(req.query.hostGid),
     )));
-    app.post('/api/ranch/:action/quote', withAccount((accountId: string, req: Request) => ctx.provider.prepareRanchAction(accountId, String(req.params.action), req.body)));
-    app.post('/api/ranch/:action', withAccount((accountId: string, req: Request) => ctx.provider.operateRanch(accountId, String(req.params.action), req.body)));
+    app.post('/api/ranch/:action/quote', withAccount((accountId: string, req: Request) => (
+        ctx.provider.prepareLegacyRanchAction(accountId, String(req.params.action), req.body)
+    )));
+    app.post('/api/ranch/:action', withAccount((accountId: string, req: Request) => (
+        ctx.provider.operateLegacyRanch(accountId, String(req.params.action), req.body)
+    )));
 
     // 牧场拜访黑名单：非好友（服务端拒绝拜访）等不再巡查与展示。
     app.get('/api/ranch-friend-blacklist', withAccount(async (accountId: string) => ({ gids: store.getRanchFriendBlacklist(accountId) })));

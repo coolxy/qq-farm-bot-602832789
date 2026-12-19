@@ -4,13 +4,13 @@ const assert = require('node:assert/strict');
 const { RANCH_AUTOMATION_DEFAULTS, RANCH_SWITCH_KEYS, RANCH_ANIMAL_OPTIONS, normalizeRanchSetting } = require('../dist/config/ranch-automation');
 
 // 桩件只覆盖 automation 模块在 require 期绑定的依赖，全部使用固定数据，不连服务端。
-function loadAutomation({ automation = {}, unlocked = true, taskState = { doneToday: true, nextCheckAt: 0 }, shareState = { doneToday: true, nextCheckAt: 0 }, goods = {} } = {}) {
+function loadAutomation({ automation = {}, policy = {}, unlocked = true, taskState = { doneToday: true, nextCheckAt: 0 }, shareState = { doneToday: true, nextCheckAt: 0 }, goods = {} } = {}) {
     const mock = (name, exports) => {
         const id = require.resolve(`../dist/${name}`);
         require.cache[id] = { id, filename: id, loaded: true, exports };
     };
     mock('config/gameConfig', { getShopGoodsById: id => goods[id] });
-    mock('models/store', { getAutomation: () => automation });
+    mock('models/store', { getAutomation: () => automation, getRanchPolicyState: () => ({ policy }) });
     mock('services/ranch/transport', { isUnlocked: () => unlocked, inScene: async () => {} });
     mock('services/ranch/state', { loadRaw: async () => ({}), snapshot: () => ({ facilities: [] }), inventory: () => [], catalog: async () => ({ goods: [] }), balance: () => ({ total: '0', locked: '0' }) });
     mock('services/ranch/model', { cubMap: new Map(), quantity: v => Number(v) });
@@ -77,4 +77,20 @@ test('未解锁或全部开关关闭时不排入牧场巡查', () => {
     assert.equal(loadAutomation({ automation: { ranch_task: true }, taskState: { doneToday: false, nextCheckAt: 0 } }).getRoutineState().doneToday, false, '到点的任务领取需要排入巡查');
     assert.equal(loadAutomation({ automation: { ranch_task: true }, taskState: { doneToday: true, nextCheckAt: 0 } }).getRoutineState().doneToday, true, '当日已领完则不再排入');
     assert.equal(loadAutomation({ automation: { ranch_share: true }, shareState: { doneToday: false, nextCheckAt: Date.now() + 60_000 } }).getRoutineState().doneToday, true, '分享未到点则不再排入');
+});
+
+test('evolution 策略启用时旧执行器屏蔽重复槽位，只继续运行本地独有能力', () => {
+    const masked = loadAutomation({
+        automation: { ranch_task: true, ranch_share: true, ranch_illustrated: true },
+        policy: { enabled: true, tasks: true, mallGift: false },
+        taskState: { doneToday: false, nextCheckAt: 0 },
+        shareState: { doneToday: false, nextCheckAt: 0 },
+    });
+    assert.equal(masked.getRoutineState().doneToday, false, '本地分享/图鉴仍应由旧执行器补位');
+    const onlyManaged = loadAutomation({
+        automation: { ranch_task: true, ranch_share: false },
+        policy: { enabled: true, tasks: true },
+        taskState: { doneToday: false, nextCheckAt: 0 },
+    });
+    assert.equal(onlyManaged.getRoutineState().doneToday, true, '已由 evolution 接管的 ranch_task 不得双跑');
 });

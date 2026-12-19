@@ -18,13 +18,16 @@ if (linkedHarvest && typeof linkedHarvest.bind === 'function') {
 }
 const capitalModeGuard = require('../services/capital-mode');
 const { checkFriends, startFriendCheckLoop, stopFriendCheckLoop, refreshFriendCheckLoop, getFriendsList, getFriendsListCacheOnly, isFriendsListPartial, getFriendLandsDetail, doFriendOperation, deleteFriend, runScheduledStealCheck, runGoldenBugPlacement } = require('../services/friend');
+const friendMaturity = require('../services/friend/maturity-plan');
 const { getInteractRecords } = require('../services/interact');
 const { processInviteCodes } = require('../services/invite');
 const { autoBuyFertilizer, checkAndBuyFertilizerBoth, buyFreeGifts, getFreeGiftDailyState } = require('../services/mall');
 const { performDailyMonthCardGift, getMonthCardDailyState } = require('../services/monthcard');
 const { performDailyVipGift, getVipDailyState } = require('../services/qqvip');
 const { runExclusiveAutomationTask } = require('../services/automation-lock');
-const ranchAutomation = require('../services/ranch/automation');
+const ranchAutomation = require('../evolution-ranch/automation-adapter');
+const legacyRanchAutomation = require('../services/ranch/automation');
+const { createRanchScheduler } = require('../evolution-ranch/ranch-scheduler');
 const illustratedAutomation = require('../services/illustrated-automation');
 const { isRanchMarketEnabled, RANCH_MARKET_SWITCH_BY_CURRENCY } = require('../config/ranch-automation');
 const { createScheduler, getSchedulerRegistrySnapshot } = require('../services/scheduler');
@@ -35,7 +38,6 @@ const { ATTRIBUTION_LOGIN_SYNC, observeBalance: observeLedgerBalance } = require
 const { startPetFeedCheckTimer, stopPetFeedCheckTimer } = require('../services/pet-feed');
 const { createSolarCalendarAutomation, isSolarCalendarAutomationEnabled, SOLAR_CALENDAR_CHECK_INTERVAL_MS } = require('../services/solar-calendar-auto');
 const { createQingMeiAutomation, isQingMeiAutomationEnabled, QINGMEI_CHECK_INTERVAL_MS } = require('../services/qingmei-auto');
-const { isRareShopAutomationEnabled } = require('../services/rare-shop-auto');
 const { startCloseFriendTimer } = require('../services/close-friend-auto');
 const { startTravelTimer, startChuanshuAutomationTimer } = require('../services/travel-auto');
 const { startPetCareTimer } = require('../services/pet-care-auto');
@@ -72,7 +74,6 @@ const workerConfig = CONFIG as WorkerRuntimeConfig;
 
 // 偏移取对 30min 互不重合的分钟数（19 / 37 ≡ 19 / 7），之后任何一秒都只有一个任务到期。
 const SOLAR_CALENDAR_CHECK_PHASE_MS = 19 * 60 * 1000;
-const MYSTERY_SHOP_CHECK_PHASE_MS = 37 * 60 * 1000;
 // 稀有商店 30 分钟一轮，相位取 7 分钟，避开节令(19)/神秘商人(37)。
 const RARE_SHOP_CHECK_PHASE_MS = 7 * 60 * 1000;
 // 琼酿换万金 10 分钟一轮，相位取 46 分钟，避开节令(19)/神秘商人(37)/稀有商店(7)/旅行(3) 的到期时刻。
@@ -217,6 +218,7 @@ let shutdownStarted: boolean = false;
 let runtimeGeneration: number = 0;
 let lastDailyRunDate: string = '';
 let ranchRoutineQueued = false;
+let ranchTaskRunning = false;
 // 场景切换保护：牧场例程会切到场景 2 再切回，必须避开农场/好友巡查。
 // 否则登录后立刻切场景，与农场巡检的请求交错，会出现 game_scene_unknown
 // （场景未确认）→ 恢复场景超时 → 整条连接被判死 → 一登就掉线。
@@ -227,12 +229,12 @@ let loginAtMs = 0;
 
 // 上游 PR #159/#157：图鉴奖励红点与牧场设施变更都变成即时唤醒，不再等 5 分钟轮询。
 function onRanchBookReward(kind: 'normal' | 'giant', available: boolean): void {
-    if (ranchAutomation.noteBookReward(kind, available) && loginReady && getAutomation().ranch_illustrated) scheduleUnifiedNextTick();
+    if (legacyRanchAutomation.noteBookReward(kind, available) && loginReady && getAutomation().ranch_illustrated) scheduleUnifiedNextTick();
 }
 
 function onRanchFacilitiesChanged(facilities: any[]): void {
     if (!loginReady || !getAutomation().ranch_activate_shed) return;
-    if (ranchAutomation.noteRanchFacilities(facilities)) scheduleUnifiedNextTick();
+    if (legacyRanchAutomation.noteRanchFacilities(facilities)) scheduleUnifiedNextTick();
 }
 
 // 集市即时唤醒（上游 PR）：货币到账 / 集市轮换时提前跑一次牧场例程。
@@ -242,13 +244,13 @@ function wakeRanchMarketExchange({ id }: { id: 7002 | 1008 }): void {
     if (!loginReady) return;
     const auto = getAutomation();
     if ((auto[RANCH_MARKET_SWITCH_BY_CURRENCY[id]] ?? auto.ranch_market_organic) !== true) return;
-    ranchAutomation.requestMarketCheck();
+    legacyRanchAutomation.requestMarketCheck();
     void runRanchRoutine(true).catch(() => null);
 }
 
 function onRanchMarketVisitChanged(rotation: any): void {
     if (!loginReady || !isRanchMarketEnabled(getAutomation())) return;
-    if (ranchAutomation.noteMarketVisit(rotation)) void runRanchRoutine(true).catch(() => null);
+    if (legacyRanchAutomation.noteMarketVisit(rotation)) void runRanchRoutine(true).catch(() => null);
 }
 
 /**
@@ -268,24 +270,87 @@ function onNotifyGap({ dropped }: { dropped?: number } = {}): void {
     }, 3000);
 }
 
+const workerScheduler = createScheduler('worker');
+function ranchSchedulerReady(): boolean {
+    if (!unifiedSchedulerRunning || !isRunning || !loginReady || shutdownStarted) return false;
+    if (farmTaskRunning || friendTaskRunning || stealTaskRunning || ranchTaskRunning) return false;
+    // 与上游一致：首轮农场/好友巡查完成前不切牧场场景；3 分钟兜底避免
+    // 首轮网络失败让牧场永久停摆。
+    return (initialFarmCheckDone && initialFriendCheckDone)
+        || (loginAtMs > 0 && Date.now() - loginAtMs > 3 * 60_000);
+}
+
+/** 本地静默设置里关闭常规农场时，牧场也不再切场景；每分钟重查一次。 */
+function ranchPauseMs(): number {
+    try {
+        return require('../services/friend/visit-strategy').inFarmQuietHours() ? 60_000 : 0;
+    } catch {
+        return 0;
+    }
+}
+
+const ranchScheduler = createRanchScheduler({
+    read() {
+        try { return ranchAutomation.getRanchSchedule?.() || {}; }
+        catch { return {}; }
+    },
+    ready: ranchSchedulerReady,
+    pauseMs: ranchPauseMs,
+    farmStrikeDue() {
+        const auto = getAutomation();
+        if (auto.farm && auto.harvest && isOwnHarvestDue()) return true;
+        if (auto.friend === false || !auto.friend_steal) return false;
+        const now = Date.now();
+        const reserved = nextStealRunAt;
+        return reserved > 0 && reserved <= now && now - reserved <= 1500
+            && (stealTaskRunning || nextStealRunAt <= now);
+    },
+    run(lane: string) {
+        return runExclusiveAutomationTask('ranch_routine', async () => {
+            if (!ranchSchedulerReady() || ranchPauseMs() > 0) return { deferred: true };
+            ranchTaskRunning = true;
+            try {
+                return await runWithRequestClass(lane === 'steal' ? 'friend' : 'farm', () => ranchAutomation.run(lane));
+            } finally {
+                ranchTaskRunning = false;
+            }
+        }, { timeoutMs: 5000 }).then((result: any) => result ?? { deferred: true });
+    },
+    arm: (delay: number) => workerScheduler.setTimeoutTask('ranch_next_tick', delay, onTimer_ranch_next_tick),
+    cancel: () => workerScheduler.clear('ranch_next_tick'),
+    retryMs: () => randomIntervalMs(3000, 12000),
+    onStatus(reason: string, lane: string, knownAt: number) {
+        const action = ({ farm: '自家牧场巡查', help: '好友牧场清理', steal: '好友牧场采摘' } as Record<string, string>)[lane] || '牧场巡查';
+        const message = reason === 'farm_priority' ? `${action}暂缓，等待到点抢收结束`
+            : reason === 'discover' ? '好友牧场暂无已知成熟时刻，按名单分批核对'
+                : knownAt <= Date.now() ? '好友牧场已到采摘时刻，准备检查货架'
+                    : `好友牧场下次到点检查货架 ${formatSystemDateTime24(knownAt)}`;
+        log('牧场', message, { module: 'ranch', automationCategory: 'ranch', event: 'ranch_schedule',
+            logKind: 'status', result: reason, action: lane, ...(knownAt && { knownAt }) });
+    },
+    onError(error: any) {
+        try { logWarn('牧场', `牧场检查暂缓 ${error?.message || error}`, { module: 'ranch', event: '牧场检查', result: 'error' }); }
+        catch { /* logging cannot alter scheduling */ }
+    },
+});
 function runRanchRoutine(detached = false): Promise<void> {
-    if (ranchRoutineQueued || !loginReady) return Promise.resolve();
-    // 与上游一致：首轮农场/好友巡查完成前不碰牧场场景；农场/好友正在跑时也不插进去。
-    // 兜底：登录 3 分钟后即使首轮巡查一直没成功，也允许牧场例程跑（避免永久不执行）。
+    if (ranchRoutineQueued || !loginReady || ranchPauseMs() > 0) return Promise.resolve();
     const settled = initialFarmCheckDone && initialFriendCheckDone;
     const graceExpired = loginAtMs > 0 && Date.now() - loginAtMs > 3 * 60_000;
     if (!settled && !graceExpired) return Promise.resolve();
-    if (farmTaskRunning || friendTaskRunning) return Promise.resolve();
-    const state = ranchAutomation.getRoutineState();
+    if (farmTaskRunning || friendTaskRunning || stealTaskRunning || ranchTaskRunning) return Promise.resolve();
+    const state = legacyRanchAutomation.getRoutineState();
     if (state.doneToday || Date.now() < state.nextCheckAt) return Promise.resolve();
     ranchRoutineQueued = true;
-    return runExclusiveAutomationTask('ranch_routine', async () => {
-        // 排队期间农场/好友可能已到期，拿到锁后再判一次，避免空切一次场景。
-        if (farmTaskRunning || friendTaskRunning) return;
-        if (loginReady) await ranchAutomation.run();
+    return runExclusiveAutomationTask('ranch_local_routine', async () => {
+        if (farmTaskRunning || friendTaskRunning || stealTaskRunning) return;
+        if (loginReady) await legacyRanchAutomation.run();
     }, { detached }).finally(() => { ranchRoutineQueued = false; });
 }
-const workerScheduler = createScheduler('worker');
+async function onTimer_ranch_next_tick(): Promise<void> {
+    try { await ranchScheduler.tick(); }
+    finally { ranchScheduler.refresh(); }
+}
 let illustratedRoutineQueued = false;
 
 function queueIllustratedRoutine(): void {
@@ -592,6 +657,7 @@ async function runFarmTick(auto: any): Promise<void> {
         return;
     }
     farmTaskRunning = true;
+    ranchScheduler.offer('farm');
     const generation = runtimeGeneration;
     const farmMs = randomIntervalMs(
         CONFIG.farmCheckIntervalMin || CONFIG.farmCheckInterval || 2000,
@@ -621,6 +687,7 @@ async function runFarmTick(auto: any): Promise<void> {
             farmTaskRunning = false;
             // 无论本轮成功与否都算「已跑过一次」：牧场切场景只要求农场巡查不再首轮抢场景。
             initialFarmCheckDone = true;
+            ranchScheduler.refresh();
         }
     }
 }
@@ -641,6 +708,7 @@ async function runFriendTick(auto: any): Promise<void> {
         nextFriendRunAt = Date.now() + helpMs;
         // 好友任务整体关闭时，「首轮好友巡查」视为已完成，否则牧场例程永远不跑。
         initialFriendCheckDone = true;
+        ranchScheduler.refresh();
         return;
     }
 
@@ -657,6 +725,7 @@ async function runFriendTick(auto: any): Promise<void> {
     }
 
     friendTaskRunning = true;
+    ranchScheduler.offer('help');
     try {
         // 帮助循环保留各自开关、经验上限、黑名单和每日捣乱次数判断。
         // 偷菜已拆到独立的成熟驱动 Tick（runStealTick），这里只管帮忙与放虫放草。
@@ -674,6 +743,7 @@ async function runFriendTick(auto: any): Promise<void> {
             nextFriendRunAt = Date.now() + helpMs + ordinarySlowdownFloorMs('help');
             friendTaskRunning = false;
             initialFriendCheckDone = true;
+            ranchScheduler.refresh();
             scheduleUnifiedNextTick();
         }
     }
@@ -704,13 +774,14 @@ async function runStealTick(auto: any): Promise<void> {
         if (generation === runtimeGeneration) {
             const accountId = process.env.FARM_ACCOUNT_ID || '';
             const wakeBeforeMinutes = Number(getConfigSnapshot(accountId)?.watchlistWakeBeforeMinutes) || 122;
-            const watchlistWakeMs = require('../services/friend/maturity-plan').getNextWatchlistWakeDelayMs({
+            const watchlistWakeMs = friendMaturity.getNextWatchlistWakeDelayMs({
                 gids: getWatchlistFriendGids(accountId).map(toNum),
                 wakeBeforeMinutes,
                 fallbackMs: Number(nextStealDelayMs) || 15 * 60 * 1000,
             });
             nextStealRunAt = Date.now() + Math.max(1000, Math.min(Number(nextStealDelayMs) || 15 * 60 * 1000, watchlistWakeMs));
             stealTaskRunning = false;
+            ranchScheduler.refresh();
             scheduleUnifiedNextTick();
         }
     }
@@ -759,6 +830,7 @@ function scheduleUnifiedNextTick(): void {
             await runUnifiedTick();
         } finally {
             scheduleUnifiedNextTick();
+            ranchScheduler.farmTurnEnded();
         }
     });
 }
@@ -767,8 +839,19 @@ function startUnifiedScheduler(): void {
     if (unifiedSchedulerRunning) return;
     unifiedSchedulerRunning = true;
     resetUnifiedSchedule();
+    ranchScheduler.start();
     scheduleUnifiedNextTick();
 }
+
+ranchAutomation.bind(
+    () => isRunning && loginReady && unifiedSchedulerRunning && ranchPauseMs() <= 0
+        && !farmTaskRunning && !friendTaskRunning && !stealTaskRunning,
+    () => {
+        if (!loginReady) return;
+        ranchScheduler.refresh();
+        scheduleUnifiedNextTick();
+    },
+);
 
 function stopUnifiedScheduler(): void {
     unifiedSchedulerRunning = false;
@@ -778,6 +861,9 @@ function stopUnifiedScheduler(): void {
     farmTaskRunning = false;
     friendTaskRunning = false;
     stealTaskRunning = false;
+    ranchTaskRunning = false;
+    ranchRoutineQueued = false;
+    ranchScheduler.stop();
     workerScheduler.clear('unified_next_tick');
     // 停机 300ms 内可能被重新拉起，让路/退避状态不带进新会话。
     businessBackoffMs.farm = 0;
@@ -1090,24 +1176,6 @@ function startRareShopTimer(): void {
     }, { phaseMs: RARE_SHOP_CHECK_PHASE_MS });
 }
 
-function startBusinessLoops(): void {
-    startFarmCheckLoop({ externalScheduler: true });
-    startFriendCheckLoop({ externalScheduler: true });
-    startUnifiedScheduler();
-    startDailyRoutineTimer(false);
-    startMysteryShopTimer();
-    startRareShopTimer();
-    startSolarCalendarTimer();
-    startQingMeiTimer();
-    startActivityAutomationTimer();
-    startMugeAutomationTimer();
-    startCloseFriendTimer(workerScheduler, () => loginReady);
-    startTravelTimer(workerScheduler, () => loginReady);
-    startChuanshuAutomationTimer(workerScheduler, () => loginReady);
-    startPetFeedCheckTimer();
-    startPetCareTimer(workerScheduler, () => loginReady);
-}
-
 function runMysteryShopTick(): Promise<void> {
     if (!loginReady) return Promise.resolve();
     const {
@@ -1205,7 +1273,10 @@ function applyRuntimeConfig(snapshot: any, syncNow: boolean = false): number {
     // 否则 email 服务拿不到账号与时刻，状态不会落盘、会反复请求。
     configureEmailClaim({ hour: appliedSnapshot.emailClaimHour, accountId });
     const nextRanchAuto = getAutomation();
-    if (Object.keys(nextRanchAuto).some(key => key.startsWith('ranch_') && nextRanchAuto[key] !== prevAuto[key])) ranchAutomation.resetSchedule();
+    if (Object.keys(nextRanchAuto).some(key => key.startsWith('ranch_') && nextRanchAuto[key] !== prevAuto[key])) {
+        ranchAutomation.resetSchedule();
+        legacyRanchAutomation.resetSchedule?.();
+    }
     if (rev > appliedConfigRevision) appliedConfigRevision = rev;
 
     // 资本模式配置变更（关闭/换狗）时收回自动派出的宠物。
@@ -1453,6 +1524,8 @@ onMasterMessage(async (msg: any) => {
             if (linkedHarvest && typeof linkedHarvest.acceptActor === 'function') {
                 linkedHarvest.acceptActor(process.env.FARM_ACCOUNT_ID || '', getUserState()?.gid, msg);
             }
+        } else if (msg.type === 'linked_planting_prompt') {
+            require('../services/linked-planting-reminder').receivePlantingReminder(process.env.FARM_ACCOUNT_ID || '', msg);
         } else if (msg.type === 'reload_config') {
             if (typeof loadConfigs === 'function') loadConfigs();
             // 藏品表由 collections 模块单独缓存，不跟着 loadConfigs 走（热同步会更新它们）。
@@ -1571,6 +1644,7 @@ async function startBot(config: any): Promise<void> {
             networkEvents.off('farmHarvested', onFarmHarvested);
         }
         onFarmHarvested = async () => {
+            try { ranchAutomation.onGrassHarvest?.(); } catch { /* farm sale remains independent */ }
             // 收获后 2 秒补一次活动自动化（老版 rain_poem_after_harvest）：
             // 雷雨期间的收获进度决定要不要续下一场雨，必须排在出售守卫之前。
             if (getAutomation().rain_poem_summon_use === true) {
@@ -1859,6 +1933,12 @@ const READ_ONLY_PANEL_METHODS: ReadonlySet<string> = new Set([
     'getPetProtectLogs',
     'getDailyGiftOverview',
     'getRanchState',
+    'getLegacyRanchState',
+    'getRanchFriends',
+    'getRanchFriend',
+    'getRanchOperation',
+    'getRanchCleanOperation',
+    'getRanchAutomation',
     'getRanchActivityDirectorySnapshot',
     'getActivityDirectorySnapshot',
     'getActivityCenterSnapshot',
@@ -1933,6 +2013,14 @@ async function handleApiCall(msg: any): Promise<void> {
                     process.env.FARM_ACCOUNT_ID || '', 'info', 'slowdown', '异常降速已手动取消');
             }
             result = { cleared };
+        } else if (method === 'getRanchAutomation') {
+            // 托管策略读写不依赖游戏连接；worker 存活时离线也能改设置。
+            result = await require('../services/ranch').getRanchAutomation();
+        } else if (method === 'setRanchAutomation') {
+            result = await require('../services/ranch').setRanchAutomation(args[0]);
+        } else if (method === 'cancelRanchAction') {
+            // 取消未发送确认单是纯本地账本操作，同样不需要在线。
+            result = await require('../services/ranch').cancelRanchAction(String(args[0] || ''));
         } else {
             if (!isRunning || shutdownStarted || !loginReady) {
                 throw new Error('账号未连接');
@@ -1941,17 +2029,46 @@ async function handleApiCall(msg: any): Promise<void> {
                 if (!loginReady || shutdownStarted) throw new Error('账号未连接');
                 switch (method) {
                 case 'getRanchState':
-                    // 打包版的 fork 使用 JSON IPC，会把缺省的好友 GID 编码成 null（上游修复）。
-                    result = await require('../services/ranch').getRanchState(args[0], args[1], args[2] ?? undefined);
+                    result = await require('../services/ranch').getRanchState(args[0], args[1], undefined, args[2] === true);
+                    break;
+                case 'getLegacyRanchState':
+                    result = await require('../services/ranch').getLegacyRanchState(args[0], args[1], args[2]);
+                    break;
+                case 'getRanchFriends':
+                    result = await require('../services/ranch').getRanchFriends();
+                    break;
+                case 'getRanchFriend':
+                    result = await require('../services/ranch').getRanchFriend(String(args[0] || ''), args[1] === true);
+                    break;
+                case 'getRanchOperation':
+                    result = require('../services/ranch').getRanchOperation(String(args[0] || ''));
+                    break;
+                case 'getRanchCleanOperation':
+                    result = require('../services/ranch').getRanchCleanOperation(String(args[0] || ''));
+                    break;
+                case 'reportRanchFriendPanel':
+                    result = await require('../services/ranch').reportRanchFriendPanel();
                     break;
                 case 'clearRanchIllustratedNew':
                     result = await require('../services/ranch/book').clearGiantBookNew();
                     break;
                 case 'prepareRanchAction':
-                    result = await require('../services/ranch').prepareRanchAction(args[0], args[1]);
+                    result = await require('../services/ranch').prepareRanchAction(args[0], args[1] || {});
+                    break;
+                case 'prepareLegacyRanchAction':
+                    result = await require('../services/ranch/actions').prepareAction(args[0], args[1] || {});
                     break;
                 case 'operateRanch':
-                    result = await require('../services/ranch').operateRanch(args[0], args[1]);
+                    result = await require('../services/ranch').operateRanch(String(args[0] || ''));
+                    break;
+                case 'operateLegacyRanch':
+                    result = await require('../services/ranch/actions').operate(args[0], args[1] || {});
+                    break;
+                case 'acknowledgeRanch':
+                    result = require('../services/ranch').acknowledgeRanch(String(args[0] || ''));
+                    break;
+                case 'reconcileFeedRanch':
+                    result = require('../services/ranch').reconcileFeedRanch(String(args[0] || ''));
                     break;
                 case 'applyFriendInvites':
                     // 主动加好友：分享卡片 Enter 拿令牌 → ApplyFriend（BUGDey v2.18.12 链路）
@@ -2769,20 +2886,33 @@ function syncStatus(force: boolean = false): void {
     const fullStats = require('../services/stats').getStats(statusData, userState, connected, limits);
     const nowMs = Date.now();
     const farmRemainSec = Math.max(0, Math.ceil((Number(nextFarmRunAt || 0) - nowMs) / 1000));
-    const friendRemainSec = Math.max(0, Math.ceil((Number(nextFriendRunAt || 0) - nowMs) / 1000));
-    const stealRemainSec = Math.max(0, Math.ceil((Number(nextStealRunAt || 0) - nowMs) / 1000));
+    const helpRemainSec = Math.max(0, Math.ceil((Number(nextFriendRunAt || 0) - nowMs) / 1000));
     const watchlistGids = getWatchlistFriendGids(process.env.FARM_ACCOUNT_ID || '').map(toNum);
     const watchlistWakeBeforeMinutes = Math.max(1, Math.min(240, Number(getConfigSnapshot(process.env.FARM_ACCOUNT_ID || '')?.watchlistWakeBeforeMinutes) || 122));
-    const watchlistRipe = require('../services/friend/maturity-plan').getWatchlistRipeSnapshots({ gids: watchlistGids, wakeBeforeMinutes: watchlistWakeBeforeMinutes });
+    const watchlistRipe = friendMaturity.getWatchlistRipeSnapshots({ gids: watchlistGids, wakeBeforeMinutes: watchlistWakeBeforeMinutes });
     const visitStrategy = require('../services/friend/visit-strategy');
     const friendQuiet = !!visitStrategy.inFriendQuietHours();
     const farmQuiet = !!visitStrategy.inFarmQuietHours();
     const automation = getAutomation() || {};
+    const stealEnabled = automation.friend !== false && automation.friend_steal !== false;
+    const knownStealAt = stealEnabled ? friendMaturity.getNextKnownStealAtMs({ nowMs }) : 0;
+    const stealCountdown = friendMaturity.summarizeStealCountdown({
+        nowMs, nextStealAt: nextStealRunAt, knownStealAt, enabled: stealEnabled,
+    });
+    let helpExpCapped = false;
+    try { helpExpCapped = require('../services/friend').isHelpExpLimitReached?.() === true; } catch { /* status remains usable */ }
     fullStats.nextChecks = {
         farmRemainSec,
-        helpRemainSec: friendRemainSec,
-        stealRemainSec,
-        friendRemainSec,
+        helpRemainSec,
+        stealRemainSec: stealCountdown.stealRemainSec,
+        friendRemainSec: Math.max(helpRemainSec, stealCountdown.stealPending ? 0 : stealCountdown.stealRemainSec),
+        farmEnabled: automation.farm !== false,
+        helpExpCapped,
+        stealScheduled: stealCountdown.stealScheduled,
+        stealPending: stealCountdown.stealPending,
+        stealKnownRemainSec: stealCountdown.stealKnownRemainSec,
+        stealRetryRemainSec: stealCountdown.stealRetryRemainSec,
+        stealTimePartial: isFriendsListPartial(),
         farmQuiet,
         friendQuiet,
         helpQuiet: friendQuiet,
@@ -2791,7 +2921,7 @@ function syncStatus(force: boolean = false): void {
         // stealRemainSec 取 nextStealRunAt（按好友作物成熟时刻动态唤醒）。开关各自独立，
         // 首页据此决定每条倒计时显示读数还是「已关闭」。
         helpEnabled: automation.friend_help !== false,
-        stealEnabled: automation.friend_steal !== false,
+        stealEnabled,
         friendEnabled: automation.friend !== false,
         milkTea: getMilkTeaAutoCheckStatus(),
     };
@@ -2809,20 +2939,39 @@ function syncStatus(force: boolean = false): void {
     // evolution 版牧场页需要的状态字段：牧场三条倒计时 / 今日收益 / 每日礼包领取日 / 状态修订号。
     if (connected) {
         try {
-            const routine = require('../services/ranch/daily').getRoutineChecks();
-            const row = (key: string) => ({
-                remainSec: Math.max(0, Math.ceil((Number(routine?.[key]?.nextAt) - nowMs) / 1000)),
-                enabled: routine?.[key]?.enabled !== false,
+            const ranchService = require('../services/ranch');
+            const schedule = ranchScheduler.getRanchSchedule() || {};
+            const remainSec = (at: unknown) => Number.isFinite(Number(at)) && Number(at) > 0
+                ? Math.max(0, Math.ceil((Number(at) - nowMs) / 1000))
+                : 0;
+            const harvestRemain = ranchService.getRanchHarvestRemainSec?.();
+            const ranchFarmRemain = schedule.farm ? remainSec(schedule.farmAt) : 0;
+            const ranchHelpRemain = schedule.help ? remainSec(schedule.helpAt) : 0;
+            const ranchStealEnabled = schedule.steal === true;
+            const ranchKnownStealAt = Number(schedule.knownStealAt);
+            const ranchCountdown = friendMaturity.summarizeStealCountdown({
+                nowMs,
+                nextStealAt: Number(schedule.stealAt),
+                knownStealAt: ranchStealEnabled && Number.isFinite(ranchKnownStealAt) ? ranchKnownStealAt : 0,
+                enabled: ranchStealEnabled,
             });
-            const farm = row('farm'); const help = row('help'); const steal = row('steal');
             fullStats.ranchNextChecks = {
-                farmRemainSec: farm.remainSec, helpRemainSec: help.remainSec, stealRemainSec: steal.remainSec,
-                farmEnabled: farm.enabled, helpEnabled: help.enabled, stealEnabled: steal.enabled,
+                farmRemainSec: ranchFarmRemain,
+                helpRemainSec: ranchHelpRemain,
+                friendRemainSec: Math.max(ranchHelpRemain, ranchCountdown.stealPending ? 0 : ranchCountdown.stealRemainSec),
+                stealRemainSec: ranchCountdown.stealRemainSec,
+                farmEnabled: schedule.farm === true, helpEnabled: schedule.help === true, stealEnabled: ranchCountdown.stealEnabled,
+                helpExpCapped: false,
+                stealScheduled: ranchCountdown.stealScheduled,
+                stealPending: ranchCountdown.stealPending,
+                stealKnownRemainSec: ranchCountdown.stealKnownRemainSec,
+                stealRetryRemainSec: ranchCountdown.stealRetryRemainSec,
+                ...(schedule.partial ? { stealTimePartial: true } : {}),
+                ...(harvestRemain !== null && harvestRemain !== undefined ? { harvestRemainSec: harvestRemain } : {}),
             };
-            const ranchStats = require('../services/ranch/stats');
-            fullStats.ranchDailyEarnings = ranchStats.getDailyEarnings();
-            fullStats.ranchStateRevision = ranchStats.getRanchRevision();
-            fullStats.ranchClaimedGiftDay = require('../services/ranch/daily-benefit').getClaimedGiftDay();
+            fullStats.ranchDailyEarnings = ranchService.getRanchDailyEarnings();
+            fullStats.ranchStateRevision = ranchService.getRanchStateRevision();
+            fullStats.ranchClaimedGiftDay = ranchService.getRanchClaimedGiftDay();
         }
         catch {
             // 牧场未解锁或尚未初始化时不下发这些字段，前端按「读取中」处理。

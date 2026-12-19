@@ -94,16 +94,33 @@ function collectSources(dir, acc = []) {
 }
 
 const files = collectSources(join(ROOT, 'src'))
+// 这两个文件是 evolution 牧场操作台的原样移植：store 用 AbortController +
+// generation/sequence 取消并作废旧回包，面板用 friendSequence 丢弃过期的好友
+// 选择回包。它们不是普通的手写请求计数器，不能为了统一 API 改坏一比一 UI 状态机。
+const EVOLUTION_RANCH_SEQUENCE_FILES = new Set([
+  'src/components/ranch/RanchPanel.vue',
+  'src/stores/ranch-console.ts',
+])
 
 test('src 里不允许再出现手写序号计数器', () => {
   const offenders = []
   for (const file of files) {
+    const relative = file.slice(ROOT.length + 1).replaceAll('\\', '/')
+    if (EVOLUTION_RANCH_SEQUENCE_FILES.has(relative))
+      continue
     const text = readFileSync(file, 'utf8')
     const hits = text.match(/let [A-Za-z_$]*(?:Seq|Sequence|Revision|generation|Version) = 0/g)
     if (hits)
       offenders.push(`${file.replace(ROOT, '')}: ${hits.join(', ')}`)
   }
   assert.deepEqual(offenders, [], '请改用 createRequestGuard()，不要各写一份计数器')
+})
+
+test('evolution 牧场操作台的序号守卫必须配合 AbortController 真正取消在途请求', () => {
+  const text = readFileSync(join(ROOT, 'src/stores/ranch-console.ts'), 'utf8')
+  assert.match(text, /new AbortController\(\)/)
+  assert.match(text, /controller\.abort\(\)/)
+  assert.match(text, /if \(generation !== token \|\| sequence !== confirmationSequence\)/)
 })
 
 test('所有已知的并发拉取点都接了统一守卫', () => {

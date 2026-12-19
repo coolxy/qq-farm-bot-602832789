@@ -11,6 +11,14 @@ const evolutionTravelPanel = read('../src/components/pet/travel/TravelPanel.vue'
 const travelAssets = read('../src/components/activity/gameplays/chuanshu/assets.ts')
 const baseButton = read('../src/components/ui/BaseButton.vue')
 const legacyPanel = new URL('../src/components/PetPanel.vue', import.meta.url)
+const evolutionActivity = name => new URL(`../../../qq-farm-evolution/web/src/components/activity/${name}`, import.meta.url)
+const withoutImports = source => source.replace(/\r\n/g, '\n').split('\n').filter(line => !line.startsWith('import ')).join('\n')
+function normalizeTemplateSource(source) {
+  return withoutImports(source)
+    .replace(/(?<!:)class="([^"]*)"/g, (_, value) => `class="${value.trim().split(/\s+/).sort().join(' ')}"`)
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 // 上游 PR #125 重写的是 components/PetPanel.vue，本地在 4dacc149 里刻意删掉了它，
 // 改用自研的 views/Pet.vue（带资本模式页签）。这里锁住这个决策，避免下次同步误把旧组件捡回来。
@@ -84,9 +92,18 @@ test('稀有度徽章不被手机端「隐藏 Lv」规则误伤', () => {
 
 test('宠物旅行页只展示旅行数据，自动化设置统一归农场日常（与上游 li 一致）', () => {
   assert.doesNotMatch(travelPanel, /useSettingStore|BaseSwitch|travel_auto_/)
-  assert.match(pet, /<PetTravelPanel v-else-if="tab === 'travel'" \/>/)
+  assert.match(pet, /<PetTravelPanel v-else-if="tab === 'travel'" ref="travelPanel" \/>/)
   assert.match(travelPanel, /components\/pet\/travel\/TravelPanel\.vue/)
   assert.match(travelPanel, /:account-id="String\(currentAccountId\)"/)
+})
+
+test('宠物页头刷新按钮按当前页签委派，游历页签刷新行程并复用加载态', () => {
+  assert.match(travelPanel, /const panel = ref<InstanceType<typeof EvolutionTravelPanel> \| null>\(null\)/)
+  assert.match(travelPanel, /defineExpose\(\{ refresh, busy \}\)/)
+  assert.match(pet, /const pageRefreshing = computed\(\(\) => loading\.value \|\| \(tab\.value === 'travel' && travelPanel\.value\?\.busy === true\)\)/)
+  assert.match(pet, /if \(tab\.value === 'travel'\)[\s\S]{0,80}await travelPanel\.value\?\.refresh\(\)/)
+  assert.match(pet, /@click="refreshCurrentPage"/)
+  assert.match(pet, /<PetTravelPanel v-else-if="tab === 'travel'" ref="travelPanel" \/>/)
 })
 
 // v3.67.2 / #387：宠物游历页一比一复刻 evolution 的 PetTravelPanel（六页签含「托管设置」），
@@ -111,6 +128,25 @@ test('游历新版面一比一复刻 evolution：六页签 + 托管设置 + 面�
   assert.doesNotMatch(evolutionTravelPanel, /ChuanshuMemoryTab|useTravelStore|useCollectionsStore/, '游历页不再内嵌藏品 / 旧 404 面板 store')
 })
 
+test('游历主体与子组件和 evolution 源文件一致（仅组件相对路径适配）', () => {
+  const mainUrl = evolutionActivity('PetTravelPanel.vue')
+  if (existsSync(mainUrl)) {
+    const reference = readFileSync(mainUrl, 'utf8')
+    assert.equal(normalizeTemplateSource(evolutionTravelPanel), normalizeTemplateSource(reference), 'TravelPanel 正文必须与 evolution 一致（仅允许本地格式化差异）')
+  }
+  const atlasUrl = evolutionActivity('TravelAtlas.vue')
+  if (existsSync(atlasUrl)) {
+    const reference = readFileSync(atlasUrl, 'utf8')
+    assert.equal(withoutImports(read('../src/components/pet/travel/TravelAtlas.vue')), withoutImports(reference), 'TravelAtlas 仅允许改类型 import 路径')
+  }
+  for (const name of ['TravelParty.vue', 'TravelPostcards.vue', 'TravelRewards.vue', 'TravelLandscape.vue']) {
+    const url = evolutionActivity(name)
+    if (!existsSync(url))
+      continue
+    assert.equal(readFileSync(url, 'utf8').replace(/\r\n/g, '\n'), read(`../src/components/pet/travel/${name}`), `${name} 必须与 evolution 逐字一致`)
+  }
+})
+
 test('文创藏品入口仍在图鉴页，游历页不重复挂 CollectionsPanel', () => {
   const illustrated = read('../src/views/Illustrated.vue')
   assert.match(illustrated, /import CollectionsPanel from '@\/components\/CollectionsPanel\.vue'/)
@@ -133,16 +169,16 @@ test('同游接受、出发与领奖都经由服务端 stamp 二次确认，未�
 
 test('宠物旅行根容器沿用上游 li 布局，并在本地裁剪布局内自行纵向滚动', () => {
   const travelView = read('../src/components/pet/travel/TravelPanel.vue')
-  const rootStyle = travelView.match(/\.travel \{[^}]*\}/)?.[0]
-  assert.ok(rootStyle, '缺少旅行根容器样式')
-  // 404/evolution 面板的根级滚动容器需要接住父页面裁剪后的纵向滚动。
-  assert.match(rootStyle, /overflow-y: auto;/)
-  assert.match(rootStyle, /overscroll-behavior: contain;/)
-  // 本地 Pet.vue 在桌面端是 lg:overflow-hidden，滚动必须由面板自己承担
-  assert.match(rootStyle, /min-height: 0;/)
+  const shell = read('../src/components/pet/PetTravelPanel.vue')
+  const shellStyle = shell.match(/\.pet-travel-panel \{[^}]*\}/)?.[0]
+  const rootStyle = shell.match(/\.pet-travel-panel :deep\(\.travel\) \{[^}]*\}/)?.[0]
+  assert.ok(shellStyle && rootStyle, '缺少旅行根容器样式')
+  // 本地 Pet.vue 在桌面端是 lg:overflow-hidden，滚动必须由面板自己承担。
+  assert.match(shellStyle, /min-height: 0;/)
   assert.match(rootStyle, /flex: 1 1 auto;/)
   assert.match(rootStyle, /overflow-y: auto;/)
   assert.match(rootStyle, /overscroll-behavior: contain;/)
+  assert.match(travelView, /\.travel \{/)
 })
 
 test('川蜀纪行官方素材清单完整，110 张图片均为非空 PNG', () => {

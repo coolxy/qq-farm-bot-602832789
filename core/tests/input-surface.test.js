@@ -255,6 +255,16 @@ const INPUT_SURFACE = [
     ['activity-center/weather-routes.ts', 'node_id', 'body', 'int', 'service', ['src/services/weather-activity.ts', 'positiveDecimal(nodeIdInput']],
     ['activity-center/weather-routes.ts', 'targetGid', 'body', 'int', 'service', ['src/services/weather-activity.ts', 'positiveDecimal(friendGidInput']],
     ['activity-center/weather-routes.ts', 'target_gid', 'body', 'int', 'service', ['src/services/weather-activity.ts', 'positiveDecimal(friendGidInput']],
+    // 牧场：evolution 的完整确认单/回执链。ID 在路由先过 UUID/好友数字正则，
+    // action/input 由迁入的 ranch-service 校验，manualOpen/lookup 只做严格 '1' 比较。
+    ['commerce-routes.ts', 'gid', 'query', 'text', 'route'],
+    ['commerce-routes.ts', 'lookup', 'query', 'bool', 'route'],
+    ['commerce-routes.ts', 'manualOpen', 'query', 'bool', 'route'],
+    ['commerce-routes.ts', 'operationId', 'query', 'text', 'route'],
+    ['commerce-routes.ts', 'operationId', 'body', 'text', 'route'],
+    ['commerce-routes.ts', 'quoteId', 'body', 'text', 'route'],
+    ['commerce-routes.ts', 'action', 'body', 'enum', 'service', ['src/evolution-ranch/ranch-service.js', 'codec.ROUTES[routeName]']],
+    ['commerce-routes.ts', 'input', 'body', 'object', 'service', ['src/evolution-ranch/ranch-service.js', 'JSON.stringify(input).length > 6000']],
 
     // 口令码兑换：code 是口令文本（service 的 normalizeCode 去首尾/全角空格并限长 64），
     // accountIds 只是账号引用列表（路由层串行调度，不做数值运算，空列表当场拒绝）。

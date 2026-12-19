@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 67,
-  "patch": 7,
-  "build": 391,
-  "version": "3.67.7",
-  "updatedAt": "2026-12-18T19:59:39.470Z",
+  "patch": 8,
+  "build": 392,
+  "version": "3.67.8",
+  "updatedAt": "2026-12-18T22:22:43.367Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.67.8",
+      "build": 392,
+      "date": "2026-12-19",
+      "summary": "补齐 evolution 六项一致性收口并接通完整牧场确认链",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.67.7",
       "build": 391,

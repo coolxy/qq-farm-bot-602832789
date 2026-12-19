@@ -48,7 +48,7 @@ const PHASE_LABELS: Record<string, string> = {
   available: '发现新版本',
   queued: '准备更新',
   fetching: '下载更新',
-  dependencies: '准备依赖',
+  dependencies: '准备更新',
   validating: '检查更新',
   overlay: '准备更新',
   preparing: '准备更新',
@@ -205,41 +205,32 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="farm-card rounded-lg p-4" aria-label="程序更新">
+  <section class="ui-card border rounded-2xl p-4 space-y-3" aria-label="程序更新">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+        <h4 class="font-semibold">
           程序更新
         </h4>
-        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        <p class="mt-1 text-sm opacity-75">
           查看当前版本，获取并安装可用更新。账号和设置会保留。
         </p>
       </div>
-      <span
-        class="rounded-full px-3 py-1 text-xs"
-        role="status"
-        aria-live="polite"
-        :class="update?.updateAvailable
-          ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-          : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'"
-      >
-        {{ phaseLabel }}
-      </span>
+      <span class="rounded-full bg-gray-100 px-3 py-1 text-xs dark:bg-gray-800" role="status" aria-live="polite">{{ phaseLabel }}</span>
     </div>
 
-    <div class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700 dark:text-gray-300">
+    <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
       <span>当前版本 <strong>{{ update?.currentVersion ? `v${update.currentVersion}` : '读取中' }}</strong></span>
       <span>最新版本 <strong>{{ update?.latestVersion ? `v${update.latestVersion}` : '待检查' }}</strong></span>
     </div>
 
-    <p v-if="update?.message" class="mt-2 text-xs text-gray-600 dark:text-gray-400">
+    <p v-if="update?.message" class="text-sm">
       {{ update.message }}
     </p>
 
     <!-- 更新源不可信：如实说明，不给可安装按钮 -->
     <p
       v-if="!originTrusted"
-      class="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+      class="text-sm opacity-80"
       role="status"
     >
       {{ originReason || '程序来源不在受信任名单内，已停止自动更新；请核对当前部署的来源仓库。' }}
@@ -248,55 +239,36 @@ onUnmounted(() => {
     <!-- 这套部署方式不能在面板里一键更新：说清楚该走哪条路，而不是留一个死按钮 -->
     <p
       v-else-if="update?.updateAvailable && !installable"
-      class="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+      class="text-sm opacity-80"
       role="status"
     >
       当前部署方式不能在面板里一键更新，请按原安装方式更新，或在宿主机执行更新助手命令。
     </p>
 
-    <p v-if="reconnecting" class="mt-2 rounded bg-sky-50 px-2 py-1 text-xs text-sky-700 dark:bg-sky-900/20 dark:text-sky-300">
+    <p v-if="reconnecting" class="text-sm opacity-80">
       服务正在重启，连接断开是正常现象，正在等待它回来…
     </p>
 
-    <p v-if="error" class="mt-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700 dark:bg-red-900/20 dark:text-red-300" role="alert">
+    <p v-if="error" class="text-sm text-red-600" role="alert">
       {{ error }}
     </p>
 
-    <div class="mt-3 flex flex-wrap items-center gap-2">
-      <BaseButton variant="outline" size="sm" :loading="refreshing" @click="refresh">
+    <div class="flex flex-wrap gap-2">
+      <BaseButton variant="secondary" :loading="refreshing" @click="refresh">
         刷新状态
       </BaseButton>
-      <BaseButton
-        v-if="props.canUpdate"
-        variant="secondary"
-        size="sm"
-        :loading="pending"
-        :disabled="busy"
-        @click="run('check')"
-      >
+      <BaseButton v-if="props.canUpdate" variant="secondary" :loading="pending" :disabled="busy" @click="run('check')">
         检查新版本
       </BaseButton>
-      <a
-        v-if="update?.releasePage"
-        class="self-center text-xs underline"
-        :href="update.releasePage"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a v-if="update?.releasePage" class="self-center underline" :href="update.releasePage" target="_blank" rel="noopener noreferrer">
         官方发布页
       </a>
-      <BaseButton
-        v-if="canInstall"
-        variant="primary"
-        size="sm"
-        :disabled="pending || busy"
-        @click="run('install')"
-      >
+      <BaseButton v-if="canInstall" :disabled="pending || busy" @click="run('install')">
         更新到 {{ update?.latestVersion ? `v${update.latestVersion}` : '最新版本' }}
       </BaseButton>
     </div>
 
-    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+    <p class="text-xs opacity-65">
       更新期间页面可能短暂重连，请等待完成。
     </p>
   </section>

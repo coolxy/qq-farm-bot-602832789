@@ -39,6 +39,7 @@ const {
     recordRosterRead,
     getRosterReadLane,
     getGovernorStats,
+    getRequestProfile,
 } = require('./request-governor');
 const {
     LOW_PRIORITY_IDLE_POLL_MS,
@@ -176,6 +177,7 @@ class GatewayBusyError extends Error {
 }
 
 let ws: WebSocket | null = null;
+let ranchSceneControl: any = null;
 let currentConnection: ConnectionContext | null = null;
 let nextConnectionId = 1;
 let clientSeq: number = 1;
@@ -601,7 +603,7 @@ function isActivityRoundRead(serviceName: string, methodName: string): boolean {
     return methodName === 'Bag' && serviceName === 'gamepb.itempb.ItemService';
 }
 
-function sendMsgAsync(serviceName: string, methodName: string, bodyBytes: Buffer, timeoutOrOptions: number | SendMsgOptions = 20000): Promise<{ body: Buffer; meta: any }> {
+function sendMsgDirect(serviceName: string, methodName: string, bodyBytes: Buffer, timeoutOrOptions: number | SendMsgOptions = 20000): Promise<{ body: Buffer; meta: any }> {
     const options: SendMsgOptions = typeof timeoutOrOptions === 'number'
         ? { timeoutMs: timeoutOrOptions }
         : (timeoutOrOptions || {});
@@ -858,6 +860,8 @@ function handleNotify(msg: any): void {
         const event = types.EventMessage.decode(msg.body);
         const type = event.message_type || '';
         const eventBody = event.body;
+        if (ranchSceneControl && type.includes('TaskInfoNotify')
+            && !ranchSceneControl.acceptsEvent('taskInfoNotify')) return;
 
         // 被踢下线
         if (type.includes('Kickout')) {
@@ -1995,6 +1999,7 @@ function cleanup(reason = '网络清理'): void {
 }
 
 function getWs(): WebSocket | null { return ws; }
+function isConnected(): boolean { return !!ws && ws.readyState === WebSocket.OPEN; }
 
 /**
  * 只把「当前场景」标记为未知，保留连接。
@@ -2025,14 +2030,65 @@ function invalidateGameScene(reason = '游戏场景状态未知，需要重新�
     (context.socket as any).terminate();
 }
 
+let ranchSceneSocket: any = null;
+let ranchSceneEpoch = 0;
+const ranchSceneProcessIdentity = require('node:crypto').randomUUID();
+
+function getRanchSceneControl(): any {
+    if (!ranchSceneControl) {
+        ranchSceneControl = require('../runtime/ranch-scene-binding').bindRanchScene({
+            send: (service: string, method: string, body: Buffer, timeout: number, options?: any) =>
+                sendMsgDirect(service, method, body, options ? { ...options, timeoutMs: timeout } : timeout),
+            identity: () => {
+                const current = getWs();
+                if (current !== ranchSceneSocket) {
+                    ranchSceneSocket = current;
+                    ranchSceneEpoch++;
+                }
+                return {
+                    key: `${ranchSceneProcessIdentity}:${ranchSceneEpoch}`,
+                    connected: isConnected(),
+                    level: userState.level,
+                    revision: 0,
+                };
+            },
+            profile: () => getRequestProfile(),
+            urgent: () => false,
+            onFarmRestored: () => networkEvents.emit('ranchSceneRestored'),
+            canVisitFriend: (gid?: unknown) => {
+                try {
+                    return !require('../services/friend/visit-strategy').inFriendQuietHours()
+                        && (gid === undefined || !require('../models/store').getFriendBlacklist(process.env.FARM_ACCOUNT_ID || '').some((value: any) => String(value) === String(gid)));
+                }
+                catch {
+                    return true;
+                }
+            },
+        });
+    }
+    return ranchSceneControl;
+}
+
+function sendMsgAsync(serviceName: string, methodName: string, bodyBytes: Buffer, timeoutOrOptions: number | SendMsgOptions = 20000): Promise<{ body: Buffer; meta: any }> {
+    const options = typeof timeoutOrOptions === 'number'
+        ? { timeoutMs: timeoutOrOptions }
+        : (timeoutOrOptions || {});
+    const timeout = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 20000;
+    return getRanchSceneControl().send(serviceName, methodName, bodyBytes, timeout, options);
+}
+
 module.exports = {
     connect, cleanup, getWs,
+    isConnected,
     buildLoginBody, buildHeartbeatBody,
     sendMsgAsync, sendMsgNoReply,
     getGatewayLoad, isGatewayIdleForBackground, waitForGatewayIdle,
+    getRequestProfile,
     getInboundSilenceMs, isGatewayStalling,
     GatewayError, GatewayBusyError,
     getUserState, loginGameScene, invalidateGameScene, markGameSceneUnknown, applyShareInfos, getDailyShareInfo,
+    withRanchScene: (callback: any, options: any) => getRanchSceneControl().run(callback, options),
+    getRanchSceneState: () => getRanchSceneControl().snapshot(),
     getWsErrorState,
     networkEvents,
 };

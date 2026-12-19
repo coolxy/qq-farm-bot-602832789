@@ -26,6 +26,7 @@ const {
 const { autoPlantEmptyLands, getRemainingPlantDelayMs, runFertilizerByConfig } = require('./planting');
 const { checkAndBuyFertilizerBoth } = require('../mall');
 const ownMaturity = require('./own-maturity');
+const { postToMaster } = require('../friend/gid-manager');
 // 延迟加载以打破循环依赖: visit-strategy → farm/index → scheduler → visit-strategy
 function inFarmQuietHours() {
     return require('../friend/visit-strategy').inFarmQuietHours();
@@ -286,6 +287,16 @@ async function runFarmOperation(
 
     const state = getUserState();
     const status = analyzeLands(lands, isFirstFarmCheck, state.gid);
+    try {
+        require('../linked-planting-reminder').observeLinkedEmptyPlots(
+            process.env.FARM_ACCOUNT_ID || '',
+            status.empty,
+            isAutomationOn('plant'),
+            postToMaster,
+        );
+    } catch {
+        // 帮种提醒是可选观察，失败不能打断正常巡田。
+    }
     // 抢收优先：成熟点已经到点（本轮就是被成熟唤醒的）时，守护宠物在「成熟前提前派出」
     // 的那一轮就已经就位了，这里再调一次只会多花一个往返、把收获整体推后，直接跳过。
     if (!ownMaturity.isOwnHarvestDue()) {

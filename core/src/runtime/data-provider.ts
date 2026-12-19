@@ -170,32 +170,40 @@ function createDataProvider(options: DataProviderOptions) {
         getIllustratedSnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getIllustratedSnapshot'),
         getCollectionsSnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getCollectionsSnapshot'),
         operateCollections: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateCollections', action, input),
-        getRanchState: (accountRef: string, view: string, shopId?: number, hostGid?: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchState', view, shopId, hostGid),
+        getRanchState: (accountRef: string, view: string, shopId?: number, manualOpen = false) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchState', view, shopId, manualOpen),
+        getLegacyRanchState: (accountRef: string, view: string, shopId?: number, hostGid?: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getLegacyRanchState', view, shopId, hostGid),
+        getRanchFriends: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchFriends'),
+        getRanchFriend: (accountRef: string, gid: string, lookup = false) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchFriend', gid, lookup),
+        getRanchOperation: (accountRef: string, operationId: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchOperation', operationId),
+        getRanchCleanOperation: (accountRef: string, operationId: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchCleanOperation', operationId),
+        reportRanchFriendPanel: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'reportRanchFriendPanel'),
         clearRanchIllustratedNew: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'clearRanchIllustratedNew'),
-        // 牧场托管策略（evolution `/api/ranch/automation`）。策略原文存在账号配置里，
-        // 与 worker 无关，因此直接读写本地 store，账号离线也能改设置。
-        //
-        // ⚠️ 这里必须直连 `ranch/automation-settings`，不能 `require('../services/ranch')`：
-        // ranch 的 index 顶层就 require `./state` + `./actions`，那两个模块顶层又 require
-        // `utils/proto` + `utils/network` —— 主进程加载它们等于把「没有游戏连接的 proto 表」
-        // 和 network 副作用整串拉进来（`core/tests/main-process-service-purity.test.js` 会拦）。
-        // `automation-settings` 只依赖 `models/store` + `./policy`，是纯存档读写。
-        getRanchAutomation: (accountRef: string) => {
+        getRanchAutomation: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchAutomation'),
+        setRanchAutomation: async (accountRef: string, value: any) => {
             const accountId = resolveAccountRefId(accountRef);
-            if (!accountId) throw new Error('Missing x-account-id');
-            return require('../services/ranch/automation-settings').getRanchAutomation(accountId);
-        },
-        setRanchAutomation: (accountRef: string, value: any) => {
-            const accountId = resolveAccountRefId(accountRef);
-            if (!accountId) throw new Error('Missing x-account-id');
-            const result = require('../services/ranch/automation-settings').setRanchAutomation(accountId, value);
-            // 策略已投影到扁平开关，必须把新开关推给 worker，否则执行侧还是旧值。
+            const result = await callWorkerApi(accountId, 'setRanchAutomation', value);
+            if (result?.ok !== true || !result.data?.policy) return result;
+            const state = result.data;
+            store.setRanchPolicyState(accountId, {
+                policy: { ...state.policy },
+                revision: Number(state.revision) || 0,
+                cursor: Number(state.cursor) || 0,
+                day: String(state.day || ''),
+                usage: { ...(state.usage || {}) },
+            });
+            const { projectPolicyToSwitches } = require('../services/ranch/automation-settings');
+            store.applyConfigSnapshot({ automation: projectPolicyToSwitches(state.policy) }, { accountId });
             const rev = nextConfigRevision();
             broadcastConfigToWorkers(accountId);
             return { ...result, configRevision: rev };
         },
         prepareRanchAction: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'prepareRanchAction', action, input),
-        operateRanch: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateRanch', action, input),
+        prepareLegacyRanchAction: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'prepareLegacyRanchAction', action, input),
+        operateRanch: (accountRef: string, quoteId: string) => callWorkerApi(resolveAccountRefId(accountRef), 'operateRanch', quoteId),
+        operateLegacyRanch: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateLegacyRanch', action, input),
+        cancelRanchAction: (accountRef: string, quoteId: string) => callWorkerApi(resolveAccountRefId(accountRef), 'cancelRanchAction', quoteId),
+        acknowledgeRanch: (accountRef: string, operationId: string) => callWorkerApi(resolveAccountRefId(accountRef), 'acknowledgeRanch', operationId),
+        reconcileFeedRanch: (accountRef: string, operationId: string) => callWorkerApi(resolveAccountRefId(accountRef), 'reconcileFeedRanch', operationId),
         claimIllustratedRewards: (accountRef: string, type: number) => callWorkerApi(resolveAccountRefId(accountRef), 'claimIllustratedRewards', type),
         clearIllustratedNew: (accountRef: string, fruitIds: number[]) => callWorkerApi(resolveAccountRefId(accountRef), 'clearIllustratedNew', fruitIds),
         getSolarCalendar: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getSolarCalendar'),

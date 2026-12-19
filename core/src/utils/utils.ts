@@ -30,8 +30,12 @@ function toNum(val: Long | number | null | undefined): number {
 // ============ 时间相关 ============
 
 /** 获取当前推算的服务器时间(秒) */
+function getServerTimeMs(): number {
+    return Date.now() + serverTimeOffsetMs;
+}
+
 function getServerTimeSec(): number {
-    return Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
+    return Math.floor(getServerTimeMs() / 1000);
 }
 
 /** 把服务器时间戳（毫秒）换算成本地时间戳（毫秒），用于和 Date.now() 比较。 */
@@ -295,7 +299,7 @@ function randomDelay(minMs: number, maxMs: number): Promise<void> {
 module.exports = {
     toLong, toNum,
     setLogHook,
-    getServerTimeSec, serverTimeToLocalMs, syncServerTime, getSystemDateKey, getSystemClockMinutes,
+    getServerTimeMs, getServerTimeSec, serverTimeToLocalMs, syncServerTime, getSystemDateKey, getSystemClockMinutes,
     formatDateKeyInTimeZone, formatSystemDateTime24, toTimeSec,
     log, logWarn, logFileOnly, logDebug, isTransientGatewaySkip, sleep, randomDelay,
 };

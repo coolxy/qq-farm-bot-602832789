@@ -29,6 +29,7 @@ const { petShop, purchasingGoodsId, error: commerceStoreError } = storeToRefs(co
 // 「宠物装扮」原在「个人 → 宠物 → 商店」（上游），本地宠物相关玩法统一收在宠物页；兼容 /game-mall?tab=petshop 的跳转。
 const PET_TABS: PetTab[] = ['pets', 'travel', 'shop', 'logs', 'capital']
 const tab = ref<PetTab>(PET_TABS.includes(route.query.tab as PetTab) ? route.query.tab as PetTab : 'pets')
+const travelPanel = ref<{ refresh: (resetPolicy?: boolean) => Promise<void> | void, busy?: boolean } | null>(null)
 const feedCounts = reactive<Record<number, number>>({})
 const capitalDraft = reactive({ enabled: false, dogId: 0, leadSeconds: 10 })
 const savingCapital = ref(false)
@@ -221,6 +222,18 @@ async function load() {
   await focusFeedSection()
 }
 
+const pageRefreshing = computed(() => loading.value || (tab.value === 'travel' && travelPanel.value?.busy === true))
+const pageRefreshDisabled = computed(() => !currentAccountId.value
+  || (tab.value !== 'travel' && (usingFood.value || operatingDogId.value > 0)))
+
+async function refreshCurrentPage() {
+  if (tab.value === 'travel') {
+    await travelPanel.value?.refresh()
+    return
+  }
+  await load()
+}
+
 /**
  * 手动拾取全部待领「同气连枝礼包」。
  *
@@ -295,8 +308,8 @@ onMounted(load)
 <template>
   <section class="pet-page flex flex-col gap-3 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
     <FarmPageHeader scene title="宠物小屋" description="照顾守护伙伴，备好每一天的补给。" icon="i-fas-paw">
-      <BaseButton variant="primary" size="sm" :loading="loading" :disabled="usingFood || operatingDogId > 0 || !currentAccountId" aria-label="刷新宠物数据" @click="load">
-        <span v-if="!loading" class="i-carbon-renew mr-1" />刷新
+      <BaseButton variant="primary" size="sm" :loading="pageRefreshing" :disabled="pageRefreshDisabled" aria-label="刷新宠物数据" @click="refreshCurrentPage">
+        <span v-if="!pageRefreshing" class="i-carbon-renew mr-1" />刷新
       </BaseButton>
     </FarmPageHeader>
 
@@ -549,7 +562,7 @@ onMounted(load)
       </div>
     </template>
 
-    <PetTravelPanel v-else-if="tab === 'travel'" />
+    <PetTravelPanel v-else-if="tab === 'travel'" ref="travelPanel" />
 
     <PetShopPanel v-else-if="tab === 'shop'" />
 

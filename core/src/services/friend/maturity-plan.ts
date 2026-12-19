@@ -153,6 +153,60 @@ export function claimDueFriends(options: { nowSec?: number; limit?: number; prio
 }
 
 /**
+ * 最近一个已知成熟计划的本地墙钟毫秒值；没有计划时返回 0。
+ * 倒计时状态需要同时保留「原成熟时刻」与「下一次重试时刻」，
+ * 不能把到期后排队重试的延迟误当成作物还没成熟。
+ */
+export function getNextKnownStealAtMs(options: { nowMs?: number; nowSec?: number } = {}): number {
+    const nowMs = Number(options.nowMs) || Date.now();
+    const nowSec = Number(options.nowSec) || getServerTimeSec();
+    let wakeAt = 0;
+    for (const plan of plans.values()) {
+        if (plan.matureAt <= 0) continue;
+        const matureMs = nowMs + Math.max(0, plan.matureAt - nowSec) * 1000;
+        if (!wakeAt || matureMs < wakeAt) wakeAt = matureMs;
+    }
+    return wakeAt;
+}
+
+/**
+ * 对齐 evolution `nextCheckStatus` 的偷菜倒计时分流：
+ * - 已知成熟点已经到点 → `stealPending`，主读数归零、重试读数取下一次唤醒；
+ * - 尚未成熟 → 用已知成熟读数，缺失时前端回落到常规排期读数。
+ */
+export function summarizeStealCountdown(input: {
+    nowMs: number;
+    nextStealAt?: number;
+    knownStealAt?: number;
+    enabled?: boolean;
+}): {
+    stealEnabled: boolean;
+    stealScheduled: boolean;
+    stealPending: boolean;
+    stealRemainSec: number;
+    stealKnownRemainSec: number;
+    stealRetryRemainSec: number;
+} {
+    const nowMs = Number(input.nowMs) || 0;
+    const enabled = input.enabled !== false;
+    const next = Number(input.nextStealAt);
+    const known = Number(input.knownStealAt);
+    const scheduled = enabled && Number.isFinite(next) && next > 0;
+    const knownAt = Number.isFinite(known) && known > 0 ? known : 0;
+    const remaining = (at: number) => at > 0 ? Math.max(0, Math.ceil((at - nowMs) / 1000)) : 0;
+    const nextRemainSec = scheduled ? remaining(next) : 0;
+    const pending = enabled && knownAt > 0 && knownAt <= nowMs;
+    return {
+        stealEnabled: enabled,
+        stealScheduled: scheduled,
+        stealPending: pending,
+        stealRemainSec: pending ? 0 : nextRemainSec,
+        stealKnownRemainSec: enabled && knownAt > 0 ? remaining(knownAt) : 0,
+        stealRetryRemainSec: pending ? nextRemainSec : 0,
+    };
+}
+
+/**
  * 下一次偷菜唤醒延迟（毫秒）：所有计划里最早的成熟时间，钳制在 [1s, fallback]。
  * 没有任何已知成熟点时返回 fallback（调用方应与常规随机间隔取 min）。
  */
@@ -160,12 +214,7 @@ export function getNextStealDelayMs(options: { nowMs?: number; nowSec?: number; 
     const nowMs = Number(options.nowMs) || Date.now();
     const nowSec = Number(options.nowSec) || getServerTimeSec();
     const fallbackMs = Math.max(MIN_WAKE_MS, Number(options.fallbackMs) || DEFAULT_FALLBACK_WAKE_MS);
-    let wakeAt = 0;
-    for (const plan of plans.values()) {
-        if (plan.matureAt <= 0) continue;
-        const matureMs = nowMs + Math.max(0, plan.matureAt - nowSec) * 1000;
-        if (!wakeAt || matureMs < wakeAt) wakeAt = matureMs;
-    }
+    const wakeAt = getNextKnownStealAtMs({ nowMs, nowSec });
     if (!wakeAt) return fallbackMs;
     return Math.max(MIN_WAKE_MS, Math.min(fallbackMs, wakeAt - nowMs));
 }

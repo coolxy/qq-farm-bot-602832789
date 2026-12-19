@@ -960,11 +960,6 @@ defineExpose({ refresh, busy })
 <style scoped>
 .travel {
   scroll-margin-top: 5rem;
-  min-width: 0;
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   overflow-wrap: anywhere;
   container-type: inline-size;
 }

@@ -175,6 +175,16 @@ test('the online worker schedules due claims once and invalidates a disconnected
             isDue: () => due,
             run: async (options) => { runs++; allowed = options.canContinue; await new Promise(resolve => { release = resolve; }); },
         },
+        '../evolution-ranch/automation-adapter': {
+            bind: noop, getRoutineState: () => ({ doneToday: true, nextCheckAt: 0 }),
+            getRanchSchedule: () => ({}), run: async () => {},
+        },
+        '../evolution-ranch/ranch-scheduler': {
+            createRanchScheduler: () => ({
+                start: noop, stop: noop, refresh: noop, offer: noop, tick: async () => {},
+                isRunning: () => false, getRanchSchedule: () => ({}), snapshot: () => ({}), restore: noop,
+            }),
+        },
         '../services/scheduler': { createScheduler: () => ({ clear: noop, setIntervalTask: (_name, ms, fn) => {
             // 本地日常轮询是 60 秒一次（上游 30 秒）；这里只校验图鉴检查挂在同一个定时器上。
             assert.equal(ms, 60000);

@@ -136,4 +136,11 @@ function consumeRanchUsage(action: string, costId: string | number, amount: stri
     catch { /* 存档不完整时不阻断操作，由读侧保守处理 */ }
 }
 
-module.exports = { getRanchAutomation, setRanchAutomation, autoState, ranchRemaining, consumeRanchUsage };
+module.exports = {
+    getRanchAutomation,
+    setRanchAutomation,
+    autoState,
+    ranchRemaining,
+    consumeRanchUsage,
+    projectPolicyToSwitches: policyTools.projectPolicyToSwitches,
+};

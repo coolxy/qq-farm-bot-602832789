@@ -29,6 +29,23 @@ const API_CALL_TIMEOUTS_MS: Record<string, number> = {
     scanWeatherFriends: 60000,
     getWeatherFriends: 30000,
     clearRanchIllustratedNew: 40000,
+    // evolution 牧场完整确认链：场景租约最多 12 秒，读取还可能在预算内排队。
+    getRanchState: 45000,
+    getLegacyRanchState: 45000,
+    getRanchFriends: 65000,
+    getRanchFriend: 65000,
+    getRanchOperation: 30000,
+    getRanchCleanOperation: 65000,
+    reportRanchFriendPanel: 45000,
+    getRanchAutomation: 30000,
+    setRanchAutomation: 30000,
+    prepareRanchAction: 45000,
+    prepareLegacyRanchAction: 45000,
+    operateRanch: 60000,
+    operateLegacyRanch: 60000,
+    cancelRanchAction: 30000,
+    acknowledgeRanch: 60000,
+    reconcileFeedRanch: 60000,
     // 以薯换福：好友铺子每个查一次（默认最多 20 家），出售前还要复核价格与余量。
     queryYishuHuanfuShop: 90000,
     queryYishuHuanfuCatalog: 60000,
@@ -810,6 +827,12 @@ function createWorkerManager(options: WorkerManagerOptions) {
                 require('../services/linked-harvest').relayLinkedHarvest(String(accountId), msg, workers);
             } catch (error: any) {
                 log('错误', `收获关联消息转发失败：${error?.message || error}`, { accountId: String(accountId), accountName: worker.name });
+            }
+        } else if (msg.type === 'linked_planting_reminder') {
+            try {
+                require('../services/linked-planting-reminder').relayPlantingReminder(String(accountId), msg, workers);
+            } catch (error: any) {
+                log('错误', `帮种提醒转发失败：${error?.message || error}`, { accountId: String(accountId), accountName: worker.name });
             }
         } else if (msg.type === 'watchlist_state_sync') {
             try {

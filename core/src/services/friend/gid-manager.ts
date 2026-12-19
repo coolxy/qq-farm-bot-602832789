@@ -280,6 +280,7 @@ export function removeKnownFriendGid(friendGid: any, friendName?: string, reason
     const next: number[] = current.filter((item: number) => item !== gid);
     markKnownFriendGidInvalid(gid);
     missingSummaries.delete(gid);
+    try { require('./roster-events').forgetRemovedFriend(gid); } catch { /* ranch hints are advisory */ }
     if (next.length === current.length) return false;
     applyConfigSnapshot({ knownFriendGids: next }, { persist: false });
 

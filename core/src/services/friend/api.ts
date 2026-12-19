@@ -9,6 +9,7 @@ const { toLong, toNum, log, logWarn, sleep, randomDelay } = require('../../utils
 const { getFarmingSkillGiftCount } = require('../dog-skill-gifts');
 const { recordOperation } = require('../stats');
 const { recordFriendDogFromEnterReply } = require('./pet-cache');
+const rosterEvents = require('./roster-events');
 const {
     syncKnownFriendGidsFromRecentVisitors,
     fetchQqFriendsByKnownGids,
@@ -83,6 +84,7 @@ export async function getAllFriends(forceSync: boolean = false, priority: 'low' 
         if (requests !== allFriendsRequests) throw new Error('好友读取中断，账号已断开连接');
         const reply = await fetchAllFriends(forceSync, priority);
         if (requests !== allFriendsRequests) throw new Error('好友读取中断，账号已断开连接');
+        rosterEvents.recordRosterReply(reply);
         return reply;
     })();
     requests[key] = request;
@@ -126,7 +128,9 @@ export async function delFriend(gid: number): Promise<any> {
         friend_gid: toLong(numericGid),
     })).finish();
     const { body: replyBody } = await sendMsgAsync('gamepb.friendpb.FriendService', 'DelFriend', body);
-    return types.DelFriendReply.decode(replyBody);
+    const reply = types.DelFriendReply.decode(replyBody);
+    rosterEvents.forgetRemovedFriend(numericGid);
+    return reply;
 }
 
 export async function enterFriendFarm(friendGid: number, priority: 'low' | 'normal' = 'normal'): Promise<any> {
@@ -355,4 +359,9 @@ export async function putSocialItem(friendGid: number, landId: number, itemId: n
     const { body: replyBody } = await sendMsgAsync('gamepb.plantpb.PlantService', 'PutSocialItem', body);
     return types.PutSocialItemReply.decode(replyBody);
 }
+
+export const getRosterSnapshot = rosterEvents.getRosterSnapshot;
+export const onRanchRosterSnapshot = rosterEvents.onRanchRosterSnapshot;
+export const setRanchRosterListener = rosterEvents.setRanchRosterListener;
+export const onFriendRemoved = rosterEvents.onFriendRemoved;
 

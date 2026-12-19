@@ -68,7 +68,32 @@ const FRIEND_CONTROLS: Record<string, string> = {
     steal: 'ranch_friend_steal', produceFriend: 'ranch_friend_produce', cleanFriend: 'ranch_friend_clean',
     stroke: 'ranch_stroke', putMosquito: 'ranch_friend_mosquito',
 };
-const enabled = (key: string) => getAutomation()[key] === true;
+const POLICY_MANAGED_SWITCHES = [
+    'ranch_harvest', 'ranch_buy', 'ranch_clean', 'ranch_task', 'ranch_sell', 'ranch_upgrade',
+    'ranch_grass', 'ranch_grass_buy', 'ranch_friend_steal', 'ranch_friend_clean', 'ranch_friend_mosquito',
+    'ranch_market_organic', 'ranch_market_organic_poop', 'ranch_market_organic_pinecone',
+] as const;
+
+/**
+ * 演化策略开启时接管其 18 个槽位，旧本地执行器只继续跑 evolution 没有的
+ * 原生功能（分享、图鉴、解锁棚、罐头加速、抚摸、好友生产等），避免同一动作双发。
+ */
+function activeAutomation(): RanchAutomationConfig {
+    const auto: RanchAutomationConfig = getAutomation();
+    try {
+        const state = require('../../models/store').getRanchPolicyState?.();
+        if (state?.policy?.enabled === true) {
+            const masked: any = { ...auto };
+            for (const key of POLICY_MANAGED_SWITCHES) masked[key] = false;
+            if (state.policy.mallGift === true) masked.ranch_daily_benefit = false;
+            return masked;
+        }
+    }
+    catch { /* 旧调用/测试夹具没有新策略存档时按旧开关执行 */ }
+    return auto;
+}
+
+const enabled = (key: string) => activeAutomation()[key] === true;
 
 /**
  * 日额度闸门（对齐 evolution 的 `policyTools.allowance`）。
@@ -190,7 +215,7 @@ const due = (state: any) => !state.doneToday && Date.now() >= (state.nextCheckAt
 
 function getRoutineState(): any {
     if (!isUnlocked()) return { doneToday: true, nextCheckAt: Infinity };
-    const auto = getAutomation();
+    const auto = activeAutomation();
     const strokeReset = auto.ranch_stroke ? interactions.getInteractionQuotaResetAt('stroke') : 0;
     const mosquitoReset = auto.ranch_friend_mosquito ? interactions.getInteractionQuotaResetAt('putMosquito') : 0;
     const work = auto.ranch_stroke && !strokeReset || auto.ranch_friend_mosquito && !mosquitoReset
@@ -220,7 +245,7 @@ function selectAnimal(goods: any[], settings: RanchAutomationConfig, kind: numbe
 
 async function run(options: { farmDeadline?: () => number; canContinue?: () => boolean } = {}): Promise<void> {
     if (getRoutineState().doneToday) return;
-    const auto: RanchAutomationConfig = getAutomation();
+    const auto: RanchAutomationConfig = activeAutomation();
     if (!cycleStartedAt) cycleStartedAt = Date.now();
     nextCheckAt = cycleStartedAt + auto.ranch_check_minutes * 60_000;
     const shedNotifyAtStart = shedNotifyRevision;
@@ -298,11 +323,11 @@ async function run(options: { farmDeadline?: () => number; canContinue?: () => b
                 const feedStageKey = action === 'feed'
                     ? input.bucketType === 2 ? 'ranch_feed_normal_stage' : 'ranch_feed_organic_stage'
                     : undefined;
-                const feedStage: RanchFeedStage | undefined = feedStageKey ? getAutomation()[feedStageKey] : undefined;
+                const feedStage: RanchFeedStage | undefined = feedStageKey ? activeAutomation()[feedStageKey] : undefined;
                 const canLabel = key === 'ranch_feed_organic' ? '有机罐头'
                     : key === 'ranch_feed_normal' ? (feedStage === 'longest' ? '普通罐头（仅最长阶段）' : '普通罐头') : '';
                 const isEnabled = () => enabled(key) && (key !== 'ranch_grass_buy' || enabled('ranch_grass'))
-                    && (!feedStageKey || getAutomation()[feedStageKey] === feedStage);
+                    && (!feedStageKey || activeAutomation()[feedStageKey] === feedStage);
                 if (!isEnabled()) return false;
                 const step = `${action}:${JSON.stringify(input)}${progress === undefined ? '' : `:${progress}`}`;
                 if (completedSteps.has(step)) return false;
@@ -373,7 +398,7 @@ async function run(options: { farmDeadline?: () => number; canContinue?: () => b
 
             if (isRanchMarketEnabled(auto) && marketCheckPending) completedPhases.delete('market-organic');
             await phase('market-organic', async () => {
-                if (!isRanchMarketEnabled(getAutomation())) return;
+                if (!isRanchMarketEnabled(activeAutomation())) return;
                 const stockReady = MARKET_EXCHANGES.some(({ key, currencyId, minBalance }) => {
                     const stock = available(currencyId);
                     return enabled(key) && stock >= minBalance && stock > (lastMarketBalances.get(currencyId) ?? 0n);
@@ -533,7 +558,7 @@ async function run(options: { farmDeadline?: () => number; canContinue?: () => b
 
             await phase('feed-normal', async () => {
                 if (!enabled('ranch_feed_normal')) return;
-                const normalStage = getAutomation().ranch_feed_normal_stage;
+                const normalStage = activeAutomation().ranch_feed_normal_stage;
                 if (available(7003) <= 0n) {
                     logCanFeed(normalStage === 'longest' ? '普通罐头（仅最长阶段）' : '普通罐头', '罐头桶没有可用时长，本轮未喂养', 'skipped');
                     return;

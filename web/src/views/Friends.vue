@@ -59,7 +59,6 @@ const {
   knownFriendSettingsLoading,
   knownFriendSettingsSaving,
   watchlistFriends,
-  watchlistLoading,
   watchlistSavingGid,
   watchlistError,
   watchlistMeta,
@@ -763,15 +762,23 @@ async function handleToggleWatchlist(friend: any, e: Event) {
     toast.error(watchlistError.value)
 }
 
-async function handleResumeWatchlist(friend: any, e: Event) {
-  e.stopPropagation()
+async function handleResumeWatchlist(friend: any, event?: Event) {
+  event?.stopPropagation()
   const accountId = currentAccountId.value
-  const gid = Number(friend?.gid)
+  const gid = Number(typeof friend === 'object' && friend !== null ? friend.gid : friend)
   if (!accountId || !Number.isSafeInteger(gid) || gid <= 0)
     return
   if (await friendStore.resumeWatchlist(accountId, gid))
     toast.success('已恢复重点监控巡查')
   else if (watchlistError.value)
+    toast.error(watchlistError.value)
+}
+
+async function handleRemoveWatchlist(gid: number) {
+  const accountId = currentAccountId.value
+  if (!accountId || !Number.isSafeInteger(gid) || gid <= 0)
+    return
+  if (!await friendStore.removeWatchlist(accountId, gid) && watchlistError.value)
     toast.error(watchlistError.value)
 }
 
@@ -1046,7 +1053,7 @@ async function handleBatchAddKnownFriendGids() {
 </script>
 
 <template>
-  <div class="page-stack">
+  <div class="page-stack friends-page">
     <PageTabs :value="activeTab" @update:value="setActiveTab">
       <NTab v-for="tab in TABS" :key="tab.key" :name="tab.key">
         <span class="inline-flex items-center gap-2">
@@ -1098,13 +1105,13 @@ async function handleBatchAddKnownFriendGids() {
 
     <template v-else>
       <div v-if="activeTab === 'friends'" class="space-y-4">
-        <!-- 重点名单管理块：配置 + 暂停镜像纯本地构建，账号停止 / 好友列表为空时
-             也可加载与操作；暂停只拦普通基线巡田，其余巡田路径照常。 -->
-        <details class="mb-4 border border-gray-200 rounded-2xl bg-white px-4 py-3 shadow-md dark:border-gray-700/50 dark:bg-gray-800" :open="watchlistManageItems.some(item => item.paused)">
+        <!-- 重点名单管理块（2026-10-07 陈旧名单治理）：配置+暂停镜像本地构建，
+             账号停止/好友列表为空时也可加载与操作；暂停只拦普通基线巡田 -->
+        <details class="ui-card rounded-2xl px-4 py-3" :open="watchlistManageItems.some(item => item.paused)">
           <summary class="cursor-pointer text-sm">
             <span class="inline-flex flex-wrap items-center gap-2">
-              <span class="text-gray-700 font-semibold dark:text-gray-200">重点监控管理</span>
-              <span class="text-xs text-gray-400 dark:text-gray-500">{{ watchlistManageItems.length }} 个目标</span>
+              <span class="font-semibold">重点监控管理</span>
+              <span class="text-xs text-[var(--muted-text)]">{{ watchlistManageItems.length }} 个目标</span>
               <span
                 v-if="watchlistNotifyText"
                 class="rounded px-2 py-0.5 text-xs"
@@ -1117,14 +1124,8 @@ async function handleBatchAddKnownFriendGids() {
             </span>
           </summary>
 
-          <p v-if="watchlistError" class="mt-3 text-sm text-red-600 dark:text-red-300" role="alert">
-            {{ watchlistError }}
-          </p>
-          <div v-if="watchlistLoading && watchlistManageItems.length === 0" class="mt-3 py-4 text-center text-sm text-gray-400">
-            正在读取重点监控名单…
-          </div>
-          <div v-else-if="watchlistManageItems.length === 0" class="mt-3 text-sm text-gray-400">
-            暂无重点监控好友；在下方好友列表点"重点监控"即可添加。
+          <div v-if="watchlistManageItems.length === 0" class="mt-3 text-sm text-gray-400">
+            暂无重点监控好友；在下方好友列表点"重点"即可添加。
           </div>
 
           <div v-else class="mt-3 space-y-2">
@@ -1143,33 +1144,21 @@ async function handleBatchAddKnownFriendGids() {
                 >
                   基线巡田已暂停（连续被拒 {{ item.trailingFailures }} 次）
                 </span>
-                <span
-                  v-else
-                  class="rounded bg-yellow-100 px-1.5 py-0.5 text-xs text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-                >
-                  重点监控中
-                </span>
               </div>
               <div class="flex items-center gap-2">
-                <NButton
+                <button
                   v-if="item.paused"
-                  size="tiny"
-                  secondary
-                  :loading="watchlistSavingGid === item.gid"
+                  class="rounded bg-green-100 px-2.5 py-1 text-xs text-green-700 transition dark:bg-green-900/30 hover:bg-green-200 dark:text-green-400 dark:hover:bg-green-900/50"
                   @click="handleResumeWatchlist(item, $event)"
                 >
                   恢复巡田
-                </NButton>
-                <NButton
-                  size="tiny"
-                  quaternary
-                  type="error"
-                  :loading="watchlistSavingGid === item.gid"
-                  :aria-label="`移出重点监控 ${item.name || item.gid}`"
-                  @click="currentAccountId && friendStore.removeWatchlist(currentAccountId, item.gid)"
+                </button>
+                <button
+                  class="rounded bg-red-100 px-2.5 py-1 text-xs text-red-600 transition dark:bg-red-900/30 hover:bg-red-200 dark:text-red-400 dark:hover:bg-red-900/50"
+                  @click="handleRemoveWatchlist(item.gid)"
                 >
                   移出名单
-                </NButton>
+                </button>
               </div>
             </div>
           </div>
@@ -1258,24 +1247,18 @@ async function handleBatchAddKnownFriendGids() {
         </div>
 
         <template v-else>
-          <!-- 分组视图：与 evolution 版一致的「好友 / 可偷 / 可帮忙 / 重点」 -->
-          <div class="mb-3 flex flex-wrap items-center gap-2">
+          <div v-if="friends.length" class="focus-tabs" role="group" aria-label="按好友摘要筛选">
             <button
               v-for="filter in focusFilters"
               :key="filter.key"
-              class="min-h-9 rounded-xl px-3 py-1 text-xs transition"
+              type="button"
+              class="ui-card focus-tab"
               :aria-pressed="focusFilter === filter.key"
-              :class="focusFilter === filter.key
-                ? 'text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'"
-              :style="focusFilter === filter.key ? { background: 'var(--theme-gradient)' } : {}"
               @click="focusFilter = filter.key"
             >
-              <span :class="filter.icon" class="mr-1" />
-              {{ filter.label }}
-              <span class="ml-1 opacity-75">
-                ({{ friendGroups[filter.key].length }})
-              </span>
+              <span class="focus-icon" :class="filter.key"><span :class="filter.icon" /></span>
+              <span>{{ filter.label }}</span>
+              <strong>{{ friendGroups[filter.key].length }}</strong>
             </button>
           </div>
 
@@ -1778,6 +1761,120 @@ async function handleBatchAddKnownFriendGids() {
 </template>
 
 <style scoped>
+.friends-page {
+  container: friends / inline-size;
+}
+
+.focus-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.focus-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  min-width: 0;
+  padding: 1.15rem;
+  border-radius: 1rem;
+  color: var(--muted-text);
+  font-size: 0.87rem;
+}
+
+.focus-tab:hover {
+  border-color: var(--surface-border-strong);
+}
+
+.focus-tab[aria-pressed='true'] {
+  color: var(--theme-primary);
+  border-color: var(--theme-primary);
+  box-shadow: inset 0 0 0 1px var(--theme-primary);
+}
+
+.focus-tab strong {
+  color: var(--theme-text);
+  font-size: 1.32rem;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+
+.focus-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.85rem;
+  background: var(--surface-3);
+  font-size: 1.35rem;
+}
+
+.focus-icon.all {
+  color: var(--theme-primary);
+}
+
+.focus-icon.steal {
+  color: #178054;
+  background: #e0f6eb;
+}
+
+.focus-icon.help {
+  color: #2269a1;
+  background: #e1f2ff;
+}
+
+.focus-icon.watch {
+  color: #a25c17;
+  background: #fff1d1;
+}
+
+.dark .focus-icon {
+  background: var(--surface-3);
+}
+
+.dark .focus-icon.steal {
+  color: #6ce4b5;
+}
+
+.dark .focus-icon.help {
+  color: #8dc9ff;
+}
+
+.dark .focus-icon.watch {
+  color: #fbd389;
+}
+
+@container friends (max-width: 52rem) {
+  .focus-tab {
+    padding: 0.85rem;
+    gap: 0.5rem;
+  }
+
+  .focus-icon {
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 1.1rem;
+  }
+}
+
+@container friends (max-width: 42rem) {
+  .focus-tabs {
+    gap: 0.4rem;
+  }
+
+  .focus-tab {
+    padding: 0.68rem 0.12rem;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.76rem;
+  }
+
+  .focus-tab strong {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+}
+
 .friends-toolbar {
   flex-wrap: nowrap;
 }
