@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
 
 .mystery-arrival-banner__icon {
   flex: none;
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
   color: var(--ui-violet);
 }
 
@@ -100,14 +100,14 @@ onBeforeUnmount(() => {
 
 .mystery-arrival-banner__copy strong {
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-650);
 }
 
 .mystery-arrival-banner__copy span {
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: var(--ui-violet);
   background: var(--ui-surface);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   cursor: pointer;
   transition: background-color 0.15s ease;

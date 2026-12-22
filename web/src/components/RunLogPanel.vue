@@ -650,19 +650,19 @@ function formatLogTime(timeStr: string) {
   align-items: center;
   gap: 6px;
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .run-log-chip {
   border-radius: 9999px;
   padding: 3px 9px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   background: var(--ui-primary-soft);
   background: color-mix(in srgb, var(--ui-primary) 12%, transparent);
   color: var(--ui-primary);
 }
 .run-log-chip-clear {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   color: var(--ui-primary);
 }
 .run-log-scroll {
@@ -674,7 +674,7 @@ function formatLogTime(timeStr: string) {
   padding: 6px;
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-soft);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.55;
 }
 .run-log-list {
@@ -706,7 +706,7 @@ function formatLogTime(timeStr: string) {
 .run-log-date {
   padding: 6px 10px 4px;
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 .log-row {
@@ -726,14 +726,14 @@ function formatLogTime(timeStr: string) {
 .log-row__time {
   color: var(--ui-subtle);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   white-space: nowrap;
   user-select: none;
 }
 .log-row__tag {
   min-width: 2.5em;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   white-space: nowrap;
 }
@@ -745,7 +745,7 @@ function formatLogTime(timeStr: string) {
 .log-row__event {
   margin-right: 6px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .log-row__event::after {
   margin-left: 6px;
@@ -759,7 +759,7 @@ function formatLogTime(timeStr: string) {
   border-radius: 999px;
   background: var(--ui-surface-strong);
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -777,7 +777,7 @@ function formatLogTime(timeStr: string) {
   display: flex;
   gap: 10px;
   padding: 2px 0;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .run-log-expanded__path {
   color: var(--ui-muted);
@@ -815,7 +815,7 @@ function formatLogTime(timeStr: string) {
   gap: 4px;
   padding: 5px 12px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   color: var(--ui-ink);
   background: var(--ui-surface-strong);
   background: color-mix(in srgb, var(--ui-surface-strong) 82%, transparent);

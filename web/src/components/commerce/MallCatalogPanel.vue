@@ -335,7 +335,7 @@ onUnmounted(() => {
   outline: 0;
   color: var(--ui-ink);
   background: transparent;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   letter-spacing: 0.02em;
   font-synthesis: none;
 }
@@ -410,7 +410,7 @@ onUnmounted(() => {
   border-radius: 5px;
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
   line-height: 18px;
   white-space: nowrap;
@@ -428,7 +428,7 @@ onUnmounted(() => {
   margin: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -438,7 +438,7 @@ onUnmounted(() => {
 .goods-card__single {
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -460,7 +460,7 @@ onUnmounted(() => {
 .reward-total {
   flex: none;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
 }
 
@@ -485,7 +485,7 @@ onUnmounted(() => {
   border-radius: 8px;
   color: var(--ui-ink);
   background: var(--ui-surface-soft);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -504,7 +504,7 @@ onUnmounted(() => {
   display: flex;
   gap: 10px;
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -529,7 +529,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 4px;
   color: var(--ui-warning);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -543,7 +543,7 @@ onUnmounted(() => {
 
 .goods-price del {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .goods-price__free {
@@ -559,7 +559,7 @@ onUnmounted(() => {
   border-radius: var(--ui-radius-control);
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .shop-message.is-success {

@@ -610,7 +610,7 @@ async function reloadList() {
 
 .friends__count {
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .friends__search {
@@ -640,7 +640,7 @@ async function reloadList() {
   outline: 0;
   color: var(--ui-ink);
   background: transparent;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .friends__loading {
@@ -721,7 +721,7 @@ async function reloadList() {
   border-radius: 14px;
   color: var(--ui-subtle);
   background: var(--ui-surface-soft);
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
 }
 
 .friend-avatar img {
@@ -745,7 +745,7 @@ async function reloadList() {
   min-width: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -754,7 +754,7 @@ async function reloadList() {
 .friend-gid {
   flex: none;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -774,7 +774,7 @@ async function reloadList() {
   border-radius: 7px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -801,7 +801,7 @@ async function reloadList() {
   border-radius: 7px;
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -844,7 +844,7 @@ async function reloadList() {
   border-radius: 10px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .blacklist__list {
@@ -866,7 +866,7 @@ async function reloadList() {
 .friend-chevron {
   justify-self: end;
   color: var(--ui-subtle);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   transition: transform 0.2s ease;
 }
 
@@ -891,7 +891,7 @@ async function reloadList() {
   border-radius: 10px;
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .friend-overview {
@@ -916,7 +916,7 @@ async function reloadList() {
 }
 
 .friend-overview__career :deep(.career-tile__value) {
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   line-height: 1.25;
 }
 
@@ -949,7 +949,7 @@ async function reloadList() {
   border-radius: 999px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -1007,14 +1007,14 @@ async function reloadList() {
 .friend-section__title h4 {
   margin: 0;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   line-height: 1.3;
 }
 
 .friend-section__meta {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1027,7 +1027,7 @@ async function reloadList() {
   border-radius: 999px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -1056,7 +1056,7 @@ async function reloadList() {
   background: var(--ui-surface-soft);
 
   background: color-mix(in srgb, var(--ui-surface-soft) 50%, transparent);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   text-align: center;
 }
 
@@ -1094,7 +1094,7 @@ async function reloadList() {
 
 .shelf__slot {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   white-space: nowrap;
 }
 
@@ -1110,7 +1110,7 @@ async function reloadList() {
   align-items: center;
   gap: 4px;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .shelf__products img {
@@ -1126,7 +1126,7 @@ async function reloadList() {
 
 .shelf__state {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   white-space: nowrap;
 }
 

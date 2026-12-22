@@ -187,20 +187,20 @@ function place(entry: any) {
   border-radius: 12px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
 }
 
 .decor-bar__title strong {
   display: block;
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .decor-bar__title small {
   display: block;
   margin-top: 2px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .decor-overview {
@@ -232,12 +232,12 @@ function place(entry: any) {
 
 .decor-overview__head span {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .decor-overview__head strong {
   color: var(--ui-ink);
-  font-size: 22px;
+  font-size: var(--text-title, 20px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -255,7 +255,7 @@ function place(entry: any) {
   border: 1px solid var(--ui-border);
   border-radius: 999px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .decor-chip.is-active {
@@ -276,7 +276,7 @@ function place(entry: any) {
 
 .decor-chip small {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -284,7 +284,7 @@ function place(entry: any) {
 .decor-footnote {
   margin: 0;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .decor-section {
@@ -296,12 +296,12 @@ function place(entry: any) {
 .decor-section__head span {
   display: block;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .decor-section__head strong {
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .decor-grid {
@@ -343,14 +343,14 @@ function place(entry: any) {
 .decor-card__head h3 {
   margin: 0;
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .decor-card__head span {
   display: block;
   margin-top: 2px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .decor-card__badge {
@@ -359,7 +359,7 @@ function place(entry: any) {
   border-radius: 999px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
 }
 
@@ -373,6 +373,6 @@ function place(entry: any) {
 
 .decor-card__slot {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 </style>

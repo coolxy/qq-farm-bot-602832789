@@ -839,7 +839,7 @@ function toggleAccountUser(accountId: string, openid: string, checked: boolean) 
   border-radius: 9999px;
   border: 1px solid rgb(229 231 235);
   padding: 3px 10px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.25rem;
   color: rgb(107 114 128);
   transition: all 0.15s;

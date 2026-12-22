@@ -74,7 +74,7 @@ onMounted(() => {
 .palette-group-title {
   margin: 0 0 8px;
   color: var(--muted-text);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 .palette-grid {
@@ -144,7 +144,7 @@ onMounted(() => {
   gap: 6px;
   margin-top: 9px;
   color: var(--theme-text);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 .palette-selected {
@@ -152,6 +152,6 @@ onMounted(() => {
   min-height: 15px;
   margin-top: 3px;
   color: var(--muted-text);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
 }
 </style>

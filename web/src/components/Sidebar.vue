@@ -387,7 +387,7 @@ watch(
 }
 .farm-brand-title {
   color: var(--theme-text);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 750;
   letter-spacing: 0;
   line-height: 1.4;
@@ -396,9 +396,10 @@ watch(
 .farm-brand-caption {
   margin-top: 2px;
   color: var(--muted-text);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  opacity: 0.65;
+  /* 原 9px 低于 HIG 的 11px 最小号，抬到 caption 档；用字距而非缩小字号来保持克制 */
+  font-size: var(--text-caption, 12px);
+  letter-spacing: 0.08em;
+  opacity: 0.8;
   /* 场景英文副标题必须单行：QQ RANCH ASSISTANT 比 FARM 长，
      换行会把品牌区撑高，导致农场/牧场左上角高度不一致。 */
   white-space: nowrap;
@@ -446,7 +447,7 @@ watch(
   border: 0;
   border-radius: 11px;
   color: var(--ui-subtle);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 500;
   transition:
     color 0.2s,
@@ -462,7 +463,7 @@ watch(
   width: 18px;
   height: 18px;
   flex: none;
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
   transition:
     color 0.2s,
     transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);

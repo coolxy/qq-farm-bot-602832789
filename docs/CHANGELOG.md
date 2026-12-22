@@ -15,6 +15,14 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.70.29 | #558 | 2026-12-23 | 前端 HIG 第十七批：奶茶工作台死 CSS 的字号与溢出兜底 | — |
+| v3.70.28 | #557 | 2026-12-22 | 设计系统文档：记录新的 evolution 对齐口径与字号下限 | — |
+| v3.70.27 | #556 | 2026-12-22 | 前端 HIG 第十六批：解冻 evolution 比对口径 + 重做紧凑盘面 | — |
+| v3.70.26 | #555 | 2026-12-22 | 前端 HIG 第十五批：清掉深色模式下会失效的硬编码色 | — |
+| v3.70.25 | #553 | 2026-12-22 | 前端 HIG 第十四批：收尾剩余文字项，明确不做的部分 | — |
+| v3.70.23 | #552 | 2026-12-22 | 前端 HIG 第十三批：外壳与倒计时组件字号收口 | — |
+| v3.70.22 | #551 | 2026-12-22 | 前端 HIG 第十二批：组件层大规模字号收口 | — |
+| v3.70.21 | #550 | 2026-12-22 | 前端 HIG 第十一批：商城与交易组件字号收口 | — |
 | v3.70.20 | #539 | 2026-12-22 | 常规更新 | — |
 | v3.70.19 | #538 | 2026-12-22 | 前端 HIG 第十批：宠物页与总览剩余字号收口 | — |
 | v3.70.18 | #537 | 2026-12-22 | 前端 HIG 第九批：设置/好友/牧场分析收尾 | — |
@@ -401,6 +409,171 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-22 · v3.70.29（#558） · 前端 HIG 第十七批：奶茶工作台死 CSS 的字号与溢出兜底
+
+**先说结论：这批改的是一个用户看不到的文件。**
+
+`milk-tea-workbench.css` 里有 62 处 9~10px（低于 HIG 的 11px 最小号），我原先把它归进
+「玩法页装饰」跳过了。这轮动手前先查了引用链，发现：
+
+- 该 CSS 的唯一引入者是 `components/activity/MilkTeaActivityPanel.vue`；
+- 而这个组件**没有任何地方引用它**——设置页实际用的是另一个同名文件
+  `components/settings/MilkTeaActivityPanel.vue`，那个文件不含任何 CSS；
+- 在 `dist/assets/*.css` 里搜 `tea-recipe-head` **搜不到**——这段 61KB 样式从没进过构建产物。
+
+所以那 62 处 9~10px 对用户没有影响。我上一轮说「字号下限已达成」在结论上没错，
+但**理由说错了**：不是「项目里没有低于 11px 的字号」，而是「那段样式根本没生效」。
+
+**仍然做了修改，理由是降低后续误判成本：**
+
+- 62 处 9~10px 统一提到 11px（现在该文件 9px / 10px 均为 0 处，11px 有 116 处）。
+- `.tea-recipe-head/.tea-recipe-row` 与 `.tea-goods` 这两个固定列宽 grid 加
+  `overflow-wrap: anywhere`，万一将来重新启用，11px 文字不会压列。
+- `style.css` 的 `0.6875rem` 正好等于 11px，属达标值，未改。
+
+**没有删这个死文件**：它被 5 个测试文件直接 `readFileSync` 引用
+（`mobile-layout` / `overview-alignment` / `settings-cleanup` / `design-system` / `request-guard`），
+删除要连带改 5 处测试。在「用户看不到」的前提下，删除收益不如风险大，
+保留并记录状态，是否清理留给后续专门的技术债任务。
+
+- **验证**：Web 全量 564 项（553 通过、11 个 POSIX-only 跳过、0 失败）。
+
+### 2026-12-22 · v3.70.28（#557） · 设计系统文档：记录新的 evolution 对齐口径与字号下限
+
+- §8 第 3 条重写：说明 `stripStyleBlock()` 的口径——**模板与脚本对齐上游，`<style>` 块归本地**。
+  同时把 `FROZEN_FILES` 里目前真正还在列的清单缩到 `HarvestLinkSettings` + 四个旅行组件。
+- §10 补上「字号下限已达成」：全项目非玩法组件不再有低于 11px 的 `font-size`，
+  以及紧凑盘面是怎么做到的（卡片 96→112px、窄屏气泡隐藏低优先级标签）。
+- **验证**：Web 全量 564 项（553 通过、11 个 POSIX-only 跳过、0 失败）。
+
+### 2026-12-22 · v3.70.27（#556） · 前端 HIG 第十六批：解冻 evolution 比对口径 + 重做紧凑盘面
+
+用户拍板后处理了之前挂着的两件事。
+
+**一、把「逐字一致」改成「模板与脚本一致」**
+
+- `dashboard-evolution-port.test.mjs` 与 `ranch-evolution-port.test.mjs` 原来要求 6 个组件与 evolution
+  **逐字相同**，导致连 `font-size` 都不能改。现在加了 `stripStyleBlock()`：
+  比对前把 `<style>` 块替换成空标签，只比模板与脚本。
+- **保住的保障**：结构、文案、状态分支、props / emit、store 状态机仍然必须一致——改了模板或脚本照样红。
+- **放开的**：样式块由本地设计系统接管，可以放心把上游硬编码字号/颜色换成令牌。
+- **结果**：`FarmHeader`(3) / `RequestProfile`(1) / `ResourceBalances`(6) / `RanchPanel`(1) /
+  `RanchAutomationSettings`(6) 共 17 处字号全部收口。
+
+**二、重做紧凑盘面，让最小字号不再低于 11px**
+
+- `FarmLandCard` 紧凑视图原本靠 9px 硬塞：`#24` 编号、土地区域名、状态标签、季节标记、`+N` 都是 9px。
+  现在统一 11px，并把顶栏高度 16→19px、`+N` 高 14→16px、需求/变异图标 9→11px 同步放大。
+- `FarmPanel` 的 `COMPACT_CARD_MIN` 从 96 提到 **112**、`COMPACT_CARD_MAX` 168→172。
+  这是关键：卡片够宽，11px 的「#24」和「意」才不会溢出；112 仍明显小于默认视图的 128，
+  所以「紧凑视图一屏放更多」的定位没变。
+- `FarmScene` 窄屏气泡（原 6~9px）统一 11px。空间不够时**优先隐藏低优先级标签**
+  （纯阶段名、空地、需求图标），保留成熟倒计时与状态——信息取舍从「把字缩小到看不清」
+  改成「该藏的藏、该读的读」。
+- **验证**：全量 564 项（553 通过、11 个 POSIX-only 跳过、0 失败）；
+  `eslint src tests --max-warnings=0` 零错误零警告；Vite 生产构建成功并同步 `web/dist`。
+
+### 2026-12-22 · v3.70.26（#555） · 前端 HIG 第十五批：清掉深色模式下会失效的硬编码色
+
+这轮不改字号，改颜色。凡是**没有深浅两套值**的硬编码 hex，都会在暗色主题下失效。
+
+- **`DecorPanel`「已装备」标记**：`#e8801a` 硬编码橙 + `rgba(232,128,26,0.08)` 底，
+  暗色下对比度掉到看不清。改用 `--ui-warning` 与 `color-mix(in srgb, var(--ui-warning) 8%, transparent)`。
+- **`BagPanel` 缩略图兜底文字**：`#9ca3af` 在暗色卡片上几乎不可见，改用 `--muted-text`。
+- **`RanchOverview` 礼包链接就绪态**：`#b33750` / `#ffe3e8` 是固定浅底红字，
+  暗色下白得刺眼。改用 `--ui-danger` / `--ui-danger-soft`。
+- **`PersonalResourceStrip` 错误文字**：`#b45309` 换 `--ui-warning`。
+- **`AccountModal` 错误块**：行内 `style` 里的 `rgba(239,68,68,0.1)` + `#ef4444` 换
+  `var(--ui-danger-soft)` + `var(--ui-danger)`。
+- **`RanchCubPriority`**：12px 字号归到 `--text-caption`。
+- **`FarmScene` 提示行**：12px 归到 `--text-caption`；盘面气泡的 6~9px 加注释说明为何保留。
+- **保留**：`LandCard` / `FarmScene` / `FarmLandCard` 里的土地区域配色（`#257458` 等几十处）、
+  按钮上的 `color: #fff`、`RanchBookPanel` 的品质色阶——分别属于土地类型语义色、
+  彩色底上的白字、稀有度色阶，都是"一色一义"且自带深色版本。
+- **验证**：`design-system.test.mjs` 25/25；Web 全量 564 项（553 通过、11 个 POSIX-only 跳过、0 失败）；
+  `eslint src tests --max-warnings=0` 零错误零警告；Vite 生产构建成功并同步 `web/dist`。
+
+### 2026-12-22 · v3.70.25（#553） · 前端 HIG 第十四批：收尾剩余文字项，明确不做的部分
+
+- **`FarmPageHeader` 窄屏标题**：原来写死 `28px`，宽屏却是 `--text-large-title`（34px），
+  同一个标题在两档视口用了两套刻度。改成 `clamp(1.75rem, 6vw, var(--text-large-title, 34px))`，
+  既回到令牌体系，又保留 320px 窄屏下的防溢出能力。
+- **`Sidebar` 品牌副标题**：原来 9px、`opacity: 0.65`，既低于 HIG 的 11px 最小号，对比度也不足。
+  改成 `--text-caption`（12px）、`opacity: 0.8`、字距 0.08em——靠字距而不是缩小字号来保持克制。
+- **明确不做的（写进文档，避免以后反复讨论）**：
+  - `FarmLandCard` 紧凑网格里的 9px 地块编号与季节标记：一屏要排下几十块地，
+    抬到 11px 会把网格撑破。这是密度取舍，不是疏忽。
+  - `FarmScene` 的 6~12px：盘面贴图上的装饰标注，属于插画图层。
+  - 五个与 evolution 逐字锁定的文件（`FarmHeader` / `RequestProfile` / `ResourceBalances` /
+    `RanchPanel` / `RanchAutomationSettings`）里的 17 处：改动会让对照测试变红，视觉只能走令牌层。
+  - 各面板的 22~32px：空态图标与加载转圈尺寸，不是文字。
+- **验证**：Web 全量 564 项（553 通过、11 个 POSIX-only 跳过、0 失败）；
+  `eslint src tests --max-warnings=0` 零错误零警告；Vite 生产构建成功并同步 `web/dist`。
+
+### 2026-12-22 · v3.70.23（#552） · 前端 HIG 第十三批：外壳与倒计时组件字号收口
+
+- **`DefaultLayout`**：6 处（13 / 14 / 17 / 18 / 19px）换到令牌。顶栏面包屑与移动端标题从此和其他页面同刻度。
+- **`CheckCountdowns`**：6 处 `rem` 小数（0.7 / 0.71 / 0.78 / 0.85 / 0.95 / 1.15rem）
+  实际渲染是 11.2~18.4px 的连续值；换到 `--text-caption` / `--text-footnote` /
+  `--text-subhead` / `--text-title`，倒计时的数字与单位现在有明确层级。
+- **验证**：Web 全量 564 项（553 通过、11 个 POSIX-only 跳过、0 失败）；
+  `eslint src tests --max-warnings=0` 零错误零警告；Vite 生产构建成功并同步 `web/dist`。
+
+### 2026-12-22 · v3.70.22（#551） · 前端 HIG 第十二批：组件层大规模字号收口
+
+这批量最大，覆盖约 45 个组件、约 130 处硬编码字号。
+
+- **基础控件**：`BaseCheckbox` / `BaseInput` / `BaseRadio` / `BaseSelect` / `CopyButton` /
+  `DatePicker` / `EmptyFilterHints` / `EmptyState` / `FarmPageHeader` / `HoldToConfirm` /
+  `HourInput` / `NotchedTabBar` / `OverflowTooltip` / `ProgressActionButton` / `QuantityStepper` /
+  `RangeSlider` / `RetryState` / `SceneSwitch` / `SlideToConfirm` / `SortSegmented` / `PageTabs` /
+  `DangerConfirmDialog` 全部换到令牌。
+- **外壳组件**：`Sidebar` / `TopAccountMenu` / `ToastContainer` / `ThemeToggle` / `ThemePalette`。
+- **数据与盘面**：`CheckCountdowns` / `PersonalResourceStrip` / `PanelStatusBanner` /
+  `CareerHarvestSteal` / `CollectionsPanel` / `CollectionRulesPopover` / `MutationCatalogPanel` /
+  `LandCard` / `LandCropBubble` / `LandDetailModal` / `BagPanel` / `CloseFriendPanel` /
+  `FarmLandCard` / `FarmPanel` / `IllustratedPanel` / `RunLogPanel`。
+- **图鉴与牧场**：`BookOverview` / `BookSection` / `BookTile` / `BookToolbar` /
+  `IllustratedAutomationSwitches` / `RanchAmountDialog` / `RanchAnimalCard` / `RanchAnimalsPanel` /
+  `RanchBagPanel` / `RanchBookPanel` / `RanchDecorPanel` / `RanchFacilitiesPanel` /
+  `RanchFriendsPanel` / `RanchGate` / `RanchLabPanel` / `RanchMallPanel` / `RanchQuoteModal`。
+- **设置**：`AccountFeatureSettings` / `AutomationSettingsForm` / `GameResourceSyncPanel` /
+  `PushChannelsManager` / `QQBotPushSettings`。
+- **`--text-subhead`（15px）承担 14~15px 这一档**，填补了之前 13 与 16 之间的空档。
+- **没动的**：`overview/FarmHeader`、`overview/RequestProfile`、`overview/ResourceBalances`、
+  `ranch/RanchPanel`、`ranch/RanchAutomationSettings` 五个文件被两组"与 evolution 逐字一致"的
+  测试钉住，动一个字符就红。这批试改后已回退，它们的视觉只能走令牌层。
+  另外 `FarmScene` / `LandCard` 的 6~9px 是盘面贴图上的标注，属于插画图层。
+- **测试同步**：`overview-alignment.test.mjs` 的 15px/12px 断言放宽成「字面量或令牌」。
+- **验证**：`design-system.test.mjs` 25/25；Web 全量 564 项（553 通过、11 个 POSIX-only 跳过、0 失败）；
+  `eslint src tests --max-warnings=0` 零错误零警告；Vite 生产构建成功并同步 `web/dist`。
+
+### 2026-12-22 · v3.70.21（#550） · 前端 HIG 第十一批：商城与交易组件字号收口
+
+组件层的第一批。之前只做了 view 层，弹窗和面板里还散着硬编码字号。
+
+- **新增令牌** `--text-subhead`（15px）。Apple 的 Dynamic Type 里本来就有这一档
+  （Body 17 / Callout 16 / Subhead 15 / Footnote 13），之前的令牌表漏了它，
+  导致 14~15px 的文字无处可归。
+- **商城与交易组件**：`MysteryShopPanel`（27 处）、`MallCatalogPanel`（11 处）、
+  `RareShopPanel`（16 处）、`PurchaseDialog`（12 处）、`ShopBuyDialog`（6 处）、
+  `DecorPanel`（6 处）、`PetShopPanel`（7 处）、`CommerceShopBar`（2 处）、
+  `MysteryArrivalBanner`（4 处）全部换到令牌。
+- **低于 HIG 最小号的清掉**：`DecorPanel` 与 `PetShopPanel` 里各有多处 10px、11px，
+  统一提到 `--text-caption`（12px）。
+- **保留**：`MysteryShopPanel` / `MallCatalogPanel` / `RareShopPanel` 各一处 28px，
+  是空态图标尺寸，不是文字。
+- **验证**：`design-system.test.mjs` 与 `mall-mystery.test.mjs` 共 30 项通过；
+  Web 全量 564 项（553 通过、11 个 POSIX-only 跳过、0 失败）；
+  `eslint src tests --max-warnings=0` 零错误零警告；Vite 生产构建成功并同步 `web/dist`。
+
+### 2026-12-22 · v3.70.20（#539） · 设计系统文档：完成度章节更新
+
+- 只改文档：把 `docs/frontend-design-system.md` 的 §10 完成度从"三条"更新为十批的实际情况，
+  写明功能视图字号已收口、剩余五处硬编码都是非文字尺寸、玩法页有意保留，
+  以及"下一步要不要把玩法页纳入统一体系"属于产品判断。
+- 这一版没有代码改动，因此单独记一条，避免版本总览里出现没有详细记录的空行。
 
 ### 2026-12-22 · v3.70.19（#538） · 前端 HIG 第十批：宠物页与总览剩余字号收口
 

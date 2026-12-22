@@ -204,6 +204,6 @@ defineExpose({ focus, select })
 .base-input__count {
   align-self: flex-end;
   color: var(--muted-text);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 </style>

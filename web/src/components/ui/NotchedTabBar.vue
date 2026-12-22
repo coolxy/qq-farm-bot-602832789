@@ -187,7 +187,7 @@ onBeforeUnmount(() => observer?.disconnect())
   bottom: 12px;
   overflow: hidden;
   color: var(--theme-text);
-  font-size: 11.5px;
+  font-size: var(--text-caption, 12px);
   font-weight: 700;
   text-align: center;
   text-overflow: ellipsis;

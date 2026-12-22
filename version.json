@@ -1,12 +1,76 @@
 {
   "major": 3,
   "minor": 70,
-  "patch": 20,
-  "build": 539,
-  "version": "3.70.20",
-  "updatedAt": "2026-12-22T08:34:30.293Z",
+  "patch": 29,
+  "build": 558,
+  "version": "3.70.29",
+  "updatedAt": "2026-12-22T17:14:29.561Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.70.29",
+      "build": 558,
+      "date": "2026-12-23",
+      "summary": "前端 HIG 第十七批：奶茶工作台死 CSS 的字号与溢出兜底",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.28",
+      "build": 557,
+      "date": "2026-12-22",
+      "summary": "设计系统文档：记录新的 evolution 对齐口径与字号下限",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.27",
+      "build": 556,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第十六批：解冻 evolution 比对口径 + 重做紧凑盘面",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.26",
+      "build": 555,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第十五批：清掉深色模式下会失效的硬编码色",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.25",
+      "build": 553,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第十四批：收尾剩余文字项，明确不做的部分",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.23",
+      "build": 552,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第十三批：外壳与倒计时组件字号收口",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.22",
+      "build": 551,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第十二批：组件层大规模字号收口",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.21",
+      "build": 550,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第十一批：商城与交易组件字号收口",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.70.20",
       "build": 539,

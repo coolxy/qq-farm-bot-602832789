@@ -322,7 +322,7 @@ onBeforeUnmount(() => store.reset())
   color: var(--tile-accent);
   background: var(--ui-surface-strong);
   box-shadow: var(--ui-shadow-sm);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   line-height: 16px;
   transform: translateX(-50%);
 }
@@ -333,7 +333,7 @@ onBeforeUnmount(() => store.reset())
   justify-content: center;
   gap: 1px;
   color: var(--ui-border-strong);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
 }
 
 .tile-stars .is-lit {
@@ -343,7 +343,7 @@ onBeforeUnmount(() => store.reset())
 .tile-stars.is-large {
   height: 16px;
   justify-content: flex-start;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .collection-detail {
@@ -393,7 +393,7 @@ onBeforeUnmount(() => store.reset())
   align-items: center;
   gap: 6px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .collection-detail__series b {
@@ -403,7 +403,7 @@ onBeforeUnmount(() => store.reset())
   background: var(--ui-surface-soft);
 
   background: color-mix(in srgb, var(--tile-accent) 13%, transparent);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   line-height: 18px;
 }
@@ -411,7 +411,7 @@ onBeforeUnmount(() => store.reset())
 .collection-detail__heading p {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
 }
 
@@ -434,13 +434,13 @@ onBeforeUnmount(() => store.reset())
 
 .collection-detail__stats dt {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .collection-detail__stats dd {
   margin: 2px 0 0;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-600);
   font-variant-numeric: tabular-nums;
 }
@@ -453,7 +453,7 @@ onBeforeUnmount(() => store.reset())
 
 .collection-detail__block > strong {
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-600);
 }
 
@@ -471,7 +471,7 @@ onBeforeUnmount(() => store.reset())
   border-radius: 999px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .collection-detail__costs b {
@@ -495,7 +495,7 @@ onBeforeUnmount(() => store.reset())
   border-radius: 10px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.6;
 }
 
@@ -515,7 +515,7 @@ onBeforeUnmount(() => store.reset())
   padding: 10px 12px;
   border: 1px solid var(--ui-border);
   border-radius: 12px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .milestone.is-reached {
@@ -535,13 +535,13 @@ onBeforeUnmount(() => store.reset())
 }
 
 .milestone__score b {
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-variant-numeric: tabular-nums;
 }
 
 .milestone__score small {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .milestone__rewards {

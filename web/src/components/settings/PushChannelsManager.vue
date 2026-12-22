@@ -580,7 +580,7 @@ function handleClearChannel() {
 
 .push-section__title {
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-600);
   line-height: 20px;
 }
@@ -599,7 +599,7 @@ function handleClearChannel() {
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 500;
   line-height: 16px;
 }
@@ -660,13 +660,13 @@ function handleClearChannel() {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 500;
 }
 
 .push-channel-row__state {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .push-channel-row__state--on {
@@ -685,7 +685,7 @@ function handleClearChannel() {
   padding: 2px 6px;
   border-radius: 6px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .push-channel-edit-btn:hover {
@@ -698,7 +698,7 @@ function handleClearChannel() {
   border: 1px dashed var(--ui-border);
   border-radius: var(--ui-radius-control);
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   text-align: center;
   background: var(--ui-surface-soft);
 

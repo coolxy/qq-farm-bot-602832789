@@ -143,17 +143,16 @@
 
 1. 先跑 `node --test tests/design-system.test.mjs`。
 2. 上游新组件先套模板与基础组件再合并，不要把上游的硬编码色带进来。
-3. **与 evolution 逐字锁定的文件不要直接改**，它们被两组测试钉住：
-   - `dashboard-evolution-port.test.mjs` 要求逐字一致：`DailyEarnings.vue`、`SessionRuntimeStatus.vue`、
-     `overview/FarmHeader.vue`、`overview/FarmLandscape.vue`、`overview/RequestProfile.vue`、
-     `overview/ResourceBalances.vue`
-   - `design-system.test.mjs` 的 `FROZEN_FILES` 允许保留旧调色板类：上面六个里的四个，加上
-     `settings/HarvestLinkSettings.vue`、`ranch/RanchPanel.vue`、`pet/travel/TravelPanel.vue`、
-     `pet/travel/TravelAtlas.vue`、`pet/travel/TravelParty.vue`、`pet/travel/TravelPostcards.vue`
+3. **与 evolution 的对齐口径（2026-12 起）**：`dashboard-evolution-port.test.mjs` 与
+   `ranch-evolution-port.test.mjs` 用 `stripStyleBlock()` 在比对前剥掉 `<style>` 块，
+   然后要求**模板与脚本**与上游一致——结构、文案、状态分支、props / emit、store 状态机都不能漂。
 
-   **要改这些文件的视觉，走令牌层**。例如"去掉渐变"不是逐文件删 `linear-gradient()`，而是把
-   `theme.ts` / `index.html` 里 `gradient` 字段的值换成实色，所有引用处自动收敛。
-   如果要解冻某个文件（比如像 `CheckCountdowns.vue` 那样按新设计重做），必须同步改测试并写清理由。
+   **`<style>` 块由本地设计系统接管**，可以自由把上游硬编码字号/颜色换成令牌，测试不会红。
+   换句话说：行为对齐上游，视觉对齐本地。
+
+   `design-system.test.mjs` 的 `FROZEN_FILES`（允许保留旧调色板类）目前仍列着
+   `settings/HarvestLinkSettings.vue` 与 `pet/travel/*` 四个旅行组件——它们只受调色板审计约束，
+   不受逐字比对约束，改造时按普通组件处理即可。
 4. 土地气泡与土地详情弹窗必须成对改。
 5. 农场场景底图开关：`components/FarmScene.vue` 的 `USE_OFFICIAL_FIELD_BASE`。
 
@@ -184,11 +183,17 @@
 **全部功能视图的字号已收口到令牌**。剩下的硬编码 `font-size` 只有五处，都是非文字尺寸：
 `ActivityCenter` 空态图标 38px 与 `font-size: 0`（隐藏图标文字的技巧）、
 `SolarCalendar` 空态图标 32px 与叶卡日期 30/24px（每张叶卡的主数据）、
-`RanchAnalytics` 加载转圈 28px。
+`RanchAnalytics` 加载转圈 28px，以及各面板的空态图标 22~32px。
+
+**字号下限已达成**：全项目非玩法组件里，不再存在低于 **11px** 的 `font-size`
+（HIG 的最小号）。紧凑盘面原先的 6~9px 已全部消除：
+`FarmLandCard` 紧凑卡提到 11px 并把卡片下限 96→112px；
+`FarmScene` 窄屏气泡提到 11px 并改为隐藏低优先级标签来换空间。
 
 **有意保留的**：玩法页（奶茶工作台、活动详情页、旅行页、川蜀、艺术焕肤、宠物日记）
 的插画、纹理、进度条斜纹与约 19 处 `text-shadow` / `drop-shadow`。
 它们是游戏内容的一部分，不是界面装饰，改了反而会让活动页失去辨识度。
 
-**下一步如果要继续**：只有一件事——把玩法页也纳入统一体系。那需要先决定
-"活动页要不要保持各自的视觉主题"，这是产品判断，不是纯样式工作。
+**下一步如果要继续**：只有一件事——把玩法页（奶茶/活动/旅行/川蜀/艺术焕肤/宠物日记）
+也纳入统一字号体系。那需要先决定"活动页要不要保持各自的视觉主题"，
+这是产品判断，不是纯样式工作。

@@ -98,13 +98,13 @@ watch(limit, (maximum) => {
 }
 
 .amount__item strong {
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
 }
 
 .amount__item small {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .amount__well {
@@ -130,7 +130,7 @@ watch(limit, (maximum) => {
   gap: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--ui-border);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .amount__stepper {

@@ -34,7 +34,7 @@ const isDisabled = computed(() => Boolean(props.disabled || group?.disabled.valu
   align-items: center;
   gap: 8px;
   color: var(--theme-text);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 500;
   cursor: pointer;
 }

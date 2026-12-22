@@ -24,8 +24,9 @@ test('收藏图鉴「作物图鉴」与「已收藏 x / y」等高对齐，字�
   const caption = rule(bookOverview, '.book-overview__caption')
   assert.match(title, /line-height:\s*var\(--book-heading-line\)/, '标题与计数共用同一高度')
   assert.match(caption, /line-height:\s*var\(--book-heading-line\)/, '计数行高即基准')
-  assert.match(title, /font-size:\s*15px/, '标题字号不变')
-  assert.match(caption, /font-size:\s*12px/, '计数字号不变')
+  // 15px / 12px 可以写成字面量，也可以走 --text-subhead / --text-caption 令牌。
+  assert.match(title, /font-size:\s*(?:15px|var\(--text-subhead,\s*15px\))/, '标题字号不变')
+  assert.match(caption, /font-size:\s*(?:12px|var\(--text-caption,\s*12px\))/, '计数字号不变')
   assert.doesNotMatch(title, /line-height:\s*1\.3/, '不再用标题自身的 1.3 行高')
 })
 

@@ -329,7 +329,7 @@ async function scrollToNext() {
   border-radius: 999px;
   color: #fff;
   background: var(--ui-danger-fill);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
   line-height: 16px;
 }
@@ -381,13 +381,13 @@ async function scrollToNext() {
 }
 
 .reward-row__level b {
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-variant-numeric: tabular-nums;
 }
 
 .reward-row__level small {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .reward-row__items {
@@ -402,7 +402,7 @@ async function scrollToNext() {
   align-items: center;
   gap: 3px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   font-variant-numeric: tabular-nums;
 }
@@ -415,7 +415,7 @@ async function scrollToNext() {
 
 .reward-row__state {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   text-align: right;
   white-space: nowrap;
 }
@@ -446,13 +446,13 @@ async function scrollToNext() {
 
 .shiny-detail__head strong {
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .shiny-detail__head p {
   margin: 4px 0 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.6;
 }
 
@@ -470,7 +470,7 @@ async function scrollToNext() {
   border: 1px solid var(--ui-border);
   border-radius: 10px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .shiny-color.is-collected {
@@ -510,7 +510,7 @@ async function scrollToNext() {
 .shiny-detail__tip {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 @media (max-width: 520px) {

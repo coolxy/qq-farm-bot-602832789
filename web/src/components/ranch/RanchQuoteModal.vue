@@ -61,7 +61,7 @@ function costName(item: { id: number, name: string }) {
 .quote__plain {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .quote__count b {
@@ -78,7 +78,7 @@ function costName(item: { id: number, name: string }) {
 .quote__group h4 {
   margin: 0 0 2px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
 }
 
@@ -111,14 +111,14 @@ function costName(item: { id: number, name: string }) {
   min-width: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .quote__amount {
   color: var(--ui-primary);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

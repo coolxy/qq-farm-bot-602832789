@@ -172,7 +172,7 @@ function setCount(value: number) {
 .purchase-head h2 {
   margin: 0;
   overflow: hidden;
-  font-size: 17px;
+  font-size: var(--text-headline, 17px);
   font-weight: var(--fw-700);
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -186,13 +186,13 @@ function setCount(value: number) {
   gap: 4px;
   margin: 4px 0 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
 .purchase-head p b {
   color: var(--ui-warning);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .purchase-head p del {
@@ -226,7 +226,7 @@ function setCount(value: number) {
   place-items: center;
   border-radius: 9px;
   color: var(--ui-muted);
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
 }
 
 .purchase-close:hover:not(:disabled) {
@@ -244,7 +244,7 @@ function setCount(value: number) {
 
 .purchase-section-label {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
 }
 
@@ -279,14 +279,14 @@ function setCount(value: number) {
 
 .purchase-rewards__name {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .purchase-rewards b {
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -304,13 +304,13 @@ function setCount(value: number) {
 }
 
 .purchase-row__label {
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-600);
 }
 
 .purchase-row small {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -324,7 +324,7 @@ function setCount(value: number) {
   align-items: center;
   gap: 4px;
   color: var(--ui-warning);
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -369,7 +369,7 @@ function setCount(value: number) {
   outline: 0;
   color: var(--ui-ink);
   background: transparent;
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-600);
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -381,7 +381,7 @@ function setCount(value: number) {
   border-radius: 8px;
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .purchase-foot {

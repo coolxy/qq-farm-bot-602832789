@@ -789,7 +789,7 @@ onBeforeUnmount(() => {
     >
       <div class="account-modal-content overflow-y-auto">
         <!-- 错误信息 -->
-        <div v-if="errorMessage" class="mb-4 rounded-xl p-3 text-sm" style="background: rgba(239, 68, 68, 0.1); color: #ef4444">
+        <div v-if="errorMessage" class="mb-4 rounded-xl p-3 text-sm" style="background: var(--ui-danger-soft); color: var(--ui-danger)">
           {{ errorMessage }}
         </div>
 

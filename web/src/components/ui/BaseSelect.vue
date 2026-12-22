@@ -331,7 +331,7 @@ onUnmounted(() => {
   gap: 8px;
   width: 100%;
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   text-align: left;
   cursor: pointer;
   transition:
@@ -368,7 +368,7 @@ onUnmounted(() => {
 .base-select__chevron {
   flex: none;
   color: var(--muted-text);
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
   transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 .base-select.is-open .base-select__chevron {
@@ -387,7 +387,7 @@ onUnmounted(() => {
   border-radius: 999px;
   background: none;
   color: var(--muted-text);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   transform: translateY(-50%);
 }
 .base-select__clear:hover {
@@ -429,7 +429,7 @@ onUnmounted(() => {
 .base-select__search .base-input {
   width: 100%;
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   outline: none;
 }
 .base-select__search .base-input:focus {
@@ -470,7 +470,7 @@ onUnmounted(() => {
   padding: 0 10px;
   border-radius: 12px;
   color: var(--theme-text);
-  font-size: 14.5px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 620;
   cursor: pointer;
 }
@@ -501,7 +501,7 @@ onUnmounted(() => {
 .base-select__empty {
   padding: 12px 10px;
   color: var(--muted-text);
-  font-size: 13.5px;
+  font-size: var(--text-footnote, 13px);
   text-align: center;
 }
 .custom-scrollbar::-webkit-scrollbar {

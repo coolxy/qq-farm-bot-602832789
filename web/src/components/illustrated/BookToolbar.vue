@@ -100,7 +100,7 @@ const query = defineModel<string>('query', { default: '' })
   outline: 0;
   color: var(--ui-ink);
   background: transparent;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 @media (max-width: 639px) {

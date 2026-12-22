@@ -238,7 +238,7 @@ onMounted(load)
   margin-bottom: 12px;
   padding: 8px 12px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   color: var(--theme-primary);
   background: color-mix(in srgb, var(--theme-primary) 10%, transparent);
 }
@@ -264,8 +264,9 @@ onMounted(load)
     background 0.15s;
 }
 .decor-item--equipped {
-  border-color: #e8801a;
-  background: rgba(232, 128, 26, 0.08);
+  /* 「已装备」是一种状态，走 warning 令牌，深浅模式都自动适配 */
+  border-color: var(--ui-warning);
+  background: color-mix(in srgb, var(--ui-warning) 8%, transparent);
 }
 .decor-item--owned {
   border-color: var(--theme-primary);
@@ -275,7 +276,7 @@ onMounted(load)
   cursor: pointer;
 }
 .decor-item__name {
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
   line-height: 1.3;
   max-width: 100%;
@@ -287,19 +288,19 @@ onMounted(load)
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   color: var(--ui-warning, #e0a33e);
 }
 .decor-item__price del {
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   opacity: 0.5;
 }
 .decor-item__tag {
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   min-height: 18px;
 }
 .decor-item__tag .equipped {
-  color: #e8801a;
+  color: var(--ui-warning);
   font-weight: 600;
 }
 .decor-item__tag .equip-btn {
@@ -328,7 +329,7 @@ onMounted(load)
   display: inline-block;
   padding: 1px 6px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   color: #fff;
   background: linear-gradient(135deg, #b874d6, #7d5bd0);
 }

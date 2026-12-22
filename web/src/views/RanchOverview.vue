@@ -193,8 +193,9 @@ function refresh() {
   background: var(--surface-3);
 }
 .gift-link.ready {
-  color: #b33750;
-  background: #ffe3e8;
+  /* 状态色走 danger 令牌，深浅模式都能读 */
+  color: var(--ui-danger);
+  background: var(--ui-danger-soft);
 }
 .gift-link:hover {
   text-decoration: underline;

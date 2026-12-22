@@ -971,7 +971,7 @@ watch(selectedCategory, () => {
   min-width: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: var(--fw-700);
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -982,13 +982,13 @@ watch(selectedCategory, () => {
 .bag-item__qty small {
   margin-right: 1px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
 }
 
 .bag-item__qty.is-hours {
   color: var(--ui-blue);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .bag-item__ops {
@@ -1010,7 +1010,7 @@ watch(selectedCategory, () => {
   color: #fff;
   background: var(--ui-warning-fill);
   box-shadow: 0 0 0 2px var(--ui-surface-strong);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 /* 多格种子左上角角标：与锁标同位置体系，锁标存在时让位到其下方 */
@@ -1024,7 +1024,7 @@ watch(selectedCategory, () => {
   color: #fff;
   background: var(--theme-primary, #438d63);
   box-shadow: 0 0 0 2px var(--ui-surface-strong);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
   line-height: 1.4;
   letter-spacing: 0.02em;
@@ -1041,7 +1041,7 @@ watch(selectedCategory, () => {
   width: 100%;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -1055,7 +1055,7 @@ watch(selectedCategory, () => {
   justify-content: center;
   gap: 4px 8px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 18px;
 }
 
@@ -1098,14 +1098,14 @@ watch(selectedCategory, () => {
   max-width: 100%;
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .bag-item__ids {
   color: var(--ui-subtle);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1127,7 +1127,7 @@ watch(selectedCategory, () => {
   }
 
   .bag-item__qty {
-    font-size: 15px;
+    font-size: var(--text-subhead, 15px);
   }
 }
 
@@ -1155,7 +1155,7 @@ watch(selectedCategory, () => {
 
 .bag-batch-hint {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1198,7 +1198,7 @@ watch(selectedCategory, () => {
   border-radius: 6px;
   color: #fff;
   background: var(--ui-surface-strong);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
@@ -1215,7 +1215,7 @@ watch(selectedCategory, () => {
   border-radius: 999px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 18px;
 }
 
@@ -1245,7 +1245,8 @@ watch(selectedCategory, () => {
   content: attr(data-fallback);
   font-size: 1.5rem;
   font-weight: var(--fw-700);
-  color: #9ca3af;
+  /* 硬编码灰在深色主题下会看不见，改用令牌 */
+  color: var(--muted-text);
   text-transform: uppercase;
 }
 
@@ -1264,21 +1265,21 @@ watch(selectedCategory, () => {
   gap: 4px;
   margin: 0.9rem 0 0;
   color: var(--n-text-color-2);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.5;
   text-align: center;
 }
 
 .use-quantity-hint strong {
   color: var(--theme-primary, #438d63);
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
   line-height: 1;
 }
 
 .use-quantity > span {
   display: block;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
 }
 
@@ -1307,7 +1308,7 @@ watch(selectedCategory, () => {
 .sachet-detail__row span,
 .sachet-detail__message span {
   color: var(--n-text-color-3);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
 }
 
@@ -1331,7 +1332,7 @@ watch(selectedCategory, () => {
 
 .sachet-detail__message strong {
   color: var(--n-text-color);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   line-height: 1.55;
 }
 </style>

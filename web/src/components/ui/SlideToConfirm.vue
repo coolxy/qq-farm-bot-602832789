@@ -274,7 +274,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding-left: 52px;
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 650;
   white-space: nowrap;
   pointer-events: none;

@@ -214,7 +214,7 @@ function target(animal: any) {
 
 .ranch-head__count {
   color: var(--ui-subtle);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-500);
   font-variant-numeric: tabular-nums;
 }
@@ -238,7 +238,7 @@ function target(animal: any) {
   gap: 8px 16px;
   padding: 12px 20px;
   border-bottom: 1px solid var(--ui-border);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .ranch-summary__states {
@@ -328,13 +328,13 @@ function target(animal: any) {
 .ranch-pen__head h4 {
   margin: 0;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
 }
 
 .ranch-pen__head span {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -344,7 +344,7 @@ function target(animal: any) {
   border: 1px dashed var(--ui-border-strong);
   border-radius: 12px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .ranch-grid {
@@ -371,12 +371,12 @@ function target(animal: any) {
 
 .ranch-empty strong {
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .ranch-empty p {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .ranch-shelves {
@@ -391,7 +391,7 @@ function target(animal: any) {
   gap: 6px;
   margin: 0 0 10px;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
 }
 
@@ -409,7 +409,7 @@ function target(animal: any) {
   border-radius: 10px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .ranch-product img {

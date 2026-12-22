@@ -213,20 +213,20 @@ function research(animal: any) {
   border-radius: 12px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
 }
 
 .lab-bar__title strong {
   display: block;
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .lab-bar__title small {
   display: block;
   margin-top: 2px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .lab-card {
@@ -250,20 +250,20 @@ function research(animal: any) {
 .lab-unlock__info h3 {
   margin: 0 0 6px;
   color: var(--ui-ink);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 
 .lab-unlock__info p {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .lab-note {
   display: block;
   margin-top: 8px;
   color: var(--ui-warning);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .lab-quota {
@@ -284,12 +284,12 @@ function research(animal: any) {
 
 .lab-quota__item span {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .lab-quota__item strong {
   color: var(--ui-ink);
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -302,12 +302,12 @@ function research(animal: any) {
 .lab-section__head span {
   display: block;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .lab-section__head strong {
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .lab-animal-grid {
@@ -349,7 +349,7 @@ function research(animal: any) {
 .lab-animal__head h3 {
   margin: 0;
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .lab-animal__head h3 small {
@@ -358,7 +358,7 @@ function research(animal: any) {
   border-radius: 999px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 500;
 }
 
@@ -366,7 +366,7 @@ function research(animal: any) {
   display: block;
   margin-top: 2px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .lab-animal__meta {
@@ -376,7 +376,7 @@ function research(animal: any) {
   justify-content: space-between;
   gap: 4px 12px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .lab-animal__lock {
@@ -395,7 +395,7 @@ function research(animal: any) {
   flex-wrap: wrap;
   gap: 4px 10px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -418,13 +418,13 @@ function research(animal: any) {
 .lab-animal p {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
 }
 
 .lab-footnote {
   margin: 0;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 </style>

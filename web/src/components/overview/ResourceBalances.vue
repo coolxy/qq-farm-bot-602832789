@@ -110,7 +110,7 @@ dd {
   gap: 0.25rem 0.5rem;
 }
 dt {
-  font-size: 0.8rem;
+  font-size: var(--text-footnote, 13px);
   color: var(--muted-text);
   font-weight: 500;
 }
@@ -123,7 +123,7 @@ dd {
   border-radius: 0.72rem;
   display: grid;
   place-items: center;
-  font-size: 1.1rem;
+  font-size: var(--text-headline, 17px);
 }
 .gold {
   color: #a4640c;
@@ -161,7 +161,7 @@ strong {
   line-height: 1.25;
 }
 .delta {
-  font-size: 0.75rem;
+  font-size: var(--text-caption, 12px);
   color: #157251;
 }
 .delta.negative {
@@ -185,7 +185,7 @@ strong {
   gap: 0.25rem 0.65rem;
 }
 .supplies dd {
-  font-size: 0.86rem;
+  font-size: var(--text-footnote, 13px);
   font-weight: 650;
 }
 @container (max-width: 72rem) {
@@ -197,7 +197,7 @@ strong {
   .asset-icon {
     width: 1.6rem;
     height: 1.6rem;
-    font-size: 0.9rem;
+    font-size: var(--text-subhead, 15px);
     border-radius: 0.55rem;
   }
 }
@@ -215,7 +215,7 @@ strong {
     gap: 0.45rem 1rem;
   }
   .supplies dt {
-    font-size: 0.75rem;
+    font-size: var(--text-caption, 12px);
   }
 }
 </style>

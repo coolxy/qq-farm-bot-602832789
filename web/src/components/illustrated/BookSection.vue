@@ -68,7 +68,7 @@ withDefaults(defineProps<{
   margin: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -82,7 +82,7 @@ withDefaults(defineProps<{
   background: var(--ui-surface-soft);
 
   background: color-mix(in srgb, var(--tile-accent) 13%, transparent);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   line-height: 18px;
 }
@@ -90,14 +90,14 @@ withDefaults(defineProps<{
 .book-section__count {
   flex: none;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
 .book-section__desc {
   margin: -4px 0 2px 11px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.6;
 }
 

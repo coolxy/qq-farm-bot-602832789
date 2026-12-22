@@ -108,7 +108,7 @@ onBeforeUnmount(() => clearTimeout(doneTimer))
   background: var(--theme-primary);
   color: #fff;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 650;
   white-space: nowrap;
   box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--theme-primary) 70%, transparent);

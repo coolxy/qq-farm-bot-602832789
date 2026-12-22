@@ -81,7 +81,7 @@ async function acknowledge() {
   border-radius: var(--ui-radius-control);
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   overflow-wrap: anywhere;
 }
 

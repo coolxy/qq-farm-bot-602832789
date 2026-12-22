@@ -63,7 +63,7 @@ const showRefreshPrompt = computed(() => !showReconnect.value && route.name !== 
   background: var(--ui-surface-strong);
   box-shadow: var(--ui-shadow-md);
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-500);
   line-height: 1.2;
   white-space: nowrap;
@@ -73,7 +73,7 @@ const showRefreshPrompt = computed(() => !showReconnect.value && route.name !== 
 
 .panel-status-pill--warn .panel-status-pill__icon {
   color: var(--ui-warning);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .panel-status-pill--action {
@@ -101,7 +101,7 @@ const showRefreshPrompt = computed(() => !showReconnect.value && route.name !== 
 
 .panel-status-pill--action .panel-status-pill__icon {
   color: var(--ui-primary);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .panel-banner-enter-active,

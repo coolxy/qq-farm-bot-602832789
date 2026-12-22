@@ -552,13 +552,13 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
 <style scoped>
 .buy-all-confirm__text {
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .buy-all-confirm__hint {
   margin: 10px 0 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.6;
 }
 
@@ -590,13 +590,13 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
 }
 
 .seed-purchase__item strong {
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
 }
 
 .seed-purchase__item small {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .seed-purchase__well {
@@ -620,7 +620,7 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .seed-purchase__total {
@@ -629,7 +629,7 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
 }
 
 .seed-purchase__total strong {
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -680,13 +680,13 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
 }
 
 .reward-row__level b {
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-variant-numeric: tabular-nums;
 }
 
 .reward-row__level small {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -702,7 +702,7 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
   align-items: center;
   gap: 3px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   font-variant-numeric: tabular-nums;
 }
@@ -715,7 +715,7 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
 
 .reward-row__state {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   text-align: right;
   white-space: nowrap;
 }
@@ -754,12 +754,12 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .buff-card__head span {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .buff-card.is-reached .buff-card__head span {
@@ -769,7 +769,7 @@ watch([currentAccountId, isConnected], refresh, { immediate: true })
 .buff-card p {
   margin: 6px 0 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.5;
 }
 

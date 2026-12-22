@@ -488,7 +488,7 @@ async function handleAccountSaved() {
 }
 .account-avatar-initial {
   color: var(--muted-text);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 600;
 }
 .account-status-dot {
@@ -618,7 +618,7 @@ async function handleAccountSaved() {
   object-fit: cover;
 }
 .account-menu-avatar .account-avatar-initial {
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .account-menu-text {
   flex: 1;
@@ -628,7 +628,7 @@ async function handleAccountSaved() {
   display: block;
   overflow: hidden;
   color: var(--theme-text);
-  font-size: 13.5px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -638,7 +638,7 @@ async function handleAccountSaved() {
   align-items: center;
   gap: 6px;
   color: var(--muted-text);
-  font-size: 11.5px;
+  font-size: var(--text-caption, 12px);
 }
 .account-menu-sub > span:last-child {
   overflow: hidden;
@@ -648,7 +648,7 @@ async function handleAccountSaved() {
 .account-menu-badge {
   padding: 1px 4px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -663,7 +663,7 @@ async function handleAccountSaved() {
   border-radius: 50%;
   background: none;
   color: var(--muted-text);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   transition:
     background 0.2s,
     color 0.2s;
@@ -680,12 +680,12 @@ async function handleAccountSaved() {
 .account-menu-check {
   flex: none;
   color: var(--theme-primary);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 .account-menu-empty {
   padding: 12px 10px;
   color: var(--muted-text);
-  font-size: 13.5px;
+  font-size: var(--text-footnote, 13px);
   text-align: center;
 }
 .account-menu-divider {
@@ -707,7 +707,7 @@ async function handleAccountSaved() {
   border-radius: 10px;
   background: none;
   color: var(--theme-text);
-  font-size: 13.5px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 500;
   text-align: left;
   transition:
@@ -725,7 +725,7 @@ async function handleAccountSaved() {
 }
 .account-menu-action > span:first-child {
   color: var(--muted-text);
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
 }
 
 .custom-scrollbar::-webkit-scrollbar {

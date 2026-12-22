@@ -266,7 +266,7 @@ onUnmounted(() => {
   border-radius: var(--ui-radius-control);
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .shop-message.is-success {
@@ -301,7 +301,7 @@ onUnmounted(() => {
 .merchant-card__head strong {
   display: block;
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .merchant-card__head small {
@@ -309,7 +309,7 @@ onUnmounted(() => {
   margin-top: 2px;
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -323,7 +323,7 @@ onUnmounted(() => {
   border-radius: 12px;
   color: var(--ui-violet);
   background: var(--ui-surface-strong);
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
 }
 
 .merchant-discount {
@@ -333,7 +333,7 @@ onUnmounted(() => {
   border-radius: 999px;
   color: #fff;
   background: var(--ui-danger-fill);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
   line-height: 20px;
 }
@@ -361,7 +361,7 @@ onUnmounted(() => {
 .merchant-offer__qty {
   flex: none;
   color: var(--ui-muted);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-700);
   font-variant-numeric: tabular-nums;
 }
@@ -380,7 +380,7 @@ onUnmounted(() => {
   gap: 8px;
   margin: 0;
   color: var(--ui-ink);
-  font-size: 17px;
+  font-size: var(--text-headline, 17px);
   font-weight: var(--fw-700);
 }
 
@@ -394,7 +394,7 @@ onUnmounted(() => {
 .merchant-offer__info p {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -402,7 +402,7 @@ onUnmounted(() => {
 .merchant-price del {
   margin-left: 6px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .merchant-price {
@@ -411,7 +411,7 @@ onUnmounted(() => {
   gap: 4px;
   margin-top: 4px;
   color: var(--ui-warning);
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -433,7 +433,7 @@ onUnmounted(() => {
   margin: 0;
   padding: 10px 18px 14px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -504,23 +504,23 @@ onUnmounted(() => {
 .merchant-history__head h3 {
   margin: 0;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
 }
 .merchant-history__head p {
   margin: 2px 0 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .merchant-history__head > span {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .merchant-history__empty {
   margin: 0;
   padding: 26px 16px;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   text-align: center;
 }
 .merchant-history__list {
@@ -551,7 +551,7 @@ onUnmounted(() => {
   place-items: center;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 22px;
+  font-size: var(--text-title, 20px);
 }
 .merchant-history__info {
   display: flex;
@@ -563,14 +563,14 @@ onUnmounted(() => {
 .merchant-history__info strong {
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-650);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .merchant-history__info small {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .merchant-history__price {
   flex: none;
@@ -579,14 +579,14 @@ onUnmounted(() => {
 .merchant-history__price b {
   display: block;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-variant-numeric: tabular-nums;
 }
 .merchant-history__price small {
   display: block;
   margin-top: 2px;
   color: var(--ui-warning);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 @media (max-width: 520px) {
   .merchant-history__item {
@@ -594,7 +594,7 @@ onUnmounted(() => {
     padding: 10px 12px;
   }
   .merchant-history__price b {
-    font-size: 12px;
+    font-size: var(--text-caption, 12px);
   }
 }
 
@@ -635,12 +635,12 @@ onUnmounted(() => {
 }
 .dialog-kicker {
   color: var(--ui-violet);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
 }
 .purchase-dialog h2 {
   margin: 4px 42px 18px 0;
-  font-size: 21px;
+  font-size: var(--text-title, 20px);
 }
 .dialog-goods {
   display: flex;
@@ -662,14 +662,14 @@ onUnmounted(() => {
 }
 .dialog-goods strong {
   overflow: hidden;
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .dialog-goods span {
   margin-top: 3px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .dialog-summary {
   margin: 14px 0 18px;
@@ -683,7 +683,7 @@ onUnmounted(() => {
 }
 .dialog-summary dt {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .dialog-summary dd {
   margin: 0;

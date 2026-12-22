@@ -89,7 +89,7 @@ const width = computed(() => `${Math.max(0, Math.min(100, props.percent ?? 0))}%
 }
 
 .book-overview__badge b {
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
   font-weight: var(--fw-700);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -97,7 +97,7 @@ const width = computed(() => `${Math.max(0, Math.min(100, props.percent ?? 0))}%
 
 .book-overview__badge small {
   margin-top: 2px;
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   opacity: 0.8;
 }
 
@@ -125,19 +125,19 @@ const width = computed(() => `${Math.max(0, Math.min(100, props.percent ?? 0))}%
   gap: 6px;
   margin: 0;
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   line-height: var(--book-heading-line);
 }
 
 .book-overview__heading h3 > span {
   color: var(--ui-primary);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 
 .book-overview__caption {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: var(--book-heading-line);
   font-variant-numeric: tabular-nums;
 }
@@ -162,7 +162,7 @@ const width = computed(() => `${Math.max(0, Math.min(100, props.percent ?? 0))}%
   justify-content: space-between;
   gap: 12px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .book-overview__foot b {
@@ -195,14 +195,14 @@ const width = computed(() => `${Math.max(0, Math.min(100, props.percent ?? 0))}%
   border-radius: 999px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 18px;
 }
 
 :slotted(.book-chip-label) {
   margin-right: 2px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 24px;
 }
 

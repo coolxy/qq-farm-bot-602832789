@@ -77,7 +77,7 @@ function handleKeydown(event: KeyboardEvent) {
   height: 24px;
   place-items: center;
   border-radius: 4px;
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   cursor: pointer;
 }
 

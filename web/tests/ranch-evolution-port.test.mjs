@@ -54,7 +54,16 @@ test('牧场概览：自动化改动后自动刷新面板，不打断手动确�
   assert.match(overview, /status\.status\?\.ranchClaimedGiftDay/, '已领礼包日用于把礼包状态折成已领取')
 })
 
-test('一比一校验：操作台、操作 store、策略编辑器与 evolution 源文件逐字一致（仅组件路径和 store 名适配）', () => {
+/**
+ * 与 evolution 的对齐口径（2026-12 起）：RanchPanel / store 的模板与脚本结构与上游一致
+ * （状态分支、文案、交互），RanchAutomationSettings 的模板与脚本也一致；
+ * **两者的 `<style>` 块都不参与比对**——样式统一走本地令牌。
+ */
+function stripStyleBlock(source) {
+  return source.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '<style/>')
+}
+
+test('一比一校验：操作台、操作 store、策略编辑器的模板与脚本与 evolution 一致（样式块不参与比对）', () => {
   const referencePanel = evolution('components/activity/RanchPanel.vue')
   const referenceStore = evolution('stores/ranch.ts')
   const referenceSettings = evolution('components/activity/RanchAutomationSettings.vue')
@@ -73,8 +82,8 @@ test('一比一校验：操作台、操作 store、策略编辑器与 evolution 
     .replace(/[{};]/g, '')
     .replace(/\s+/g, '')
   assert.equal(
-    normalizeSemantics(panel),
-    normalizeSemantics(referencePanel),
+    normalizeSemantics(stripStyleBlock(panel)),
+    normalizeSemantics(stripStyleBlock(referencePanel)),
     'RanchPanel 必须与 evolution 保持同一结构、文案与状态分支（仅本地格式化差异）',
   )
   assert.equal(
@@ -82,7 +91,11 @@ test('一比一校验：操作台、操作 store、策略编辑器与 evolution 
     normalizeSemantics(referenceStore),
     'ranch-console store 必须与 evolution ranch store 保持同一状态机（仅本地格式化差异）',
   )
-  assert.equal(automationSettings.replace(/\r\n/g, '\n'), referenceSettings, '策略编辑器必须与 evolution 逐字一致')
+  assert.equal(
+    normalizeSemantics(stripStyleBlock(automationSettings.replace(/\r\n/g, '\n'))),
+    normalizeSemantics(stripStyleBlock(referenceSettings)),
+    '策略编辑器的模板与脚本必须与 evolution 一致（只有 <style> 块允许本地化）',
+  )
 })
 
 test('牧场统计卡：经验 / 金券 / 松果余额 + 牧场收益（含昨日）', () => {

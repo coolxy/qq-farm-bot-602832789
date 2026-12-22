@@ -664,7 +664,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-600);
   line-height: 22px;
   text-overflow: ellipsis;
@@ -677,7 +677,7 @@ onBeforeUnmount(() => {
   gap: 4px 14px;
   margin: 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
@@ -697,7 +697,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   line-height: 18px;
   white-space: nowrap;
@@ -746,7 +746,7 @@ onBeforeUnmount(() => {
   color: var(--ui-muted);
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -819,7 +819,7 @@ onBeforeUnmount(() => {
 .sync-drop__icon {
   flex-shrink: 0;
   color: var(--ui-muted);
-  font-size: 22px;
+  font-size: var(--text-title, 20px);
 }
 
 .sync-drop.is-loaded .sync-drop__icon {
@@ -837,7 +837,7 @@ onBeforeUnmount(() => {
 .sync-drop__text strong {
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-600);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -845,7 +845,7 @@ onBeforeUnmount(() => {
 
 .sync-drop__text small {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -859,7 +859,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px 8px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 20px;
 }
 
@@ -870,7 +870,7 @@ onBeforeUnmount(() => {
   background: var(--ui-surface-soft);
   color: var(--ui-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
+  font-size: var(--text-caption, 12px);
   word-break: break-all;
 }
 
@@ -880,7 +880,7 @@ onBeforeUnmount(() => {
   color: var(--ui-primary);
   background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   cursor: pointer;
 }
 
@@ -902,7 +902,7 @@ onBeforeUnmount(() => {
 }
 
 .sync-paste-toggle__chevron {
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   transition: transform 0.15s ease;
 }
 
@@ -926,7 +926,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   cursor: pointer;
   user-select: none;
 }
@@ -962,19 +962,19 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 9px 12px;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .sync-job__progress-text {
   flex-shrink: 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
 .sync-job__icon {
   flex-shrink: 0;
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 
 .sync-job--running .sync-job__icon {
@@ -1006,14 +1006,14 @@ onBeforeUnmount(() => {
 .sync-job__summary {
   padding: 0 12px 9px;
   color: var(--ui-ink);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.5;
 }
 
 .sync-job__error {
   padding: 0 12px 9px;
   color: var(--ui-danger);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.5;
 }
 
@@ -1026,7 +1026,7 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--ui-ink) 4%, transparent);
   color: var(--ui-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;

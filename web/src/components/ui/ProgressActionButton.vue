@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
   transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .progress-action__idle b {
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -196,12 +196,12 @@ onBeforeUnmount(() => {
   transform: translateY(10px);
 }
 .progress-action__run b {
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: 760;
   font-variant-numeric: tabular-nums;
 }
 .progress-action__run small {
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -229,7 +229,7 @@ onBeforeUnmount(() => {
   stroke-linejoin: round;
 }
 .progress-action__ok span {
-  font-size: 13.5px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 700;
   white-space: nowrap;
 }

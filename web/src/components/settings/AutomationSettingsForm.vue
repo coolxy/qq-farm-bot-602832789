@@ -1253,7 +1253,7 @@ const ranchFeedStages = [
 .automation-notes {
   margin-top: 12px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 18px;
 }
 
@@ -1261,7 +1261,7 @@ const ranchFeedStages = [
   width: fit-content;
   cursor: pointer;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   list-style: none;
   user-select: none;
 }
@@ -1325,13 +1325,13 @@ const ranchFeedStages = [
 
 .travel-whitelist__name {
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
 }
 
 .travel-whitelist__hint {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 16px;
 }
 
@@ -1349,7 +1349,7 @@ const ranchFeedStages = [
 
 .travel-whitelist__count {
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1382,7 +1382,7 @@ const ranchFeedStages = [
   border-bottom: 1px solid var(--ui-border);
   background: var(--ui-table-head);
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 
@@ -1394,7 +1394,7 @@ const ranchFeedStages = [
 
 .travel-whitelist__col-who em {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   font-weight: 400;
@@ -1444,7 +1444,7 @@ const ranchFeedStages = [
   align-items: center;
   justify-content: center;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 
@@ -1453,7 +1453,7 @@ const ranchFeedStages = [
   min-width: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1461,14 +1461,14 @@ const ranchFeedStages = [
 .travel-whitelist__uid {
   flex: 0 0 auto;
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
 .travel-whitelist__empty {
   padding: 12px 10px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .travel-whitelist__bulk {
@@ -1481,7 +1481,7 @@ const ranchFeedStages = [
 
 .travel-whitelist__bulk-label {
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .travel-whitelist__link {
@@ -1490,7 +1490,7 @@ const ranchFeedStages = [
   background: none;
   color: var(--ui-primary);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .travel-whitelist__link:hover {
@@ -1509,7 +1509,7 @@ const ranchFeedStages = [
 .travel-whitelist__note {
   margin-top: 8px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 18px;
 }
 

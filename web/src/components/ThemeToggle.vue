@@ -61,7 +61,7 @@ function trapFocus(event: KeyboardEvent) {
   place-items: center;
   border-radius: 10px;
   color: var(--muted-text);
-  font-size: 19px;
+  font-size: var(--text-title, 20px);
   transition:
     color 0.15s,
     background 0.15s;
@@ -101,13 +101,13 @@ function trapFocus(event: KeyboardEvent) {
 }
 .theme-dialog-heading h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: 700;
 }
 .theme-dialog-heading p {
   margin: 5px 0 0;
   color: var(--muted-text);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .theme-close {
   display: grid;

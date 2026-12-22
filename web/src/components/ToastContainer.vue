@@ -294,7 +294,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -77,13 +77,14 @@ defineProps<{
     gap: 12px;
   }
   .farm-page-header h1 {
-    font-size: 28px;
+    /* 窄屏跟着令牌走，同时用 clamp 防止超长标题撑破 320px */
+    font-size: clamp(1.75rem, 6vw, var(--text-large-title, 34px));
   }
   .farm-page-header-icon {
     width: 40px;
     height: 40px;
     border-radius: 13px;
-    font-size: 20px;
+    font-size: var(--text-title, 20px);
   }
   .farm-page-header p {
     font-size: var(--text-footnote, 13px);

@@ -79,7 +79,7 @@ const atLimit = computed(() => quotas.value.some(q => Number(q.count) >= Number(
 
 <style scoped>
 .profile {
-  font-size: 0.78rem;
+  font-size: var(--text-footnote, 13px);
   color: var(--muted-text);
   padding: 0.7rem 1rem;
   border-radius: 0.9rem;

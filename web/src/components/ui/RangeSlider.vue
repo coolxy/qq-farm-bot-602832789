@@ -304,7 +304,7 @@ onBeforeUnmount(() => clearTimeout(stillTimer))
   border-radius: 14px;
   background: var(--theme-text);
   color: #fff;
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: 760;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -327,7 +327,7 @@ onBeforeUnmount(() => clearTimeout(stillTimer))
   justify-content: space-between;
   margin-top: 18px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

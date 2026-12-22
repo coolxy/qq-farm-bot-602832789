@@ -133,7 +133,7 @@ watch(() => props.image, () => failed.value = false)
   display: grid;
   place-items: center;
   color: var(--ui-subtle);
-  font-size: 22px;
+  font-size: var(--text-title, 20px);
 }
 
 .book-tile.is-missing .book-tile__well > img {
@@ -157,7 +157,7 @@ watch(() => props.image, () => failed.value = false)
   border-radius: 5px;
   color: #fff;
   background: var(--ui-danger-fill);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   line-height: 16px;
 }
@@ -173,13 +173,13 @@ watch(() => props.image, () => failed.value = false)
   border-radius: 999px;
   color: #fff;
   background: var(--ui-primary-fill);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
 }
 
 .book-tile__name {
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-600);
   line-height: 18px;
   text-overflow: ellipsis;
@@ -195,7 +195,7 @@ watch(() => props.image, () => failed.value = false)
   gap: 3px;
   overflow: hidden;
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 16px;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;

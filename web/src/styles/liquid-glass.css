@@ -75,6 +75,7 @@
   --text-title: 1.25rem; /* 20px，卡片标题 */
   --text-headline: 1.0625rem; /* 17px 半粗，区块标题 */
   --text-body: 1rem; /* 16px 正文 */
+  --text-subhead: 0.9375rem; /* 15px，紧凑列表与副标题 */
   --text-footnote: 0.8125rem; /* 13px 说明与元信息 */
   --text-caption: 0.75rem; /* 12px 最小，不再往下 */
   --text-hero: 2.75rem; /* 44px，主数据专用，一页最多一个 */

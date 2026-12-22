@@ -160,21 +160,21 @@ function confirm() {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 600;
 }
 .buy-item__rarity {
   flex: none;
   padding: 0 6px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   line-height: 18px;
   /* iOS 16.0 不支持 color-mix：内联 style 被忽略时用中性软底，文字色仍由内联 var() 提供 */
   background: var(--ui-surface-soft);
 }
 .buy-item__owned {
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   color: var(--theme-primary);
 }
 .buy-line {
@@ -182,7 +182,7 @@ function confirm() {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 .buy-line--total {
   padding-top: 12px;
@@ -195,7 +195,7 @@ function confirm() {
   color: var(--ui-warning, #e0a33e);
 }
 .buy-price b {
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-variant-numeric: tabular-nums;
 }
 .buy-price small {
@@ -203,7 +203,7 @@ function confirm() {
 }
 .buy-hint {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   opacity: 0.6;
 }
 .buy-foot {

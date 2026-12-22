@@ -89,7 +89,7 @@ const art = computed(() => {
 
 .empty-state__title {
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-600);
 }
 
@@ -97,7 +97,7 @@ const art = computed(() => {
   max-width: 420px;
   margin: 0;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
 }
 

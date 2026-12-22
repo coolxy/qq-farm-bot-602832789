@@ -751,7 +751,7 @@ defineExpose({ refresh })
   border-inline-start: 2px solid var(--theme-primary, #328266);
 }
 .ranch-audit dt {
-  font-size: 0.75rem;
+  font-size: var(--text-caption, 12px);
   opacity: 0.78;
 }
 .ranch-audit dd {

@@ -70,7 +70,7 @@ defineProps<{ title: string, level?: number, state: string, active: boolean, ran
   align-items: center;
   gap: 0.4rem;
   flex: none;
-  font-size: 0.75rem;
+  font-size: var(--text-caption, 12px);
   font-weight: 650;
   background: color-mix(in srgb, var(--surface-1) 76%, transparent);
   border-radius: 2rem;
@@ -116,7 +116,7 @@ defineProps<{ title: string, level?: number, state: string, active: boolean, ran
   background-color: color-mix(in srgb, var(--surface-1) 96%, transparent);
   padding: 0.5rem 0.72rem;
   color: var(--theme-text);
-  font-size: 0.8rem;
+  font-size: var(--text-footnote, 13px);
   font-weight: 550;
   min-height: 2.25rem;
 }
@@ -149,7 +149,7 @@ defineProps<{ title: string, level?: number, state: string, active: boolean, ran
   }
   .farm-controls :deep(.farm-action) {
     padding: 0.55rem 0.55rem;
-    font-size: 0.76rem;
+    font-size: var(--text-caption, 12px);
   }
 }
 @container (max-width: 21rem) {

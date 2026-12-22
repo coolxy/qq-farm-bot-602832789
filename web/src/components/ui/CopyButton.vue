@@ -89,7 +89,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   border-radius: 10px;
   background: var(--surface-3);
   color: var(--muted-text);
-  font-size: 12.5px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -159,7 +159,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   border-radius: 10px;
   background: var(--theme-text);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 650;
   white-space: nowrap;
   opacity: 0;

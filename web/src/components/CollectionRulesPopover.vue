@@ -59,10 +59,10 @@ function close() {
   max-width: calc(100vw - 60px);
   flex-direction: column;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .collection-rules > strong {
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 .collection-rule {
   display: flex;

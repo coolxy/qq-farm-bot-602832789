@@ -355,7 +355,7 @@ function priceCaption(good: RanchGood | null) {
   background: var(--ui-primary-soft);
 
   background: color-mix(in srgb, var(--ui-primary) 12%, transparent);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
 }
 
@@ -371,7 +371,7 @@ function priceCaption(good: RanchGood | null) {
   margin: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -381,7 +381,7 @@ function priceCaption(good: RanchGood | null) {
 .goods-card__single {
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -411,7 +411,7 @@ function priceCaption(good: RanchGood | null) {
   border-radius: 8px;
   color: var(--ui-ink);
   background: var(--ui-surface-soft);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -426,7 +426,7 @@ function priceCaption(good: RanchGood | null) {
   display: flex;
   gap: 10px;
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -455,7 +455,7 @@ function priceCaption(good: RanchGood | null) {
   align-items: center;
   gap: 4px;
   color: var(--ui-warning);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -480,7 +480,7 @@ function priceCaption(good: RanchGood | null) {
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--ui-surface-soft);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .purchase-total strong {
@@ -501,7 +501,7 @@ function priceCaption(good: RanchGood | null) {
 .purchase-detail {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 @media (max-width: 720px) {

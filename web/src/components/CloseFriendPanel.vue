@@ -841,7 +841,7 @@ onMounted(() => {
   gap: 4px;
   padding-right: 10px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -852,7 +852,7 @@ onMounted(() => {
 
 .cf-summary__item strong {
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 600;
 }
 
@@ -863,7 +863,7 @@ onMounted(() => {
 .cf-summary__icon {
   align-self: center;
   color: var(--cf-pink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .cf-summary__refresh {
@@ -893,7 +893,7 @@ onMounted(() => {
   min-width: 0;
   margin: 0;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 600;
 }
 
@@ -910,7 +910,7 @@ onMounted(() => {
   border-radius: 999px;
   background: var(--cf-pink-soft);
   color: var(--cf-pink-deep);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -996,7 +996,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
 }
 
 .cf-friend__identity {
@@ -1010,7 +1010,7 @@ onMounted(() => {
   gap: 6px;
   flex-wrap: wrap;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .cf-friend__name strong {
@@ -1024,7 +1024,7 @@ onMounted(() => {
 .cf-friend__gid {
   margin-top: 2px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.2px;
 }
@@ -1048,13 +1048,13 @@ onMounted(() => {
   gap: 6px;
   margin-bottom: 6px;
   color: var(--ui-ink);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
 .cf-intimacy-line strong {
   color: var(--cf-pink-deep);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 600;
   letter-spacing: 0.2px;
 }
@@ -1072,7 +1072,7 @@ onMounted(() => {
   gap: 6px;
   margin-left: auto;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1081,7 +1081,7 @@ onMounted(() => {
 .cf-intimacy__foot {
   margin-top: 6px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1163,14 +1163,14 @@ onMounted(() => {
 
 .cf-stat__label {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.2;
   white-space: nowrap;
 }
 
 .cf-stat__value {
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.2px;
@@ -1221,7 +1221,7 @@ onMounted(() => {
 .cf-row__time {
   flex: 0 0 auto;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1243,7 +1243,7 @@ onMounted(() => {
 
   background: color-mix(in srgb, var(--ui-muted) 14%, transparent);
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1274,7 +1274,7 @@ onMounted(() => {
 
   background: color-mix(in srgb, var(--cf-tag) 12%, transparent);
   color: var(--cf-tag-ink);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 
@@ -1325,7 +1325,7 @@ onMounted(() => {
   gap: 4px;
   margin: 3px 0 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.5;
 }
 
@@ -1338,7 +1338,7 @@ onMounted(() => {
 .cf-time {
   margin-left: auto;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1402,7 +1402,7 @@ onMounted(() => {
   border-radius: 50%;
   background: var(--cf-pink-soft);
   color: var(--cf-pink-deep);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: 600;
 }
 
@@ -1415,13 +1415,13 @@ onMounted(() => {
 
 .cf-relation-option__name {
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
 }
 
 .cf-relation-option__meta {
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1429,21 +1429,21 @@ onMounted(() => {
 .cf-muted {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.7;
 }
 
 .cf-tip {
   margin: 8px 0 0;
   color: var(--ui-subtle, var(--ui-muted));
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.6;
 }
 
 .cf-error {
   margin: 0;
   color: var(--ui-danger, #e5484d);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.6;
 }
 

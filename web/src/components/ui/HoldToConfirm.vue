@@ -192,12 +192,12 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: 700;
   white-space: nowrap;
 }
 .hold-confirm__label > span {
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
 }
 .hold-confirm__fill {
   background: var(--ui-danger);
@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: var(--theme-text);
   color: #fff;
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 650;
   opacity: 0;
   transform: translateY(10px) scale(0.96);

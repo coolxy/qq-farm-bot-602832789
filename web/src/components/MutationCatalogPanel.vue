@@ -186,7 +186,7 @@ onMounted(load)
 .mutation-row__main h3 {
   margin: 0;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   line-height: 20px;
 }
@@ -195,7 +195,7 @@ onMounted(load)
   margin: 2px 0 0;
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -215,7 +215,7 @@ onMounted(load)
   border-radius: 6px;
   color: var(--ui-subtle);
   background: var(--ui-surface-soft);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 20px;
 }
 
@@ -238,7 +238,7 @@ onMounted(load)
   border-radius: 999px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   line-height: 24px;
   text-overflow: ellipsis;
@@ -254,7 +254,7 @@ onMounted(load)
   border-radius: 12px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
 }
 

@@ -185,7 +185,7 @@ onBeforeUnmount(() => observer?.disconnect())
   border-radius: 999px;
   background: transparent;
   color: var(--muted-text);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 650;
   white-space: nowrap;
   transition: color 0.25s;
@@ -201,7 +201,7 @@ onBeforeUnmount(() => observer?.disconnect())
   outline-offset: 2px;
 }
 .scene-switch__option > span:first-child {
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 .scene-switch.is-vertical .scene-switch__label {
   display: none;

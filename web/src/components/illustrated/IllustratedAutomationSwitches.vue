@@ -92,13 +92,13 @@ function persist() {
 }
 .illustrated-auto__title {
   margin-bottom: 10px;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
   color: var(--ui-ink);
 }
 .illustrated-auto__saving {
   margin-left: 8px;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 400;
   color: var(--ui-muted);
 }

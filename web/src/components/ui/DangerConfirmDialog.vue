@@ -184,7 +184,7 @@ function confirm() {
   gap: 8px;
   margin: 0;
   color: var(--theme-text);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: 750;
 }
 .danger-confirm__title i {
@@ -196,14 +196,14 @@ function confirm() {
   border-radius: 7px;
   background: color-mix(in srgb, var(--ui-danger) 15%, transparent);
   color: var(--ui-danger);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-style: normal;
   font-weight: 800;
 }
 .danger-confirm__desc {
   margin: 8px 0 0;
   color: var(--muted-text);
-  font-size: 12.5px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
 }
 .danger-confirm__name {
@@ -214,7 +214,7 @@ function confirm() {
   background: var(--surface-3);
   color: var(--ui-subtle);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 700;
 }
 .danger-confirm__name span {
@@ -234,7 +234,7 @@ function confirm() {
   background: var(--input-bg);
   color: var(--theme-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
   outline: none;
   box-shadow: inset 0 2px 0 color-mix(in srgb, var(--theme-text) 8%, transparent);
@@ -271,7 +271,7 @@ function confirm() {
   border: 0;
   border-radius: 999px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 650;
   cursor: pointer;
 }

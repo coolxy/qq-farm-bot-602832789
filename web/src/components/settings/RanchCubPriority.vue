@@ -227,7 +227,7 @@ function drop(key: PriorityKey, target: number) {
 .cub-priority__index,
 .cub-priority__state {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 </style>

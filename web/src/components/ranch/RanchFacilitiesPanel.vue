@@ -157,7 +157,7 @@ function submitGrass(count: number) {
   align-items: center;
   gap: 6px;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .facility-bar__stock img {
@@ -225,26 +225,26 @@ function submitGrass(count: number) {
   border-radius: 12px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
 }
 
 .facility__head h3 {
   margin: 0;
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
 }
 
 .facility__head h3 small {
   margin-left: 4px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-500);
 }
 
 .facility__kind {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .facility__badge {
@@ -253,7 +253,7 @@ function submitGrass(count: number) {
   border-radius: 999px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 20px;
 }
 
@@ -267,7 +267,7 @@ function submitGrass(count: number) {
   justify-content: space-between;
   margin-bottom: 6px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .facility__meter-labels b {
@@ -294,7 +294,7 @@ function submitGrass(count: number) {
 .facility__note {
   margin: 6px 0 0;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .facility__upgrade {
@@ -305,7 +305,7 @@ function submitGrass(count: number) {
   border-radius: 10px;
   color: var(--ui-muted);
   background: var(--ui-surface-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -335,7 +335,7 @@ function submitGrass(count: number) {
   align-items: center;
   gap: 4px;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: var(--fw-600);
 }
 

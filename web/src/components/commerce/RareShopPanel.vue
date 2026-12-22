@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
 .rare-hint {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .rare-toolbar__info {
@@ -359,7 +359,7 @@ onBeforeUnmount(() => {
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-soft);
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.55;
 }
 
@@ -367,7 +367,7 @@ onBeforeUnmount(() => {
   flex: none;
   margin-top: 1px;
   color: var(--ui-warning);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .rare-ad-notice strong {
@@ -385,7 +385,7 @@ onBeforeUnmount(() => {
   background: var(--ui-surface-soft);
   list-style: none;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.55;
 }
 
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
   flex: none;
   margin-top: 1px;
   color: var(--ui-primary);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .rare-notes strong {
@@ -416,7 +416,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--ui-danger-soft);
   border-radius: var(--ui-radius-control);
   color: var(--ui-danger);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .shop-message.is-success {
@@ -484,7 +484,7 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
 }
 
@@ -496,7 +496,7 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   color: #fff;
   background: rgb(0 0 0 / 55%);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -510,7 +510,7 @@ onBeforeUnmount(() => {
   margin: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -520,7 +520,7 @@ onBeforeUnmount(() => {
 .rare-card__status {
   margin: 3px 0 0;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .rare-card__limit {
@@ -556,7 +556,7 @@ onBeforeUnmount(() => {
 
 .rare-price strong {
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .rare-dialog {
@@ -566,7 +566,7 @@ onBeforeUnmount(() => {
 .rare-dialog p {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
 }
 
@@ -590,7 +590,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   margin-top: 16px;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .rare-stepper {
@@ -614,7 +614,7 @@ onBeforeUnmount(() => {
 .rare-stepper__max {
   border-left: 1px solid var(--ui-border) !important;
   color: var(--ui-primary) !important;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .rare-stepper button:disabled {

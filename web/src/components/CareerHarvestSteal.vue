@@ -126,7 +126,7 @@ const ranchMetrics = computed(() => [
   align-items: center;
   gap: 8px 18px;
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .career-stat {
@@ -183,14 +183,14 @@ const ranchMetrics = computed(() => [
   gap: 6px;
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.4;
   white-space: nowrap;
 }
 
 .career-tile__label > span:first-child {
   flex: none;
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
 }
 
 .career-tile__label > span:last-child {
@@ -202,7 +202,7 @@ const ranchMetrics = computed(() => [
   margin: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
   font-weight: var(--fw-700);
   line-height: 1.25;
   font-variant-numeric: tabular-nums;

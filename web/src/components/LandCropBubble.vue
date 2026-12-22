@@ -435,7 +435,7 @@ onUnmounted(() => {
   gap: 4px;
   border-width: 1px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 
@@ -452,7 +452,7 @@ onUnmounted(() => {
   justify-content: center;
   border-radius: 6px;
   color: var(--muted-text);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .bubble-close:hover {
@@ -469,7 +469,7 @@ onUnmounted(() => {
   padding: 6px 8px;
   border-top: 1px solid var(--surface-border);
   color: var(--muted-text);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
   text-align: left;
 }

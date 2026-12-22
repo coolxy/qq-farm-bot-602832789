@@ -46,7 +46,17 @@ test('概览页挂满 evolution 的五个区块组件，旧 ov-* 实现不再残
     assert.doesNotMatch(dashboard, new RegExp(legacy), `旧概览实现不应残留：${legacy}`)
 })
 
-test('概览核心组件与 evolution 源文件逐字一致（路径与冒险场景数据源除外）', () => {
+/**
+ * 与 evolution 的对齐口径（2026-12 起）：模板与脚本必须一致（结构、文案、状态分支、
+ * props / emit 契约），**`<style>` 块不参与比对**——样式是本地设计系统的属地，
+ * 统一走 `liquid-glass.css` 的令牌。这样既保住「行为不漂移」，又允许把上游的
+ * 硬编码字号/颜色换成本地令牌。改了模板结构或脚本逻辑，这个测试仍会红。
+ */
+function stripStyleBlock(source) {
+  return source.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '<style/>')
+}
+
+test('概览核心组件的模板与脚本与 evolution 一致（样式块不参与比对）', () => {
   const referenceRoot = path.resolve(ROOT, '../../qq-farm-evolution/web/src/components')
   if (!fs.existsSync(referenceRoot))
     return
@@ -67,12 +77,13 @@ test('概览核心组件与 evolution 源文件逐字一致（路径与冒险场
     'overview/RequestProfile.vue',
     'overview/ResourceBalances.vue',
   ]) {
-    const reference = fs.readFileSync(path.join(referenceRoot, relative), 'utf8').replace(/\r\n/g, '\n')
-    const local = read(`src/components/${relative}`)
-    if (relative === 'SessionRuntimeStatus.vue')
-      assert.equal(normalizePresentation(local), normalizePresentation(reference), `${relative} 仅允许本地格式化差异`)
-    else
-      assert.equal(local, reference, `${relative} 必须与 evolution 逐字一致`)
+    const reference = stripStyleBlock(fs.readFileSync(path.join(referenceRoot, relative), 'utf8').replace(/\r\n/g, '\n'))
+    const local = stripStyleBlock(read(`src/components/${relative}`))
+    assert.equal(
+      normalizePresentation(local),
+      normalizePresentation(reference),
+      `${relative} 的模板与脚本必须与 evolution 一致（只有 <style> 块允许本地化）`,
+    )
   }
 })
 

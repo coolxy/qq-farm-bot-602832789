@@ -175,7 +175,7 @@ async function logout() {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   color: var(--muted-text);
 }
 .farm-page-icon {
@@ -187,14 +187,14 @@ async function logout() {
   border-radius: 12px;
   color: var(--theme-primary);
   background: color-mix(in srgb, var(--theme-primary) 12%, transparent);
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
 }
 .farm-breadcrumb strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--theme-text);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 650;
 }
 .farm-topbar-actions {
@@ -213,7 +213,7 @@ async function logout() {
   border-radius: 999px;
   color: var(--muted-text);
   background: var(--surface-3);
-  font-size: 19px;
+  font-size: var(--text-title, 20px);
   transition:
     color 150ms,
     background 150ms;
@@ -311,11 +311,11 @@ async function logout() {
   .farm-topbar-actions .farm-icon-button {
     width: 34px;
     height: 34px;
-    font-size: 17px;
+    font-size: var(--text-headline, 17px);
   }
   .farm-breadcrumb strong {
     max-width: 84px;
-    font-size: 13px;
+    font-size: var(--text-footnote, 13px);
   }
   .farm-page-content {
     padding: 16px 14px 22px;

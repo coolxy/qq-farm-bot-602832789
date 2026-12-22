@@ -289,7 +289,7 @@ onUnmounted(() => {
   gap: 8px;
   padding: 16px 20px;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 .resource-strip__metrics {
   display: grid;
@@ -320,13 +320,13 @@ onUnmounted(() => {
 .resource-item small {
   display: block;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .resource-item strong {
   display: block;
   margin-top: 3px;
   overflow-wrap: anywhere;
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -343,7 +343,7 @@ onUnmounted(() => {
 }
 .resource-item--level strong {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 .resource-item__exp .resource-progress {
   margin: 4px 0 0;
@@ -374,7 +374,7 @@ onUnmounted(() => {
   padding: 9px 0;
   list-style: none;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .resource-strip__details summary::-webkit-details-marker {
   display: none;
@@ -404,7 +404,7 @@ onUnmounted(() => {
 }
 .resource-strip__error {
   overflow: hidden;
-  color: #b45309;
+  color: var(--ui-warning);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -433,10 +433,10 @@ onUnmounted(() => {
 .resource-strip__more span,
 .resource-strip__more small {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .resource-strip__more strong {
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -445,7 +445,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   color: var(--ui-primary);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 @media (max-width: 1100px) {
   .resource-item {
@@ -453,7 +453,7 @@ onUnmounted(() => {
     padding-inline: 10px;
   }
   .resource-item strong {
-    font-size: 16px;
+    font-size: var(--text-body, 16px);
   }
   .resource-item img {
     width: 24px;

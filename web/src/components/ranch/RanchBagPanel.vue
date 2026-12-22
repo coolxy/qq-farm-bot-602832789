@@ -346,14 +346,14 @@ watch(currentAccountId, () => {
   color: #fff;
   background: var(--ui-warning-fill);
   box-shadow: 0 0 0 2px var(--ui-surface-strong);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .bag-item__name {
   width: 100%;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: var(--fw-650);
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -367,7 +367,7 @@ watch(currentAccountId, () => {
   justify-content: center;
   gap: 4px 8px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
@@ -438,7 +438,7 @@ watch(currentAccountId, () => {
   min-width: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: var(--fw-700);
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -449,14 +449,14 @@ watch(currentAccountId, () => {
 .bag-item__qty small {
   margin-right: 1px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
 }
 
 .bag-hint {
   margin: 0;
   color: var(--ui-warning);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 @media (max-width: 520px) {

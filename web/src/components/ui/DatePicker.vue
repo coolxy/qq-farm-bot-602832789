@@ -388,7 +388,7 @@ onBeforeUnmount(() => {
   border-radius: var(--ui-radius-control);
   background: var(--input-bg);
   color: var(--theme-text);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   cursor: pointer;
   transition:
     box-shadow 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -416,7 +416,7 @@ onBeforeUnmount(() => {
 }
 .date-picker__chevron {
   color: var(--muted-text);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 .date-picker.is-open .date-picker__chevron {
@@ -449,7 +449,7 @@ onBeforeUnmount(() => {
 }
 .date-picker__head b {
   flex: 1;
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -463,7 +463,7 @@ onBeforeUnmount(() => {
   border-radius: 9px;
   background: none;
   color: var(--muted-text);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   transition:
     background-color 0.15s,
     color 0.15s,
@@ -500,7 +500,7 @@ onBeforeUnmount(() => {
   place-items: center;
   height: 24px;
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 .date-picker__grid-wrap {
@@ -560,7 +560,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: none;
   color: var(--theme-text);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   transition:

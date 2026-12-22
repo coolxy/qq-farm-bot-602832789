@@ -192,7 +192,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   justify-content: center;
   border-radius: 6px;
   color: var(--muted-text);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .bubble-close:hover {
@@ -258,12 +258,12 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   gap: 6px;
   margin-top: 5px;
   color: var(--muted-text);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
 }
 
 .land-detail-condition strong {
   flex: none;
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
 }
 
 .land-detail-cost {
@@ -274,7 +274,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px dashed var(--surface-border);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .land-detail-improved {

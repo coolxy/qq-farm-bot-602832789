@@ -79,7 +79,7 @@ function select(key: string, current: string, desc: boolean) {
   background: none;
   color: var(--muted-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 750;
   white-space: nowrap;
   cursor: pointer;

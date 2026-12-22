@@ -67,7 +67,7 @@ defineEmits<{ refresh: [] }>()
   gap: 6px;
   margin: 0;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -106,7 +106,7 @@ defineEmits<{ refresh: [] }>()
   border-radius: 999px;
   color: var(--ui-ink);
   background: var(--ui-surface);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-variant-numeric: tabular-nums;
 }
 

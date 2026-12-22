@@ -112,19 +112,19 @@ onBeforeUnmount(stop)
   border-radius: 50%;
   background: var(--ui-danger);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-style: normal;
   font-weight: 800;
 }
 .retry-state__title {
   color: var(--theme-text);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 750;
 }
 .retry-state__desc {
   margin: 0;
   color: var(--muted-text);
-  font-size: 12.5px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -147,7 +147,7 @@ onBeforeUnmount(stop)
   background: var(--surface-3);
   color: var(--theme-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 650;
   cursor: pointer;
   transition:
@@ -181,7 +181,7 @@ onBeforeUnmount(stop)
 }
 .retry-state__hint {
   color: var(--ui-subtle);
-  font-size: 11.5px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: reduce) {

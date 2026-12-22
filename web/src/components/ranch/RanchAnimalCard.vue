@@ -177,7 +177,7 @@ const growthText = computed(() => {
 .pen__giant {
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
   line-height: 16px;
   white-space: nowrap;
@@ -224,7 +224,7 @@ const growthText = computed(() => {
   width: 100%;
   margin-top: 4px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-650);
   line-height: 16px;
   text-align: center;
@@ -246,7 +246,7 @@ const growthText = computed(() => {
   align-items: center;
   gap: 3px;
   color: var(--ui-warning);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -260,7 +260,7 @@ const growthText = computed(() => {
   overflow: hidden;
   padding: 0 7px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
   line-height: 18px;
   white-space: nowrap;
@@ -330,7 +330,7 @@ const growthText = computed(() => {
 
 .pen__idle {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .dark .pen {

@@ -664,7 +664,7 @@ const routineActions = [
   border-radius: 10px;
   background: color-mix(in srgb, var(--automation-accent) 13%, var(--surface-1, #fff));
   color: color-mix(in srgb, var(--theme-text, #172235) 65%, var(--automation-accent));
-  font-size: 20px;
+  font-size: var(--text-title, 20px);
 }
 .automation-status {
   display: inline-flex;
@@ -675,7 +675,7 @@ const routineActions = [
   border-radius: 999px;
   background: var(--surface-1, #fff);
   color: var(--automation-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -699,7 +699,7 @@ const routineActions = [
 .automation-chevron {
   flex: none;
   color: var(--automation-muted);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 details[open] > summary .automation-chevron {
   transform: rotate(180deg);
@@ -708,7 +708,7 @@ details[open] > summary .automation-chevron {
   display: grid;
   gap: 14px;
   padding: 0 16px 16px;
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
 }
 .automation-master {
   justify-content: space-between;
@@ -767,7 +767,7 @@ details[open] > summary .automation-chevron {
   flex: 1;
   flex-direction: row-reverse;
   justify-content: space-between;
-  font-size: 15px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 700;
 }
 .automation-card-toggle > span {
@@ -796,7 +796,7 @@ details[open] > summary .automation-chevron {
 }
 .automation-note,
 .automation-notice {
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.55;
 }
 .automation-notice {

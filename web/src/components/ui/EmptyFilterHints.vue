@@ -72,13 +72,13 @@ const emit = defineEmits<{
 }
 .empty-filter__title {
   color: var(--theme-text);
-  font-size: 14.5px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 750;
 }
 .empty-filter__desc {
   margin: 0;
   color: var(--muted-text);
-  font-size: 12.5px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
 }
 .empty-filter__hints {
@@ -96,7 +96,7 @@ const emit = defineEmits<{
   background: var(--surface-3);
   color: var(--theme-text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 650;
   cursor: pointer;
   transition:

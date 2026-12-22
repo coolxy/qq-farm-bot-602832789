@@ -166,7 +166,7 @@ header,
   justify-content: space-between;
 }
 .harvest {
-  font-size: 0.85rem;
+  font-size: var(--text-footnote, 13px);
   font-weight: 550;
   padding: 0.72rem 0.84rem;
   border-radius: 0.8rem;
@@ -174,7 +174,7 @@ header,
   background: color-mix(in srgb, var(--theme-primary) 8%, transparent);
 }
 .harvest strong {
-  font-size: 1.15rem;
+  font-size: var(--text-title, 20px);
   font-weight: 700;
 }
 /* 三格并排，中间一条细线（Lucian #426） */
@@ -210,10 +210,10 @@ header,
   align-items: center;
   gap: 0.28rem;
   color: var(--muted-text);
-  font-size: 0.78rem;
+  font-size: var(--text-footnote, 13px);
 }
 .cell__icon {
-  font-size: 0.95rem;
+  font-size: var(--text-subhead, 15px);
 }
 .cell__value {
   display: block;
@@ -231,11 +231,11 @@ header,
 }
 .hint {
   color: var(--muted-text);
-  font-size: 0.71rem;
+  font-size: var(--text-caption, 12px);
 }
 @container (max-width: 17.5rem) {
   .cell__value--text {
-    font-size: 0.7rem;
+    font-size: var(--text-caption, 12px);
   }
 }
 </style>

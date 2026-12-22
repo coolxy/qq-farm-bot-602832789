@@ -1566,13 +1566,13 @@ function cancel() {
 
 .travel-whitelist__name {
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
 }
 
 .travel-whitelist__hint {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 16px;
 }
 
@@ -1590,7 +1590,7 @@ function cancel() {
 
 .travel-whitelist__count {
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1623,7 +1623,7 @@ function cancel() {
   border-bottom: 1px solid var(--ui-border);
   background: var(--ui-table-head);
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 
@@ -1635,7 +1635,7 @@ function cancel() {
 
 .travel-whitelist__col-who em {
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   font-weight: 400;
@@ -1681,7 +1681,7 @@ function cancel() {
   align-items: center;
   justify-content: center;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
 
@@ -1690,7 +1690,7 @@ function cancel() {
   min-width: 0;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1698,14 +1698,14 @@ function cancel() {
 .travel-whitelist__uid {
   flex: 0 0 auto;
   color: var(--ui-subtle);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 
 .travel-whitelist__empty {
   padding: 12px 10px;
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .travel-whitelist__bulk {
@@ -1718,7 +1718,7 @@ function cancel() {
 
 .travel-whitelist__bulk-label {
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .travel-whitelist__link {
@@ -1727,7 +1727,7 @@ function cancel() {
   background: none;
   color: var(--ui-primary);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .travel-whitelist__link:hover {
@@ -1746,7 +1746,7 @@ function cancel() {
 .travel-whitelist__note {
   margin-top: 8px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   line-height: 18px;
 }
 .settings-tools-heading {
@@ -1757,12 +1757,12 @@ function cancel() {
   padding-top: 5px;
 }
 .settings-tools-heading h3 {
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 650;
 }
 .settings-tools-heading span {
   color: var(--muted-text);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .settings-tools-grid {
   display: grid;

@@ -190,7 +190,7 @@ onBeforeUnmount(() => observer?.disconnect())
   border-radius: 999px;
   background: none;
   color: var(--muted-text);
-  font-size: 14px;
+  font-size: var(--text-subhead, 15px);
   font-weight: 680;
   white-space: nowrap;
   transition: color 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -210,14 +210,14 @@ onBeforeUnmount(() => observer?.disconnect())
   opacity: 0.55;
 }
 .page-tabs__icon {
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 .page-tabs__badge {
   padding: 2px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ui-danger) 16%, transparent);
   color: var(--ui-danger);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 700;
   line-height: 1.2;
 }
