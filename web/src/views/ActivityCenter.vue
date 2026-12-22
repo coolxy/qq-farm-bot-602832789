@@ -254,7 +254,7 @@ onUnmounted(() => {
 
 .picker-heading span {
   color: var(--ui-primary);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 700;
 }
 
@@ -262,7 +262,7 @@ onUnmounted(() => {
   margin: 3px 0 0;
   color: var(--ui-ink);
   font-family: var(--font-display);
-  font-size: 27px;
+  font-size: var(--text-large-title, 34px);
   letter-spacing: 0;
 }
 
@@ -294,7 +294,7 @@ onUnmounted(() => {
 
 .picker-state strong {
   color: var(--ui-ink);
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
 }
 
 /* 只作用于空状态里的说明文字，避免把 BaseButton 内部的 .n-button__content
@@ -302,7 +302,7 @@ onUnmounted(() => {
 .picker-state > span {
   max-width: 420px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 /* 活动目录页的空状态按钮已统一为 BaseButton primary；这里只保留旧页面中
@@ -399,7 +399,7 @@ onUnmounted(() => {
 }
 
 .activity-entry__icon > span {
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 
 .activity-entry__status {
@@ -408,7 +408,7 @@ onUnmounted(() => {
   border-radius: 999px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
 }
 
@@ -428,7 +428,7 @@ onUnmounted(() => {
   width: 100%;
   overflow: hidden;
   color: var(--ui-ink);
-  font-size: 17px;
+  font-size: var(--text-headline, 17px);
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -437,7 +437,7 @@ onUnmounted(() => {
 .activity-entry__period {
   margin-top: 5px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .activity-entry__footer {
@@ -450,7 +450,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-700);
 }
 
@@ -460,12 +460,12 @@ onUnmounted(() => {
 
 .activity-entry__footer small {
   color: var(--ui-muted);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
 }
 
 .activity-entry__footer .i-carbon-arrow-right,
 .activity-entry__footer .i-carbon-locked {
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 
 .activity-center {
@@ -510,7 +510,7 @@ onUnmounted(() => {
   background: var(--ui-danger-soft);
 
   background: color-mix(in srgb, var(--ui-danger-soft) 94%, transparent);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
 }
 
 .activity-message.success {
@@ -547,13 +547,13 @@ onUnmounted(() => {
 
 .activity-state strong {
   margin-top: 12px;
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
 }
 
 .activity-state span {
   margin-top: 4px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
 }
 
 .activity-spinner {
@@ -634,7 +634,7 @@ onUnmounted(() => {
 
 @media (max-width: 620px) {
   .picker-heading h1 {
-    font-size: 25px;
+    font-size: var(--text-large-title, 34px);
   }
 
   .picker-list {

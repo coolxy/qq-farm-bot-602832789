@@ -83,7 +83,7 @@ watch(currentTab, (tab) => {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 500;
   color: var(--muted-text);
   transition:
@@ -128,7 +128,7 @@ watch(currentTab, (tab) => {
   .personal-tab {
     min-height: 36px;
     padding: 6px 12px;
-    font-size: 12px;
+    font-size: var(--text-caption, 12px);
   }
   :deep(.personal-panel) {
     gap: 12px;

@@ -320,7 +320,7 @@ onMounted(load)
 
     <div v-if="!currentAccountId" class="min-h-72 flex flex-1 flex-col items-center justify-center farm-card rounded-lg p-8 text-center">
       <span class="i-carbon-user-avatar mb-3 text-4xl text-[var(--ui-subtle)]" />
-      <h2 class="text-base text-[var(--theme-text)] font-semibold">
+      <h2 class="text-[length:var(--text-headline)] text-[var(--theme-text)] font-semibold">
         请选择农场账号
       </h2>
       <p class="mt-1 text-sm text-[var(--muted-text)]">
@@ -346,7 +346,7 @@ onMounted(load)
                 </span>
               </div>
               <div class="min-w-0 flex items-center gap-2">
-                <h2 class="min-w-0 truncate text-lg text-[var(--theme-text)] font-semibold">
+                <h2 class="min-w-0 truncate text-[length:var(--text-title)] text-[var(--theme-text)] font-semibold">
                   {{ deployed?.name || '选择一只宠物开始守护' }}
                 </h2>
                 <span v-if="deployed" class="pet-rarity" :class="`pet-rarity--${rarityTone(deployed.rarity)}`">{{ deployed.rarityLabel }}</span>
@@ -362,7 +362,7 @@ onMounted(load)
 
           <div class="flex shrink-0 items-center justify-between gap-3 px-3 pb-1 pt-3 sm:px-4">
             <div>
-              <h2 class="text-sm text-[var(--theme-text)] font-semibold">
+              <h2 class="text-[length:var(--text-headline)] text-[var(--theme-text)] font-semibold">
                 宠物伙伴
               </h2>
               <p class="text-xs text-[var(--muted-text)]">
@@ -485,7 +485,7 @@ onMounted(load)
           <!-- 牧场概览「守卫犬与喂食」（/pet?section=feed）的滚动落点。 -->
           <div ref="feedSection" class="feed-section flex shrink-0 items-center justify-between px-3 pb-1 pt-3 sm:px-4">
             <div>
-              <h2 class="text-sm text-[var(--theme-text)] font-semibold">
+              <h2 class="text-[length:var(--text-headline)] text-[var(--theme-text)] font-semibold">
                 喂食补给
               </h2>
               <p class="text-xs text-[var(--muted-text)]">
@@ -554,7 +554,7 @@ onMounted(load)
     <section v-else-if="tab === 'logs'" class="flex flex-col farm-card rounded-lg lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <div class="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--surface-border)] px-4 py-3">
         <div>
-          <h2 class="flex items-center gap-2 text-base text-[var(--theme-text)] font-semibold">
+          <h2 class="flex items-center gap-2 text-[length:var(--text-headline)] text-[var(--theme-text)] font-semibold">
             <span class="i-carbon-security text-[var(--theme-primary)]" />守护记录
           </h2>
           <p class="mt-0.5 text-xs text-[var(--muted-text)]">
@@ -693,7 +693,7 @@ onMounted(load)
   align-items: center;
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 500;
   line-height: 18px;
   white-space: nowrap;
@@ -852,11 +852,11 @@ select:focus-visible {
   .food-card > :first-child > :last-child > div > span {
     display: block;
     margin-top: 0.125rem;
-    font-size: 0.625rem;
+    font-size: var(--text-caption, 12px);
   }
 
   .food-card h3 {
-    font-size: 0.75rem;
+    font-size: var(--text-caption, 12px);
   }
 
   .guardian-strip {

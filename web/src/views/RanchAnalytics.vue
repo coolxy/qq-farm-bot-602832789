@@ -193,7 +193,7 @@ function expPerHour(row: AnimalRow) {
   border-radius: var(--ui-radius-control, 10px);
   background: var(--surface-2);
   color: var(--muted-text);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
 }
 .analytics-toolbar {
@@ -204,7 +204,7 @@ function expPerHour(row: AnimalRow) {
 }
 .analytics-summary {
   color: var(--muted-text);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 .analytics-search {
   min-width: 180px;
@@ -213,7 +213,7 @@ function expPerHour(row: AnimalRow) {
   border-radius: var(--ui-radius-control, 8px);
   background: transparent;
   color: var(--theme-text);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 .analytics-search:focus {
   outline: none;
@@ -234,7 +234,7 @@ function expPerHour(row: AnimalRow) {
   width: 100%;
   white-space: nowrap;
   text-align: left;
-  font-size: 15px;
+  font-size: var(--text-body, 16px);
 }
 .analytics-table th,
 .analytics-table td {
@@ -245,7 +245,7 @@ function expPerHour(row: AnimalRow) {
   background: var(--surface-2);
   /* 表头比正文小一档并压低颜色：它是索引，不是内容 */
   color: var(--muted-text);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -255,7 +255,7 @@ function expPerHour(row: AnimalRow) {
 }
 .analytics-name {
   /* 名称列是这张表的主键，最大最重 */
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: 600;
   color: var(--theme-text);
 }

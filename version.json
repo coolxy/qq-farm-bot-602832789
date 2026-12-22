@@ -1,12 +1,76 @@
 {
   "major": 3,
   "minor": 70,
-  "patch": 11,
-  "build": 530,
-  "version": "3.70.11",
-  "updatedAt": "2026-12-22T01:55:55.624Z",
+  "patch": 20,
+  "build": 539,
+  "version": "3.70.20",
+  "updatedAt": "2026-12-22T08:34:30.293Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.70.20",
+      "build": 539,
+      "date": "2026-12-22",
+      "summary": "常规更新",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.19",
+      "build": 538,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第十批：宠物页与总览剩余字号收口",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.18",
+      "build": 537,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第九批：设置/好友/牧场分析收尾",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.17",
+      "build": 536,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第八批：活动入口页与个人页字号收口",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.16",
+      "build": 535,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第七批：节令页字号收口，叶卡主数据保留显示号",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.15",
+      "build": 533,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第六批：登录页字号收口到令牌，配置表跟随",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.13",
+      "build": 532,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第五批：宠物页标题层级落到令牌",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.12",
+      "build": 531,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第四批：设置页与好友页收口，设计系统文档同步",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.70.11",
       "build": 530,

@@ -346,12 +346,12 @@ onUnmounted(() => sequence++)
 .solar-head p {
   margin: 0 0 4px;
   color: var(--ui-primary);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
 }
 .solar-head h1 {
   margin: 0;
-  font-size: 26px;
+  font-size: var(--text-large-title, 34px);
   line-height: 1.2;
 }
 .solar-empty {
@@ -372,7 +372,7 @@ onUnmounted(() => sequence++)
 }
 .solar-empty strong {
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--text-body, 16px);
 }
 
 /* 季度页签 */
@@ -394,13 +394,13 @@ onUnmounted(() => sequence++)
   color: var(--ui-muted);
   background: transparent;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-footnote, 13px);
   white-space: nowrap;
   cursor: pointer;
 }
 .season-tabs button small {
   color: var(--ui-subtle);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-variant-numeric: tabular-nums;
 }
 .season-tabs button:hover:not(:disabled) {
@@ -436,7 +436,7 @@ onUnmounted(() => sequence++)
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 14px;
+  font-size: var(--text-footnote, 13px);
 }
 .season-bar__progress b {
   color: var(--ui-primary);
@@ -522,13 +522,14 @@ onUnmounted(() => sequence++)
   padding: 3px 0;
   color: #fff;
   background: var(--seal);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   font-weight: var(--fw-600);
   text-align: center;
 }
 .leaf__day {
   margin-top: 2px;
   font-family: var(--serif);
+  /* 每片叶子上的日期是这张卡的主数据，保留显示字号，不压到正文档 */
   font-size: 30px;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -536,7 +537,7 @@ onUnmounted(() => sequence++)
 .leaf__until {
   padding-bottom: 6px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   white-space: nowrap;
 }
 .leaf__check {
@@ -550,7 +551,7 @@ onUnmounted(() => sequence++)
   border-radius: 50%;
   color: var(--ui-primary);
   background: var(--ui-surface-strong);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
 }
 .term--upcoming .leaf__month {
   background: #9aa79e;
@@ -579,13 +580,13 @@ onUnmounted(() => sequence++)
 .term__title h3 {
   margin: 0;
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: var(--text-title, 20px);
   font-weight: var(--fw-700);
   letter-spacing: 0.08em;
 }
 .term__lunar {
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 .term__badge {
   align-self: center;
@@ -593,7 +594,7 @@ onUnmounted(() => sequence++)
   border-radius: 999px;
   color: var(--ui-muted);
   background: var(--ui-bg-soft);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -617,7 +618,7 @@ onUnmounted(() => sequence++)
   margin: 8px 0 0;
   color: var(--ui-muted);
   font-family: var(--serif);
-  font-size: 14px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.8;
 }
 .term--expired .term__poem,
@@ -641,7 +642,7 @@ onUnmounted(() => sequence++)
 }
 .line-label {
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   white-space: nowrap;
 }
 .chips {
@@ -654,7 +655,7 @@ onUnmounted(() => sequence++)
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 14px;
+  font-size: var(--text-footnote, 13px);
   font-variant-numeric: tabular-nums;
 }
 .chip :deep(.item-image) {
@@ -674,7 +675,7 @@ onUnmounted(() => sequence++)
   border-radius: 8px;
   color: var(--ui-warning);
   background: var(--ui-warning-soft);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.6;
 }
 .term__tips span {
@@ -722,7 +723,7 @@ onUnmounted(() => sequence++)
 .question-text {
   margin: 0;
   color: var(--ui-ink);
-  font-size: 16px;
+  font-size: var(--text-body, 16px);
   font-weight: var(--fw-600);
   line-height: 1.7;
 }
@@ -762,7 +763,7 @@ onUnmounted(() => sequence++)
   border: 1.5px solid var(--ui-border-strong);
   border-radius: 50%;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
 }
 .answer-options label.selected {
   border-color: var(--ui-primary);
@@ -797,7 +798,7 @@ onUnmounted(() => sequence++)
   flex-shrink: 0;
   margin-left: auto;
   color: var(--ui-danger);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 .answer-options label .answer-options__correct {
   padding: 2px 6px;
@@ -812,7 +813,7 @@ onUnmounted(() => sequence++)
 
 @media (max-width: 600px) {
   .solar-head h1 {
-    font-size: 22px;
+    font-size: var(--text-title, 20px);
   }
   .season-bar {
     padding: 12px 14px;
@@ -838,14 +839,14 @@ onUnmounted(() => sequence++)
     font-size: 24px;
   }
   .leaf__until {
-    font-size: 10px;
+    font-size: var(--text-caption, 12px);
   }
   .term__title h3 {
-    font-size: 19px;
+    font-size: var(--text-title, 20px);
   }
   .term__poem {
     flex-direction: column;
-    font-size: 13px;
+    font-size: var(--text-footnote, 13px);
     line-height: 1.7;
   }
   .reward-line {

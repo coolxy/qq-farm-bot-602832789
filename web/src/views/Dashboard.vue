@@ -919,7 +919,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
   color: color-mix(in srgb, var(--theme-text) 85%, var(--muted-text));
 }
 .forecast {
-  font-size: 0.78rem;
+  font-size: var(--text-footnote, 13px);
 }
 .level-track {
   width: 100%;

@@ -457,14 +457,14 @@ onBeforeUnmount(() => clearInterval(ticker))
 
 .logo-kicker {
   color: var(--theme-primary);
-  font-size: 11px;
+  font-size: var(--text-caption, 12px);
   font-weight: 700;
   letter-spacing: 0;
 }
 
 .logo-title {
   margin: 2px 0 0;
-  font-size: 22px;
+  font-size: var(--text-title, 20px);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0;
@@ -473,7 +473,7 @@ onBeforeUnmount(() => clearInterval(ticker))
 .logo-subtitle {
   margin: 5px 0 0;
   color: var(--muted-text);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
 }
 
 .form-area {
@@ -496,7 +496,7 @@ onBeforeUnmount(() => clearInterval(ticker))
   align-items: center;
   gap: 7px;
   color: var(--theme-text);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 600;
 }
 
@@ -529,7 +529,7 @@ onBeforeUnmount(() => clearInterval(ticker))
   right: 0;
   top: 0;
   color: var(--ui-warning);
-  font-size: 11.5px;
+  font-size: var(--text-caption, 12px);
   font-weight: 800;
   opacity: 0;
   transition: opacity 0.2s;
@@ -545,7 +545,7 @@ onBeforeUnmount(() => clearInterval(ticker))
   grid-template-rows: 0fr;
   margin: 0;
   color: var(--ui-danger);
-  font-size: 12.5px;
+  font-size: var(--text-footnote, 13px);
   font-weight: 650;
   transition: grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -575,7 +575,7 @@ onBeforeUnmount(() => clearInterval(ticker))
   grid-template-rows: 0fr;
   align-items: start;
   color: var(--ui-danger);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   line-height: 1.5;
   transition: grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -629,7 +629,7 @@ onBeforeUnmount(() => clearInterval(ticker))
   border-radius: 999px;
   background: var(--theme-primary);
   color: #fff;
-  font-size: 15px;
+  font-size: var(--text-body, 16px);
   font-weight: 600;
   box-shadow: 0 6px 16px color-mix(in srgb, var(--theme-primary) 26%, transparent);
   cursor: pointer;
@@ -737,7 +737,7 @@ onBeforeUnmount(() => clearInterval(ticker))
   padding-top: 17px;
   border-top: 1px solid var(--surface-border);
   color: var(--muted-text);
-  font-size: 10px;
+  font-size: var(--text-caption, 12px);
 }
 
 .footer-info {
@@ -845,7 +845,7 @@ onBeforeUnmount(() => clearInterval(ticker))
   right: 0;
   bottom: 30px;
   color: var(--muted-text);
-  font-size: 15px;
+  font-size: var(--text-body, 16px);
   font-weight: 850;
   font-variant-numeric: tabular-nums;
 }
@@ -853,7 +853,7 @@ onBeforeUnmount(() => clearInterval(ticker))
 .lockout__title,
 .welcome__title {
   margin: 22px 0 6px;
-  font-size: 22px;
+  font-size: var(--text-title, 20px);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -862,7 +862,7 @@ onBeforeUnmount(() => clearInterval(ticker))
 .welcome__text {
   margin: 0;
   color: var(--muted-text);
-  font-size: 13.5px;
+  font-size: var(--text-footnote, 13px);
   line-height: 1.55;
 }
 
@@ -896,7 +896,7 @@ onBeforeUnmount(() => clearInterval(ticker))
   }
 
   .logo-title {
-    font-size: 19px;
+    font-size: var(--text-headline, 17px);
   }
 }
 

@@ -451,7 +451,7 @@ function itemDescription(item: any): string {
         </div>
         <div v-else-if="isDesktop" class="catalog-table-frame">
           <div class="catalog-table-scroll overflow-x-auto">
-            <table class="catalog-table w-full whitespace-nowrap text-left text-sm">
+            <table class="catalog-table w-full whitespace-nowrap text-left text-[length:var(--text-body,15px)]">
               <thead class="border-b bg-[var(--surface-2)] text-xs text-[var(--muted-text)] uppercase">
                 <tr>
                   <th class="sticky left-0 z-2 px-4 py-3 font-medium">
@@ -607,7 +607,7 @@ function itemDescription(item: any): string {
         </div>
         <div v-else-if="isDesktop" class="catalog-table-frame">
           <div class="catalog-table-scroll overflow-x-auto">
-            <table class="catalog-table w-full whitespace-nowrap text-left text-sm">
+            <table class="catalog-table w-full whitespace-nowrap text-left text-[length:var(--text-body,15px)]">
               <thead class="border-b bg-[var(--surface-2)] text-xs text-[var(--muted-text)] uppercase">
                 <tr>
                   <th class="sticky left-0 z-2 px-4 py-3 font-medium">
@@ -721,7 +721,7 @@ function itemDescription(item: any): string {
         </div>
         <div v-else-if="isDesktop" class="catalog-table-frame">
           <div class="catalog-table-scroll overflow-x-auto">
-            <table class="catalog-table w-full whitespace-nowrap text-left text-sm">
+            <table class="catalog-table w-full whitespace-nowrap text-left text-[length:var(--text-body,15px)]">
               <thead class="border-b bg-[var(--surface-2)] text-xs text-[var(--muted-text)] uppercase">
                 <tr>
                   <th class="sticky left-0 z-2 px-4 py-3 font-medium">

@@ -64,7 +64,8 @@ test('320px 窄屏收内边距与图标，五个字的标签不被裁成省略�
   const narrow = media(settings, '@media (max-width: 359px)')
   const item = rule(narrow, '.settings-category')
   assert.match(item, /padding:\s*8px 4px/, '列宽只有 92px 时必须把横向内边距让出来')
-  assert.match(item, /font-size:\s*12px/)
+  // 12px 可以写成字面量，也可以走 --text-caption 令牌（值为 12px）。
+  assert.match(item, /font-size:\s*(?:12px|var\(--text-caption,\s*12px\))/)
 
   const icon = rule(narrow, '.settings-category-icon')
   assert.match(icon, /flex-basis:\s*16px/, '图标跟着缩，否则文字区拿不到 60px')

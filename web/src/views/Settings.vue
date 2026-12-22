@@ -965,7 +965,7 @@ async function handleResetSystemConfig() {
 
         <!-- 通知设置 -->
         <div v-else-if="activeTab === 'notification'" class="space-y-4">
-          <h3 class="text-lg text-[var(--theme-text)] font-bold">
+          <h3 class="text-[length:var(--text-title)] text-[var(--theme-text)] font-bold">
             通知设置
           </h3>
           <p class="text-xs text-[var(--muted-text)] -mt-2">
@@ -973,11 +973,11 @@ async function handleResetSystemConfig() {
           </p>
           <section class="farm-card rounded-lg p-4">
             <div class="mb-4 flex items-start gap-3">
-              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[var(--ui-success-soft)] text-[var(--ui-success)]">
+              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--theme-primary)_12%,transparent)] text-[var(--theme-primary)]">
                 <span class="i-carbon-notification text-xl" />
               </div>
               <div>
-                <h4 class="text-base text-[var(--theme-text)] font-bold">
+                <h4 class="text-[length:var(--text-headline)] text-[var(--theme-text)] font-bold">
                   下线提醒
                 </h4>
                 <p class="mt-0.5 text-xs text-[var(--muted-text)]">
@@ -1072,7 +1072,7 @@ async function handleResetSystemConfig() {
 
         <!-- 全局设置 -->
         <div v-else-if="activeTab === 'system-settings'" class="space-y-4">
-          <h3 class="text-lg text-[var(--theme-text)] font-bold">
+          <h3 class="text-[length:var(--text-title)] text-[var(--theme-text)] font-bold">
             全局设置
           </h3>
           <p class="text-xs text-[var(--muted-text)] -mt-2">
@@ -1081,11 +1081,11 @@ async function handleResetSystemConfig() {
 
           <section class="farm-card rounded-lg p-4">
             <div class="mb-4 flex items-start gap-3">
-              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[var(--ui-blue-soft)] text-[var(--ui-blue)]">
+              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--theme-primary)_12%,transparent)] text-[var(--theme-primary)]">
                 <span class="i-carbon-settings-adjust text-xl" />
               </div>
               <div>
-                <h4 class="text-base text-[var(--theme-text)] font-bold">
+                <h4 class="text-[length:var(--text-headline)] text-[var(--theme-text)] font-bold">
                   运行环境
                 </h4>
                 <p class="mt-0.5 text-xs text-[var(--muted-text)]">
@@ -1207,11 +1207,11 @@ async function handleResetSystemConfig() {
 
           <section class="farm-card rounded-lg p-4">
             <div class="mb-4 flex items-start gap-3">
-              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]">
+              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--theme-primary)_12%,transparent)] text-[var(--theme-primary)]">
                 <span class="i-carbon-password text-xl" />
               </div>
               <div>
-                <h4 class="text-base text-[var(--theme-text)] font-bold">
+                <h4 class="text-[length:var(--text-headline)] text-[var(--theme-text)] font-bold">
                   修改管理员密码
                 </h4>
                 <p class="mt-0.5 text-xs text-[var(--muted-text)]">
@@ -1261,11 +1261,11 @@ async function handleResetSystemConfig() {
                这里用本地 farm-card 风格补一层，保持与本分区其它卡片一致。 -->
           <section class="farm-card rounded-lg p-4">
             <div class="mb-4 flex items-start gap-3">
-              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[var(--ui-success-soft)] text-[var(--ui-success)]">
+              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--theme-primary)_12%,transparent)] text-[var(--theme-primary)]">
                 <span class="i-carbon-cloud-download text-xl" />
               </div>
               <div class="min-w-0">
-                <h3 class="text-base text-[var(--theme-text)] font-semibold">
+                <h3 class="text-[length:var(--text-headline)] text-[var(--theme-text)] font-semibold">
                   官方资源同步
                 </h3>
                 <p class="text-xs text-[var(--muted-text)]">
@@ -1279,7 +1279,7 @@ async function handleResetSystemConfig() {
 
         <!-- 连接设备 -->
         <div v-else-if="activeTab === 'system'" class="space-y-4">
-          <h3 class="text-lg text-[var(--theme-text)] font-bold">
+          <h3 class="text-[length:var(--text-title)] text-[var(--theme-text)] font-bold">
             连接设备
           </h3>
           <p class="text-xs text-[var(--muted-text)] -mt-2">
@@ -1288,11 +1288,11 @@ async function handleResetSystemConfig() {
 
           <section class="farm-card rounded-lg p-4">
             <div class="mb-4 flex items-start gap-3">
-              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[var(--ui-violet-soft)] text-[var(--ui-violet)]">
+              <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--theme-primary)_12%,transparent)] text-[var(--theme-primary)]">
                 <span class="i-carbon-login text-xl" />
               </div>
               <div>
-                <h4 class="text-base text-[var(--theme-text)] font-bold">
+                <h4 class="text-[length:var(--text-headline)] text-[var(--theme-text)] font-bold">
                   登录设置
                 </h4>
                 <p class="mt-0.5 text-xs text-[var(--muted-text)]">
@@ -1378,7 +1378,7 @@ async function handleResetSystemConfig() {
 .settings-navigation-label {
   padding: 3px 12px 10px;
   color: var(--muted-text);
-  font-size: 12px;
+  font-size: var(--text-caption, 12px);
   letter-spacing: 0;
 }
 .settings-categories {
@@ -1396,7 +1396,7 @@ async function handleResetSystemConfig() {
   border-radius: 999px;
   text-align: left;
   color: var(--muted-text);
-  font-size: 13px;
+  font-size: var(--text-footnote, 13px);
   transition:
     background 150ms,
     color 150ms,
@@ -1411,7 +1411,7 @@ async function handleResetSystemConfig() {
   justify-content: center;
   width: 18px;
   height: 18px;
-  font-size: 18px;
+  font-size: var(--text-title, 20px);
 }
 .settings-category-label {
   min-width: 0;
@@ -1483,13 +1483,13 @@ async function handleResetSystemConfig() {
   .settings-category {
     gap: 4px;
     padding: 8px 4px;
-    font-size: 12px;
+    font-size: var(--text-caption, 12px);
   }
   .settings-category-icon {
     flex-basis: 16px;
     width: 16px;
     height: 16px;
-    font-size: 16px;
+    font-size: var(--text-body, 16px);
   }
 }
 </style>
