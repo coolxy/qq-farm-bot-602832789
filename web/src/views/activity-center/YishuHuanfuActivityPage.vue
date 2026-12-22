@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { YishuHuanfuFriendShopDto } from '@/stores/activity-center'
-import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { YishuHuanfuTab } from '@/components/activity/gameplays/yishuhuanfu'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { useAccountStore } from '@/stores/account'
 import { useActivityCenterStore } from '@/stores/activity-center'
 import { useActivityClock } from './useActivityClock'
@@ -215,11 +215,11 @@ async function onImportShareKey(gid: string, shareKey: string) {
     <!-- 页头与牧歌初启一致：直接铺在内容区上，不套活动外框。 -->
     <header class="yshf-view__head">
       <div class="yshf-view__lead">
-        <NButton quaternary circle title="返回活动列表" aria-label="返回活动列表" @click="emit('back')">
+        <BaseButton variant="ghost" title="返回活动列表" aria-label="返回活动列表" circle @click="emit('back')">
           <template #icon>
             <span class="i-carbon-arrow-left" />
           </template>
-        </NButton>
+        </BaseButton>
         <!-- 与活动列表卡片共用同一张图标，避免两处图形不一样。 -->
         <img
           src="/activity-assets/yishuhuanfu/icon.png"
@@ -240,11 +240,11 @@ async function onImportShareKey(gid: string, shareKey: string) {
           <img v-if="yishuHuanfu?.luckCoin.image" :src="yishuHuanfu.luckCoin.image" alt="">
           <b>{{ yishuHuanfu?.luckCoinBalanceKnown ? formatNumber(yishuHuanfu.luckCoinBalance || '0') : '--' }}</b>
         </div>
-        <NButton quaternary circle :loading="loading" title="刷新活动数据" aria-label="刷新活动数据" @click="refreshActivity">
+        <BaseButton variant="ghost" :loading="loading" title="刷新活动数据" aria-label="刷新活动数据" circle @click="refreshActivity">
           <template #icon>
             <span class="i-carbon-renew" />
           </template>
-        </NButton>
+        </BaseButton>
       </div>
     </header>
 
@@ -423,7 +423,7 @@ async function onImportShareKey(gid: string, shareKey: string) {
 .yshf-view__spinner {
   width: 36px;
   height: 36px;
-  border: 3px solid rgba(67, 141, 99, 0.18);
+  border: 3px solid color-mix(in srgb, var(--ui-primary) 18%, transparent);
   border-top-color: var(--ui-primary);
   border-radius: 50%;
   animation: yshf-spin 0.85s linear infinite;

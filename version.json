@@ -1,12 +1,284 @@
 {
   "major": 3,
-  "minor": 67,
-  "patch": 8,
-  "build": 392,
-  "version": "3.67.8",
-  "updatedAt": "2026-12-18T22:22:43.367Z",
+  "minor": 70,
+  "patch": 11,
+  "build": 530,
+  "version": "3.70.11",
+  "updatedAt": "2026-12-22T01:55:55.624Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.70.11",
+      "build": 530,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第三批：数据表的主次与分隔线",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.10",
+      "build": 529,
+      "date": "2026-12-22",
+      "summary": "前端 HIG 第二批：主次数据对比与彩色边框收敛",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.9",
+      "build": 528,
+      "date": "2026-12-22",
+      "summary": "前端按 Apple HIG 收口：去渐变与发光，抬对比度，补排版层级",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.8",
+      "build": 527,
+      "date": "2026-12-22",
+      "summary": "补全前端设计系统文档的 Lucian 组件清单",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.7",
+      "build": 526,
+      "date": "2026-12-22",
+      "summary": "手机端确认弹窗改成从底部升起的面板",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.6",
+      "build": 525,
+      "date": "2026-12-22",
+      "summary": "图鉴与宠物页加载态换成骨架屏",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.5",
+      "build": 523,
+      "date": "2026-12-22",
+      "summary": "删除账号需输入名称确认，好友空态给放宽筛选，失败态可重试",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.3",
+      "build": 522,
+      "date": "2026-12-22",
+      "summary": "设置页保存换成异步按钮，好友列表加载换成骨架屏",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.2",
+      "build": 521,
+      "date": "2026-12-22",
+      "summary": "程序更新安装按钮换成进度按钮，分析页加排序分段控件",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.1",
+      "build": 520,
+      "date": "2026-12-22",
+      "summary": "下次检查倒计时换成三段滚动数字",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.70.0",
+      "build": 519,
+      "date": "2026-12-22",
+      "summary": "第三批 Lucian 移植：通知、手机底部导航、数量步进器",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.69.1",
+      "build": 518,
+      "date": "2026-12-21",
+      "summary": "滑块接到奶茶确认弹窗的数量框，撤回孤儿组件里的改动",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.69.0",
+      "build": 517,
+      "date": "2026-12-21",
+      "summary": "第二批 Lucian 移植：危险操作、图标提示、复制、日期、滑块、登录反馈",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.68.5",
+      "build": 516,
+      "date": "2026-12-20",
+      "summary": "表面改成实色，去掉整体透明与背景模糊",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.68.3",
+      "build": 515,
+      "date": "2026-12-20",
+      "summary": "页签、场景切换、选择控件与下拉换成 Lucian 元素",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.68.2",
+      "build": 513,
+      "date": "2026-12-20",
+      "summary": "右上角账号切换换成 Lucian #408 头像按钮",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.68.1",
+      "build": 512,
+      "date": "2026-12-20",
+      "summary": "品牌区去掉蓝色渐变底板与投影",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.68.0",
+      "build": 511,
+      "date": "2026-12-20",
+      "summary": "侧边栏导航项换成 Lucian #417 样式并支持折叠",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.67.26",
+      "build": 510,
+      "date": "2026-12-20",
+      "summary": "前端重设计：登录页与奶茶工作台迁到液态玻璃",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.25",
+      "build": 509,
+      "date": "2026-12-20",
+      "summary": "前端重设计：活动页外框迁到液态玻璃",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.23",
+      "build": 508,
+      "date": "2026-12-20",
+      "summary": "前端重设计：盘面与页面控件迁到液态玻璃",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.22",
+      "build": 507,
+      "date": "2026-12-20",
+      "summary": "前端重设计：液态玻璃底座",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.21",
+      "build": 506,
+      "date": "2026-12-20",
+      "summary": "前端重设计收口：移除冗余 NButtonGroup 与重复样式声明",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.20",
+      "build": 505,
+      "date": "2026-12-20",
+      "summary": "前端重设计补齐三：页头铺满、确认统一、牧场盘面与仓库 lint 收口",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.19",
+      "build": 503,
+      "date": "2026-12-20",
+      "summary": "前端重设计补齐二：按钮与表单控件全部换成基础组件",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.18",
+      "build": 502,
+      "date": "2026-12-20",
+      "summary": "前端重设计补齐一：硬编码色工具类全部换成令牌",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.17",
+      "build": 501,
+      "date": "2026-12-19",
+      "summary": "前端重设计 Phase 6：收口（旧令牌清理、依赖清点、迁移说明）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.16",
+      "build": 500,
+      "date": "2026-12-19",
+      "summary": "前端重设计 Phase 5：P2 页面外框（活动目录与子页、节令、配置管理）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.15",
+      "build": 399,
+      "date": "2026-12-19",
+      "summary": "前端重设计 Phase 4：P1 页面与盘面重绘",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.13",
+      "build": 398,
+      "date": "2026-12-19",
+      "summary": "前端重设计 Phase 3：P0 页面（登录、总览、个人、设置、好友、宠物）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.12",
+      "build": 397,
+      "date": "2026-12-19",
+      "summary": "前端重设计 Phase 2：外壳与模板（插画页头、墨线外壳、药丸页签）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.11",
+      "build": 396,
+      "date": "2026-12-19",
+      "summary": "前端重设计 Phase 1：游戏化底座（描边、按压、材质、场景色与首批插画）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.10",
+      "build": 395,
+      "date": "2026-12-19",
+      "summary": "前端整体设计收敛到 evolution 风格（八套主题、药丸页签、原生基础组件）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.67.9",
+      "build": 393,
+      "date": "2026-12-19",
+      "summary": "同步上游 li/main（486791d2 → 6579e53b，13 提交）并保留本地改动",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.67.8",
       "build": 392,

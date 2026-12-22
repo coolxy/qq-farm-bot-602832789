@@ -7,6 +7,7 @@ import ConfirmModal from '@/components/ConfirmModal.vue'
 import AccountKeepAliveCard from '@/components/settings/AccountKeepAliveCard.vue'
 import HarvestLinkSettings from '@/components/settings/HarvestLinkSettings.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import DangerConfirmDialog from '@/components/ui/DangerConfirmDialog.vue'
 import { getPlatformClass, getPlatformLabel, useAccountStore } from '@/stores/account'
 import { useStatusStore } from '@/stores/status'
 import { getAccountRuntimeStatus, isAccountActive } from '@/utils/account-runtime'
@@ -56,6 +57,13 @@ const editingAccount = ref<any>(null)
 const showDeleteConfirm = ref(false)
 const deleteLoading = ref(false)
 const accountToDelete = ref<any>(null)
+/** 删除确认要求原样输入的名字：备注名优先，其次昵称，最后退回 uin / id。 */
+const deleteTargetName = computed(() => {
+  const acc = accountToDelete.value
+  if (!acc)
+    return ''
+  return String(acc.name || acc.nick || acc.uin || acc.id || '').trim()
+})
 const showClearStoppedConfirm = ref(false)
 const clearStoppedLoading = ref(false)
 const refreshWxCredentialsLoading = ref(false)
@@ -237,10 +245,10 @@ async function refreshWxCredentials() {
   <div class="space-y-5">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h3 class="text-lg text-gray-900 font-bold dark:text-gray-100">
+        <h3 class="text-lg text-[var(--theme-text)] font-bold">
           账号管理
         </h3>
-        <p class="mt-1 text-xs text-gray-500">
+        <p class="mt-1 text-xs text-[var(--muted-text)]">
           共 {{ accounts.length }} 个账号，其中微信 {{ wxAccountCount }} 个
         </p>
       </div>
@@ -274,14 +282,14 @@ async function refreshWxCredentials() {
       </div>
     </div>
 
-    <div v-if="accountsLoading && accounts.length === 0" class="py-8 text-center text-gray-500">
+    <div v-if="accountsLoading && accounts.length === 0" class="py-8 text-center text-[var(--muted-text)]">
       <span class="i-carbon-circle-dash mb-2 inline-block animate-spin text-2xl" />
       <div>加载中...</div>
     </div>
 
-    <div v-else-if="accounts.length === 0" class="farm-content-card rounded-lg bg-white py-12 text-center shadow dark:bg-gray-800">
-      <span class="i-carbon-user-avatar mb-4 inline-block text-4xl text-gray-400" />
-      <p class="mb-4 text-gray-500">
+    <div v-else-if="accounts.length === 0" class="farm-content-card rounded-lg bg-[var(--surface-1)] py-12 text-center shadow">
+      <span class="i-carbon-user-avatar mb-4 inline-block text-4xl text-[var(--muted-text)]" />
+      <p class="mb-4 text-[var(--muted-text)]">
         暂无账号
       </p>
       <BaseButton variant="text" size="sm" @click="openAddModal">
@@ -293,7 +301,7 @@ async function refreshWxCredentials() {
       <div
         v-for="acc in accounts"
         :key="acc.id"
-        class="farm-content-card flex flex-col cursor-pointer border rounded-lg bg-white p-3 shadow transition-all duration-200 dark:bg-gray-800 sm:p-4"
+        class="farm-content-card flex flex-col cursor-pointer border rounded-lg bg-[var(--surface-1)] p-3 shadow transition-all duration-200 sm:p-4"
         :class="String(currentAccountId) === String(acc.id) ? 'ring-2' : 'border-transparent'"
         :style="String(currentAccountId) === String(acc.id)
           ? { borderColor: 'var(--theme-primary)', backgroundColor: 'rgba(var(--theme-primary-rgb, 59, 130, 246), 0.1)' }
@@ -302,14 +310,14 @@ async function refreshWxCredentials() {
       >
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div class="min-w-0 flex flex-1 items-center gap-3">
-            <div class="h-10 w-10 flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 sm:h-12 sm:w-12 dark:bg-gray-700">
+            <div class="h-10 w-10 flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--surface-2)] sm:h-12 sm:w-12">
               <img
                 v-if="canShowAccountAvatar(acc)"
                 :src="getAccountAvatar(acc)"
                 class="h-full w-full object-cover"
                 @error="handleAccountAvatarError(acc)"
               >
-              <span v-else class="i-carbon-user text-xl text-gray-400 sm:text-2xl" />
+              <span v-else class="i-carbon-user text-xl text-[var(--muted-text)] sm:text-2xl" />
             </div>
             <div class="min-w-0 flex-1">
               <h4 class="truncate text-base font-bold sm:text-lg">
@@ -323,7 +331,7 @@ async function refreshWxCredentials() {
                 >
                   {{ getPlatformLabel(acc.platform) }}
                 </span>
-                <span v-if="acc.uin" class="truncate text-xs text-gray-500 sm:text-sm">
+                <span v-if="acc.uin" class="truncate text-xs text-[var(--muted-text)] sm:text-sm">
                   {{ acc.uin }}
                 </span>
               </div>
@@ -334,7 +342,7 @@ async function refreshWxCredentials() {
               variant="secondary"
               size="sm"
               class="border rounded-full shadow-sm transition-all duration-500 ease-in-out sm:w-20 active:scale-95"
-              :class="isAccountActive(acc) ? 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100 focus:ring-red-500 active:border-red-300 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30 dark:focus:ring-red-500 dark:active:border-red-700' : 'border-green-200 bg-green-50 text-green-600 hover:bg-green-100 focus:ring-green-500 active:border-green-300 dark:border-green-800 dark:bg-green-900/20 dark:text-green-400 dark:hover:bg-green-900/30 dark:focus:ring-green-500 dark:active:border-green-700'"
+              :class="isAccountActive(acc) ? 'border-[color-mix(in_srgb,var(--ui-danger)_40%,transparent)] bg-[var(--ui-danger-soft)] text-[var(--ui-danger)] hover:bg-[var(--ui-danger-soft)] focus:ring-[color-mix(in_srgb,var(--ui-danger)_40%,transparent)] active:border-[color-mix(in_srgb,var(--ui-danger)_40%,transparent)]' : 'border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] bg-[var(--ui-success-soft)] text-[var(--ui-success)] hover:bg-[var(--ui-success-soft)] focus:ring-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] active:border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)]'"
               :disabled="acc.runtimeState === 'stopping' || togglingId === String(acc.id)"
               :loading="togglingId === String(acc.id)"
               @click.stop="toggleAccount(acc)"
@@ -345,7 +353,7 @@ async function refreshWxCredentials() {
           </div>
         </div>
 
-        <div class="mt-3 min-h-5 flex items-center gap-2 text-xs text-gray-600 tabular-nums dark:text-gray-300" role="status">
+        <div class="mt-3 min-h-5 flex items-center gap-2 text-xs text-[var(--muted-text)] tabular-nums" role="status">
           <span v-if="runtimeState(acc).busy" class="i-carbon-circle-dash shrink-0 animate-spin" />
           <span v-else class="h-2 w-2 shrink-0 rounded-full" :class="[runtimeState(acc).color, runtimeState(acc).pulse ? 'animate-pulse' : '']" />
           <span class="min-w-0 break-words">{{ runtimeState(acc).text }}</span>
@@ -358,7 +366,7 @@ async function refreshWxCredentials() {
         <!-- PC 端弹性占位：让所有卡片底部按钮行落在同一水平线上；手机端单列不需要对齐。 -->
         <div class="hidden sm:block sm:flex-1" aria-hidden="true" />
 
-        <div class="mt-3 flex items-center justify-between border-t border-gray-100 pt-3 sm:mt-4 dark:border-gray-700 sm:pt-4">
+        <div class="mt-3 flex items-center justify-between border-t border-[var(--surface-border)] pt-3 sm:mt-4 sm:pt-4">
           <div class="ml-auto flex flex-1 justify-end gap-1 sm:flex-initial sm:gap-2">
             <BaseButton
               :id="`harvest-link-button-${acc.id}`"
@@ -370,7 +378,7 @@ async function refreshWxCredentials() {
               @click.stop="harvestLinkAccountId = harvestLinkAccountId === String(acc.id) ? '' : String(acc.id)"
             >
               <span class="i-carbon-link" />
-              <span class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 -translate-x-1/2 dark:bg-gray-100 dark:text-gray-900 group-hover:opacity-100">收获关联</span>
+              <span class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 whitespace-nowrap rounded-md bg-[var(--scrim)] px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 -translate-x-1/2 group-hover:opacity-100">收获关联</span>
             </BaseButton>
             <BaseButton
               variant="ghost"
@@ -380,7 +388,7 @@ async function refreshWxCredentials() {
               @click.stop="emit('openSettings', acc)"
             >
               <span class="i-carbon-settings" />
-              <span class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 -translate-x-1/2 dark:bg-gray-100 dark:text-gray-900 group-hover:opacity-100">设置</span>
+              <span class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 whitespace-nowrap rounded-md bg-[var(--scrim)] px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 -translate-x-1/2 group-hover:opacity-100">设置</span>
             </BaseButton>
             <BaseButton
               variant="ghost"
@@ -390,17 +398,17 @@ async function refreshWxCredentials() {
               @click.stop="openEditModal(acc)"
             >
               <span class="i-carbon-edit" />
-              <span class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 -translate-x-1/2 dark:bg-gray-100 dark:text-gray-900 group-hover:opacity-100">编辑</span>
+              <span class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 whitespace-nowrap rounded-md bg-[var(--scrim)] px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 -translate-x-1/2 group-hover:opacity-100">编辑</span>
             </BaseButton>
             <BaseButton
               variant="ghost"
-              class="group relative min-h-[36px] min-w-[36px] text-red-500 !p-2 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300"
+              class="group relative min-h-[36px] min-w-[36px] text-[var(--ui-danger)] !p-2 hover:text-[var(--ui-danger)]"
               title="删除"
               aria-label="删除"
               @click.stop="handleDelete(acc)"
             >
               <span class="i-carbon-trash-can" />
-              <span class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 -translate-x-1/2 dark:bg-gray-100 dark:text-gray-900 group-hover:opacity-100">删除</span>
+              <span class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 whitespace-nowrap rounded-md bg-[var(--scrim)] px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 -translate-x-1/2 group-hover:opacity-100">删除</span>
             </BaseButton>
           </div>
         </div>
@@ -424,14 +432,13 @@ async function refreshWxCredentials() {
       @saved="accountStore.fetchAccounts()"
     />
 
-    <ConfirmModal
+    <DangerConfirmDialog
       :show="showDeleteConfirm"
       :loading="deleteLoading"
-      title="删除账号"
-      :message="accountToDelete ? `确定要删除账号 ${accountToDelete.name || accountToDelete.id} 吗?` : ''"
-      confirm-text="删除"
-      type="danger"
-      @close="!deleteLoading && (showDeleteConfirm = false)"
+      title="删除这个账号？"
+      :target-name="deleteTargetName"
+      description="删除后需要重新扫码登录，且此操作不可撤销。请在下面原样输入账号名确认。"
+      confirm-text="永久删除"
       @cancel="!deleteLoading && (showDeleteConfirm = false)"
       @confirm="confirmDelete"
     />

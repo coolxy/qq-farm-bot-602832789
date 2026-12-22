@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, watch } from 'vue'
 import { BUCKETS, formatCount, formatDuration, formatHours, RANCH_IMAGE, useRanchActions, useRanchClock, useRanchLoader } from '@/components/ranch/ranch-shared'
@@ -80,11 +79,11 @@ const feedHint = computed(() => {
 })
 
 const summary = computed(() => [
-  { key: 'harvest', label: '可收获', icon: 'i-carbon-wheat text-amber-600 dark:text-amber-400', value: animals.value.filter(({ animal }) => animal.canHarvest).length },
-  { key: 'produce', label: '可生产', icon: 'i-carbon-circle-dash text-green-600 dark:text-green-400', value: animals.value.filter(({ animal }) => animal.canProduce).length },
+  { key: 'harvest', label: '可收获', icon: 'i-carbon-wheat text-[var(--ui-warning)]', value: animals.value.filter(({ animal }) => animal.canHarvest).length },
+  { key: 'produce', label: '可生产', icon: 'i-carbon-circle-dash text-[var(--ui-success)]', value: animals.value.filter(({ animal }) => animal.canProduce).length },
   // 数的是「因缺草卡住成长」的动物只数，不是牧草库存，和下方 stock 里的「牧草」不是同一个量。
-  { key: 'blocked', label: '因缺草受阻', unit: '只', icon: 'i-carbon-warning-alt text-amber-600 dark:text-amber-400', value: animals.value.filter(({ animal }) => animal.grassBlocked).length },
-  { key: 'clean', label: '待清理', icon: 'i-carbon-clean text-violet-500 dark:text-violet-300', value: hazards.value },
+  { key: 'blocked', label: '因缺草受阻', unit: '只', icon: 'i-carbon-warning-alt text-[var(--ui-warning)]', value: animals.value.filter(({ animal }) => animal.grassBlocked).length },
+  { key: 'clean', label: '待清理', icon: 'i-carbon-clean text-[var(--ui-violet)]', value: hazards.value },
 ].map(item => ({ unit: '', ...item })))
 const stock = computed(() => [
   { key: 'grass', label: '牧草', image: RANCH_IMAGE(7001), value: formatCount(state.value?.grass ?? 0) },
@@ -108,29 +107,29 @@ function target(animal: any) {
       <div class="personal-panel__card farm-card rounded-2xl !p-0">
         <div class="ranch-head panel-sticky">
           <h3 class="flex items-center gap-2 text-lg font-bold">
-            <span class="i-carbon-pet-image-o text-green-600" /> 动物详情
+            <span class="i-carbon-pet-image-o text-[var(--ui-success)]" /> 动物详情
             <small class="ranch-head__count">{{ animals.length }} / {{ capacity }}</small>
           </h3>
           <div class="ranch-actions">
-            <NButton :disabled="disabled || !hazards" :title="cleanHint" @click="requestDirect('clean')">
+            <BaseButton variant="secondary" :disabled="disabled || !hazards" :title="cleanHint" @click="requestDirect('clean')">
               <span class="i-carbon-clean" />一键清理
-            </NButton>
+            </BaseButton>
             <RanchFeedMenu :buckets="buckets" :limited-can-used="normalCanUsed" :disabled="!!feedHint" @feed="(bucketType, produceAfterFeed) => requestDirect('feed', { all: true, bucketType, produceAfterFeed })">
-              <NButton aria-haspopup="menu" :disabled="!!feedHint" :title="feedHint">
+              <BaseButton variant="secondary" aria-haspopup="menu" :disabled="!!feedHint" :title="feedHint">
                 <span class="i-carbon-time" aria-hidden="true" />一键喂养
-              </NButton>
+              </BaseButton>
             </RanchFeedMenu>
-            <NButton :disabled="disabled || !canProduce" :title="produceHint" @click="requestDirect('produce', { all: true })">
+            <BaseButton variant="secondary" :disabled="disabled || !canProduce" :title="produceHint" @click="requestDirect('produce', { all: true })">
               <span class="i-carbon-circle-dash" />一键生产
-            </NButton>
-            <NButton type="primary" :disabled="disabled || !canHarvest" :title="harvestHint" @click="requestDirect('harvest', { all: true })">
+            </BaseButton>
+            <BaseButton :disabled="disabled || !canHarvest" :title="harvestHint" @click="requestDirect('harvest', { all: true })">
               <span class="i-carbon-flash" />一键收获
-            </NButton>
-            <NButton circle quaternary title="刷新牧场" aria-label="刷新牧场" :loading="loading" :disabled="disabled" @click="refresh">
+            </BaseButton>
+            <BaseButton variant="ghost" title="刷新牧场" aria-label="刷新牧场" :loading="loading" :disabled="disabled" circle @click="refresh">
               <template #icon>
                 <span class="i-carbon-renew" />
               </template>
-            </NButton>
+            </BaseButton>
           </div>
         </div>
 
@@ -145,7 +144,7 @@ function target(animal: any) {
               <img :src="item.image" alt="">{{ item.label }}<b>{{ item.value }}</b>
             </span>
           </div>
-          <p v-if="busyHint || (animals.length && feedHint)" class="w-full text-xs text-gray-500 dark:text-gray-400" role="status">
+          <p v-if="busyHint || (animals.length && feedHint)" class="w-full text-xs text-[var(--muted-text)]" role="status">
             {{ busyHint || feedHint }}
           </p>
         </div>
@@ -293,6 +292,17 @@ function target(animal: any) {
   margin-left: 2px;
   color: var(--ui-ink);
   font-weight: var(--fw-650);
+}
+
+/* 牧场栏舍：带一点草色的玻璃板，和农场土地格同一套材质。 */
+.ranch-pen {
+  padding: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--ui-radius-card);
+  background: color-mix(in srgb, var(--tint-green) 10%, var(--glass-fill));
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 .ranch-pen + .ranch-pen {

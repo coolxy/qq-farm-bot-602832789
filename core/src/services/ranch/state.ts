@@ -91,7 +91,7 @@ function isPendingLab(facility: any): boolean {
 }
 
 function canActivateFacility(facility: any, level: number): boolean {
-    return canActivateShed(facility, level) || isPendingLab(facility);
+    return canActivateShed(facility, level) || (level >= 26 && isPendingLab(facility));
 }
 
 function facilityDto(facility: any, level: number): any {
@@ -342,7 +342,8 @@ function analyticsPayload(): any {
 }
 
 async function getState(view = 'animals', shopId?: number, hostGid?: string): Promise<any> {
-    if (!['animals', 'facilities', 'bag', 'shop', 'market', 'tasks', 'friends', 'illustrated', 'activities', 'cans', 'analytics', 'overview', 'mall', 'console', 'lab'].includes(view)) throw error('INVALID_ARGUMENT', '未知牧场页面');
+    // decor 来自上游装扮页；analytics / console 是本地独有的视图，两边都要留。
+    if (!['animals', 'facilities', 'bag', 'shop', 'market', 'tasks', 'friends', 'illustrated', 'activities', 'cans', 'analytics', 'overview', 'mall', 'console', 'lab', 'decor'].includes(view)) throw error('INVALID_ARGUMENT', '未知牧场页面');
     if (view === 'analytics') return analyticsPayload();
     if (!isUnlocked()) return { unlocked: false, sceneId: 2, reason: '牧场尚未解锁，请先在游戏中完成开启条件' };
     return inScene(async (cells: any) => {
@@ -401,6 +402,7 @@ async function getState(view = 'animals', shopId?: number, hostGid?: string): Pr
         }
         if (view === 'illustrated') state.book = await require('./book').getBook();
         if (view === 'lab') state.lab = await require('./lab').getLabInfo(raw);
+        if (view === 'decor') state.decor = await require('./decor').getRanchDecorPanel(raw);
         if (view === 'activities') {
             state.dailyShare = require('./daily-share').getState();
             const reply = await rpc('activities', { game_scene_id: 2 });

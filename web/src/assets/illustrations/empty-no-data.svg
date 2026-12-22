@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none">
+  <ellipse cx="80" cy="102" rx="56" ry="10" fill="var(--scene-grass)" opacity=".5" />
+  <rect x="34" y="46" width="92" height="52" rx="10" fill="var(--scene-wood)" stroke="var(--game-stroke)" stroke-width="3" />
+  <path d="M34 64h92M34 82h92" stroke="var(--game-stroke)" stroke-width="3" />
+  <path d="M80 46c-2-9 5-17 16-15-1 10-7 17-16 15z" fill="var(--scene-grass)" stroke="var(--game-stroke)" stroke-width="3" stroke-linejoin="round" />
+  <path d="M80 46c-8-6-18-4-21 4 8 4 17 3 21-4z" fill="var(--scene-hill)" stroke="var(--game-stroke)" stroke-width="3" stroke-linejoin="round" />
+</svg>

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useIntervalFn } from '@vueuse/core'
-import { NButton } from 'naive-ui/es/button'
 import { NCard } from 'naive-ui/es/card'
 import { NModal } from 'naive-ui/es/modal'
 import { storeToRefs } from 'pinia'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import api, { getApiErrorMessage } from '@/api'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { useAccountStore } from '@/stores/account'
 import { useToastStore } from '@/stores/toast'
 import { visibleEvents } from '@/utils/solar-season'
@@ -181,19 +181,19 @@ onUnmounted(() => sequence++)
   <div class="solar">
     <header class="page-toolbar">
       <div class="flex items-center gap-2">
-        <NButton aria-label="返回活动中心" @click="emit('back')">
+        <BaseButton variant="secondary" aria-label="返回活动中心" @click="emit('back')">
           <template #icon>
             <span class="i-carbon-arrow-left" />
           </template>
-        </NButton>
-        <span class="text-sm text-gray-500">按当前账号读取节令进度</span>
+        </BaseButton>
+        <span class="text-sm text-[var(--muted-text)]">按当前账号读取节令进度</span>
       </div>
-      <NButton :loading="busy" :disabled="!currentAccountId || !connected" @click="request()">
+      <BaseButton variant="secondary" :loading="busy" :disabled="!currentAccountId || !connected" @click="request()">
         <template #icon>
           <span class="i-carbon-renew" />
         </template>
         刷新
-      </NButton>
+      </BaseButton>
     </header>
 
     <div v-if="!currentAccountId || !connected" class="solar-empty">
@@ -234,9 +234,9 @@ onUnmounted(() => sequence++)
           <span class="chips">
             <span v-for="item in season.rewards" :key="item.id" class="chip" :title="`${item.name} ×${item.count}`"><CommerceItemImage :src="item.image" :alt="item.name" size="sm" /><b>{{ item.count }}</b></span>
           </span>
-          <NButton size="small" :type="season.canClaim ? 'primary' : 'default'" :disabled="busy || !season.canClaim" @click="request('season', { id: season.id })">
+          <BaseButton :variant="season.canClaim ? 'primary' : 'secondary'" size="sm" :disabled="busy || !season.canClaim" @click="request('season', { id: season.id })">
             {{ season.claimed ? '已领取' : season.canClaim ? '领取' : '集齐后可领' }}
-          </NButton>
+          </BaseButton>
         </div>
       </section>
 
@@ -266,18 +266,18 @@ onUnmounted(() => sequence++)
               <span class="chips">
                 <span v-for="item in event.rewards" :key="item.id" class="chip" :title="`${item.name} ×${item.count}`"><CommerceItemImage :src="item.image" :alt="item.name" size="sm" /><b>{{ item.count }}</b></span>
               </span>
-              <NButton size="small" :type="available(event) ? 'primary' : 'default'" :disabled="!available(event)" @click="request('claim', { id: event.id })">
+              <BaseButton :variant="available(event) ? 'primary' : 'secondary'" size="sm" :disabled="!available(event)" @click="request('claim', { id: event.id })">
                 {{ stateText(event) }}
-              </NButton>
+              </BaseButton>
             </div>
             <div v-if="event.question" class="reward-line">
               <span class="line-label">答题奖励</span>
               <span class="chips">
                 <span v-for="item in event.questionRewards" :key="item.id" class="chip" :title="`${item.name} ×${item.count}`"><CommerceItemImage :src="item.image" :alt="item.name" size="sm" /><b>{{ item.count }}</b></span>
               </span>
-              <NButton size="small" :type="available(event, true) ? 'primary' : 'default'" secondary :disabled="!available(event, true)" @click="openQuestion(event)">
+              <BaseButton :variant="available(event, true) ? 'primary' : 'secondary'" size="sm" :disabled="!available(event, true)" @click="openQuestion(event)">
                 {{ stateText(event, true) }}
-              </NButton>
+              </BaseButton>
             </div>
             <p v-if="event.quizWrongToday && event.errorTips" class="term__tips">
               <span class="i-carbon-information" />{{ event.errorTips }}
@@ -308,9 +308,9 @@ onUnmounted(() => sequence++)
           </div>
         </div>
         <template #footer>
-          <NButton block type="primary" :loading="busy" :disabled="answer === null || !available(question, true)" @click="request('answer', { id: question.id, optionIndex: answer, expectedQuestion: question.question })">
+          <BaseButton block :loading="busy" :disabled="answer === null || !available(question, true)" @click="request('answer', { id: question.id, optionIndex: answer, expectedQuestion: question.question })">
             提交答案
-          </NButton>
+          </BaseButton>
         </template>
       </NCard>
     </NModal>
@@ -389,7 +389,7 @@ onUnmounted(() => sequence++)
   align-items: center;
   gap: 6px;
   padding: 0 14px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 999px;
   color: var(--ui-muted);
   background: transparent;
@@ -407,15 +407,13 @@ onUnmounted(() => sequence++)
   background: var(--ui-surface-soft);
 }
 .season-tabs button.selected {
-  border-color: var(--ui-surface-soft);
-
-  border-color: color-mix(in srgb, var(--ui-primary) 30%, transparent);
-  color: var(--ui-primary);
-  background: var(--ui-primary-soft);
+  color: var(--theme-primary);
+  background: var(--glass-fill-strong);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
   font-weight: var(--fw-600);
 }
 .season-tabs button.selected small {
-  color: var(--ui-primary);
+  color: var(--theme-primary);
 }
 .season-tabs button:disabled {
   cursor: wait;

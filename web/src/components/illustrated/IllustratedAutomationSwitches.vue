@@ -75,7 +75,7 @@ function persist() {
       <BaseSwitch v-model="autoBuy" label="自动购买未点亮种子" />
       <BaseSwitch v-model="skipBag" label="一键购买跳过背包已有" />
     </div>
-    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+    <p class="mt-2 text-xs text-[var(--muted-text)]">
       每天检查一次；自动购买只买未点亮、可下单且背包里没有的种子，会实际消耗金币。此处修改立即保存，也可以在「功能模块 → 日常与活动 → 收藏图鉴」里设置。
     </p>
   </div>

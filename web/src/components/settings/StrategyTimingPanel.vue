@@ -85,7 +85,7 @@ const helpMax = intervalModel('helpMax')
       />
     </div>
 
-    <div v-if="section === 'all' || section === 'friends'" class="flex flex-wrap items-center gap-4 border-t pt-3 dark:border-gray-700">
+    <div v-if="section === 'all' || section === 'friends'" class="flex flex-wrap items-center gap-4 border-t pt-3">
       <BaseSwitch
         v-model="settings.friendQuietHours.enabled"
         label="启用静默时段"
@@ -94,21 +94,21 @@ const helpMax = intervalModel('helpMax')
         <input
           v-model="settings.friendQuietHours.start"
           type="time"
-          class="w-20 border border-gray-200 rounded bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+          class="w-20 border border-[var(--surface-border)] rounded bg-[var(--surface-1)] px-2 py-1 text-xs"
           :disabled="!settings.friendQuietHours.enabled"
         >
-        <span class="text-xs text-gray-500">-</span>
+        <span class="text-xs text-[var(--muted-text)]">-</span>
         <input
           v-model="settings.friendQuietHours.end"
           type="time"
-          class="w-20 border border-gray-200 rounded bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+          class="w-20 border border-[var(--surface-border)] rounded bg-[var(--surface-1)] px-2 py-1 text-xs"
           :disabled="!settings.friendQuietHours.enabled"
         >
       </div>
-      <p class="w-full text-xs text-gray-400 dark:text-gray-500">
+      <p class="w-full text-xs text-[var(--muted-text)]">
         每日静默时段按北京时间（UTC+8）执行，不受服务器时区影响。
       </p>
-      <p class="w-full text-xs text-gray-400 dark:text-gray-500">
+      <p class="w-full text-xs text-[var(--muted-text)]">
         时段内暂停常规农场、偷菜、帮助、捣乱和重点好友动作；自己的成熟收获与收后补种优先，完成后继续静默。保留连接心跳与手动查询，到点自动恢复。
       </p>
     </div>

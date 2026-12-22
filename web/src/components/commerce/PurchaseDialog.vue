@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MallGoodsDto } from '@/stores/commerce'
-import { NButton } from 'naive-ui/es/button'
 import { computed, ref, watch } from 'vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { purchaseMaxCount } from '@/utils/purchase-count'
 import CommerceItemImage from './CommerceItemImage.vue'
 
@@ -111,12 +111,12 @@ function setCount(value: number) {
       </div>
 
       <footer class="purchase-foot">
-        <NButton :disabled="pending" @click="emit('close')">
+        <BaseButton variant="secondary" :disabled="pending" @click="emit('close')">
           取消
-        </NButton>
-        <NButton type="primary" :loading="pending" :disabled="pending || insufficient || balanceUnknown || !goods.purchasable" @click="emit('confirm', count)">
+        </BaseButton>
+        <BaseButton :loading="pending" :disabled="pending || insufficient || balanceUnknown || !goods.purchasable" @click="emit('confirm', count)">
           {{ pending ? '购买中' : goods.isFree ? '确认领取' : '确认购买' }}
-        </NButton>
+        </BaseButton>
       </footer>
     </section>
   </div>

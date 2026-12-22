@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { RanchItem } from '@/stores/ranch'
-import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
@@ -8,6 +7,7 @@ import CommerceShopBar from '@/components/commerce/CommerceShopBar.vue'
 import { formatCount, formatRanchReward, useRanchActions, useRanchLoader } from '@/components/ranch/ranch-shared'
 import RanchAmountDialog from '@/components/ranch/RanchAmountDialog.vue'
 import RanchGate from '@/components/ranch/RanchGate.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
@@ -176,18 +176,9 @@ function priceCaption(good: RanchGood | null) {
 
       <section class="mall-filters" aria-label="商品分类">
         <div class="mall-filters__chips" role="group" aria-label="商品分类">
-          <NButton
-            v-for="entry in segments"
-            :key="entry.key"
-            size="small"
-            :type="segment === entry.key ? 'primary' : 'default'"
-            :secondary="segment !== entry.key"
-            :disabled="disabled && segment !== entry.key"
-            :aria-pressed="segment === entry.key"
-            @click="selectSegment(entry.key)"
-          >
+          <BaseButton v-for="entry in segments" :key="entry.key" :variant="segment === entry.key ? 'primary' : 'secondary'" size="sm" :disabled="disabled && segment !== entry.key" :aria-pressed="segment === entry.key" @click="selectSegment(entry.key)">
             {{ entry.label }}
-          </NButton>
+          </BaseButton>
         </div>
         <BaseSwitch v-if="tab === 'shop' && shopId === 5" v-model="autoPlace" label="购买后自动放养" :disabled="disabled" />
       </section>
@@ -230,15 +221,9 @@ function priceCaption(good: RanchGood | null) {
                 <strong :title="good.price.name">{{ formatCount(good.price.count) }}</strong>
               </template>
             </div>
-            <NButton
-              size="small"
-              :type="maxCount(good) > 0 ? 'primary' : 'default'"
-              :secondary="!good.free"
-              :disabled="disabled || !good.available || maxCount(good) < 1"
-              @click="buy(good)"
-            >
+            <BaseButton :variant="maxCount(good) > 0 ? 'primary' : 'secondary'" size="sm" :disabled="disabled || !good.available || maxCount(good) < 1" @click="buy(good)">
               {{ good.free ? '领取' : VERB[tab] }}
-            </NButton>
+            </BaseButton>
           </div>
         </article>
       </section>

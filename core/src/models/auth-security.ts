@@ -112,7 +112,7 @@ function checkAdminLockout(): { locked: boolean; remainingMs?: number; message?:
     return { locked: false };
 }
 
-function recordFailedAttempt(): { locked: boolean; message?: string; remainingAttempts?: number } {
+function recordFailedAttempt(): { locked: boolean; message?: string; remainingAttempts?: number; remainingMs?: number } {
     const now = Date.now();
     const attempt = loginAttempts[ADMIN_ATTEMPT_KEY] || { count: 0, firstAttempt: now };
     attempt.count++;
@@ -121,7 +121,7 @@ function recordFailedAttempt(): { locked: boolean; message?: string; remainingAt
     if (attempt.count >= MAX_LOGIN_ATTEMPTS) {
         attempt.lockedUntil = now + LOCKOUT_DURATION;
         saveLoginAttempts();
-        return { locked: true, message: `登录失败次数过多，账户已被锁定 ${LOCKOUT_DURATION / 60000} 分钟` };
+        return { locked: true, message: `登录失败次数过多，账户已被锁定 ${LOCKOUT_DURATION / 60000} 分钟`, remainingMs: LOCKOUT_DURATION };
     }
     saveLoginAttempts();
     return { locked: false, remainingAttempts: MAX_LOGIN_ATTEMPTS - attempt.count };

@@ -4,6 +4,7 @@ import api, { getApiErrorMessage } from '@/api'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
+import CopyButton from '@/components/ui/CopyButton.vue'
 import { useToastStore } from '@/stores/toast'
 
 interface DetectedSource {
@@ -241,30 +242,24 @@ function clearLoadedSettings() {
   loadedFileName.value = ''
 }
 
-async function copyQqSettingsDir() {
+/** 把目录写进剪贴板：优先用异步接口，不可用时退回选中文本框的老办法。 */
+async function writeQqSettingsDir() {
   const text = QQ_SETTINGS_DIR
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-    }
-    else {
-      const area = document.createElement('textarea')
-      area.value = text
-      area.setAttribute('readonly', '')
-      area.style.position = 'fixed'
-      area.style.opacity = '0'
-      document.body.appendChild(area)
-      area.select()
-      const copied = document.execCommand('copy')
-      document.body.removeChild(area)
-      if (!copied)
-        throw new Error('copy failed')
-    }
-    toast.success('已复制目录，可粘贴到资源管理器地址栏打开')
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text)
+    return
   }
-  catch {
-    toast.warning(`复制失败，请手动复制：${text}`)
-  }
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.appendChild(area)
+  area.select()
+  const copied = document.execCommand('copy')
+  document.body.removeChild(area)
+  if (!copied)
+    throw new Error('copy failed')
 }
 
 const parsedPreview = computed(() => {
@@ -408,7 +403,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="loading && !status" class="py-6 text-center text-gray-500">
+  <div v-if="loading && !status" class="py-6 text-center text-[var(--muted-text)]">
     <span class="i-svg-spinners-90-ring-with-bg inline-block text-2xl" />
   </div>
   <div v-else-if="status" class="sync-workspace">
@@ -530,9 +525,13 @@ onBeforeUnmount(() => {
       <div class="sync-locate">
         <span>在装有 QQ 的 Windows 电脑上，文件位于</span>
         <code>{{ QQ_SETTINGS_HINT }}</code>
-        <button type="button" class="sync-link" @click="copyQqSettingsDir">
-          复制目录
-        </button>
+        <CopyButton
+          label="复制目录"
+          copied-label="已复制"
+          aria-label="复制目录"
+          :copy="writeQqSettingsDir"
+          @fail="toast.warning(`复制失败，请手动复制：${QQ_SETTINGS_DIR}`)"
+        />
       </div>
 
       <button type="button" class="sync-link sync-paste-toggle" :aria-expanded="pasteOpen" @click="pasteOpen = !pasteOpen">
@@ -609,7 +608,7 @@ onBeforeUnmount(() => {
       <pre v-if="status.job.recentLogs.length" class="sync-job__log">{{ status.job.recentLogs.slice(-6).join('\n') }}</pre>
     </div>
 
-    <div v-if="actionError" role="alert" class="text-xs text-red-600 dark:text-red-400">
+    <div v-if="actionError" role="alert" class="text-xs text-[var(--ui-danger)]">
       {{ actionError }}
     </div>
 

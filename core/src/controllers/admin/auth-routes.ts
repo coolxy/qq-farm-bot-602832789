@@ -39,6 +39,7 @@ function mountAuthRoutes(app: Application, ctx: AdminContext): void {
                 error: result.message,
                 errorType: result.error,
                 remainingMs: result.remainingMs,
+                remainingAttempts: result.remainingAttempts,
             });
         }
 

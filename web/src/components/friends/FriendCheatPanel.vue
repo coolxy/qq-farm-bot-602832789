@@ -74,20 +74,20 @@ function levelLabel(v: any) {
 
 function levelClass(v: any) {
   if (v.protected)
-    return 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300'
+    return 'bg-[var(--ui-violet-soft)] text-[var(--ui-violet)]'
   if (v.level === 'danger')
-    return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
+    return 'bg-[var(--ui-danger-soft)] text-[var(--ui-danger)]'
   if (v.level === 'warn')
-    return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-  return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
+    return 'bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]'
+  return 'bg-[var(--ui-success-soft)] text-[var(--ui-success)]'
 }
 
 function scoreClass(v: any) {
   if (v.level === 'danger')
-    return 'bg-red-500'
+    return 'bg-[var(--ui-danger)]'
   if (v.level === 'warn')
-    return 'bg-amber-500'
-  return 'bg-green-500'
+    return 'bg-[var(--ui-warning-fill)]'
+  return 'bg-[var(--ui-success)]'
 }
 
 function metricsParts(v: any) {
@@ -121,7 +121,7 @@ function formatTime(ts: number) {
 <template>
   <div class="space-y-4">
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <p class="max-w-3xl text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+      <p class="max-w-3xl text-xs text-[var(--muted-text)] leading-relaxed">
         基于访客互动记录的行为分析：操作间隔规律性 / 在线时长 / 凌晨活跃占比 / 日均频率 / 行为单一性 / 秒偷，
         综合评出 0-100 嫌疑分。单个访客样本不足 {{ analysis?.sampleMinTrust ?? 20 }} 条时按比例压缩且不标记可疑
         （标注「样本不足」）。样本在挂机过程中持续积累，窗口 {{ analysis?.windowHours ?? 72 }} 小时。
@@ -133,7 +133,7 @@ function formatTime(ts: number) {
 
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <div class="farm-card rounded-lg p-4">
-        <div class="text-xs text-gray-500">
+        <div class="text-xs text-[var(--muted-text)]">
           样本总量
         </div>
         <div class="mt-1 text-2xl font-bold">
@@ -141,7 +141,7 @@ function formatTime(ts: number) {
         </div>
       </div>
       <div class="farm-card rounded-lg p-4">
-        <div class="text-xs text-gray-500">
+        <div class="text-xs text-[var(--muted-text)]">
           访客数
         </div>
         <div class="mt-1 text-2xl font-bold">
@@ -149,19 +149,19 @@ function formatTime(ts: number) {
         </div>
       </div>
       <div class="farm-card rounded-lg p-4">
-        <div class="text-xs text-gray-500">
+        <div class="text-xs text-[var(--muted-text)]">
           建议清洗
         </div>
-        <div class="mt-1 text-2xl text-red-600 font-bold dark:text-red-400">
+        <div class="mt-1 text-2xl text-[var(--ui-danger)] font-bold">
           {{ analysis?.suspiciousCount ?? 0 }}
         </div>
       </div>
       <div class="farm-card rounded-lg p-4">
-        <div class="text-xs text-gray-500">
+        <div class="text-xs text-[var(--muted-text)]">
           分析窗口
         </div>
         <div class="mt-1 text-2xl font-bold">
-          {{ analysis?.windowHours ?? 72 }}<span class="ml-1 text-sm text-gray-400 font-normal">小时</span>
+          {{ analysis?.windowHours ?? 72 }}<span class="ml-1 text-sm text-[var(--muted-text)] font-normal">小时</span>
         </div>
       </div>
     </div>
@@ -172,15 +172,15 @@ function formatTime(ts: number) {
         :key="item.key"
         type="button"
         class="rounded-full px-3 py-1 text-xs transition-colors"
-        :class="filter === item.key ? 'bg-[var(--theme-primary)] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300'"
+        :class="filter === item.key ? 'bg-[var(--theme-primary)] text-[var(--theme-on-primary)]' : 'bg-[var(--surface-2)] text-[var(--muted-text)] hover:bg-[var(--surface-3)]'"
         @click="filter = item.key"
       >
         {{ item.label }}
       </button>
-      <span class="ml-auto text-xs text-gray-400">{{ filteredVisitors.length }} 人</span>
+      <span class="ml-auto text-xs text-[var(--muted-text)]">{{ filteredVisitors.length }} 人</span>
     </div>
 
-    <div v-if="loading && !analysis" class="py-10 text-center text-sm text-gray-500">
+    <div v-if="loading && !analysis" class="py-10 text-center text-sm text-[var(--muted-text)]">
       <span class="i-carbon-circle-dash mx-auto mb-2 inline-block animate-spin text-2xl" />
       <div>正在分析访客样本…</div>
     </div>
@@ -208,20 +208,20 @@ function formatTime(ts: number) {
         class="farm-card rounded-lg p-4"
       >
         <div class="flex items-start gap-3">
-          <div class="h-10 w-10 flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200 dark:bg-gray-600">
+          <div class="h-10 w-10 flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--surface-3)]">
             <img v-if="v.avatarUrl" :src="v.avatarUrl" alt="" class="h-full w-full object-cover" loading="lazy">
-            <span v-else class="i-carbon-user text-gray-400" />
+            <span v-else class="i-carbon-user text-[var(--muted-text)]" />
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <strong class="truncate text-sm">{{ v.name || v.nick || `GID:${v.gid}` }}</strong>
-              <span class="text-xs text-gray-400">{{ v.gid }}</span>
+              <span class="text-xs text-[var(--muted-text)]">{{ v.gid }}</span>
               <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="levelClass(v)">{{ levelLabel(v) }}</span>
-              <span v-if="v.insufficientSamples" class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-gray-700 dark:text-gray-300">样本不足</span>
-              <span class="ml-auto text-xs text-gray-400">最近 {{ formatTime(v.lastTs) }}</span>
+              <span v-if="v.insufficientSamples" class="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs text-[var(--muted-text)]">样本不足</span>
+              <span class="ml-auto text-xs text-[var(--muted-text)]">最近 {{ formatTime(v.lastTs) }}</span>
             </div>
             <div class="mt-2 flex items-center gap-2">
-              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
+              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-2)]">
                 <div class="h-full rounded-full transition-all" :class="scoreClass(v)" :style="{ width: `${v.score}%` }" />
               </div>
               <span class="w-10 text-right text-sm tabular-nums font-bold">{{ v.score }}</span>
@@ -230,7 +230,7 @@ function formatTime(ts: number) {
               <span
                 v-for="part in metricsParts(v)"
                 :key="`${part.label}-${part.value}`"
-                class="rounded-md bg-gray-50 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-900/40 dark:text-gray-300"
+                class="rounded-md bg-[var(--surface-2)] px-2 py-0.5 text-xs text-[var(--muted-text)]"
               >
                 <template v-if="part.label">{{ part.label }} </template><b>{{ part.value }}</b>
               </span>

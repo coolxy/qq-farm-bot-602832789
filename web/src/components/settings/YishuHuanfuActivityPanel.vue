@@ -25,15 +25,15 @@ const sellTimeOptions = computed(() => {
 
 <template>
   <section
-    class="min-w-0 border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700"
+    class="min-w-0 border border-[var(--surface-border)] rounded-lg p-4 space-y-3"
     aria-label="以薯换福活动自动化"
   >
-    <h3 class="text-base text-gray-900 font-semibold dark:text-gray-100">
+    <h3 class="text-base text-[var(--theme-text)] font-semibold">
       以薯换福
     </h3>
 
     <div>
-      <div class="mb-2 text-sm text-gray-800 font-medium dark:text-gray-200">
+      <div class="mb-2 text-sm text-[var(--theme-text)] font-medium">
         每日种子与暴击
       </div>
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -47,7 +47,7 @@ const sellTimeOptions = computed(() => {
     </div>
 
     <div>
-      <div class="mb-2 text-sm text-gray-800 font-medium dark:text-gray-200">
+      <div class="mb-2 text-sm text-[var(--theme-text)] font-medium">
         小铺提成
       </div>
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -65,7 +65,7 @@ const sellTimeOptions = computed(() => {
     </div>
 
     <div>
-      <div class="mb-2 text-sm text-gray-800 font-medium dark:text-gray-200">
+      <div class="mb-2 text-sm text-[var(--theme-text)] font-medium">
         好友比价与出售
       </div>
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -101,8 +101,8 @@ const sellTimeOptions = computed(() => {
       </div>
     </div>
 
-    <div class="rounded-lg bg-gray-50 p-3 space-y-3 dark:bg-gray-800/60">
-      <div class="text-sm text-gray-800 font-medium dark:text-gray-200">
+    <div class="rounded-lg bg-[var(--surface-2)] p-3 space-y-3">
+      <div class="text-sm text-[var(--theme-text)] font-medium">
         比价范围与兜底
       </div>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -124,14 +124,14 @@ const sellTimeOptions = computed(() => {
       <BaseSwitch v-model="automation.automation.yishu_sell_fallback_own" label="好友铺子都收满时，剩下的卖给自己铺子" />
     </div>
 
-    <p class="text-xs text-gray-500 dark:text-gray-400">
+    <p class="text-xs text-[var(--muted-text)]">
       10 分钟检查一次：今日还没领种子、还没分享才各发一次写，服务端已经标记过的只按天记一行跳过日志。提成按「提成领取间隔」节流，间隔内有余额也先不动。
       背包蜜薯达到「起卖数量」才进入比价：先扣掉「保留蜜薯数量」，再要求好友价格至少比自家高「至少比自家高」个福气币，
       比价（cmd 92 逐个查铺子）按「两次比价间隔」节流（默认 120 分钟，间隔内复用上一轮的排序）；
       每轮只扫「每轮比价的好友数」这么多家（默认 50），候选池更大的账号由轮换游标分几轮覆盖，
       这样单轮耗时可控、不会因为一次查几百家铺子被网关掐连接。
     </p>
-    <p class="text-xs text-gray-500 dark:text-gray-400">
+    <p class="text-xs text-[var(--muted-text)]">
       「出售时间」不是精准卡点：选了 23:00，就是过了 23:00 之后每一轮自动任务（10 分钟一次）都按同样的逻辑卖，
       等晚一点的好处是好友当天基本都分享过、暴击加成已经加上、价格排在前面；代价是高价铺子的额度可能被别人先吃满，届时会按价格往下找。留空表示不限时段。
     </p>

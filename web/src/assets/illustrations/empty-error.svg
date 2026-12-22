@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none">
+  <path d="M46 70c-14 0-24-10-24-23s10-23 23-23c3-12 14-20 27-20 16 0 29 12 30 27 12 1 21 11 21 23 0 13-10 16-23 16z" fill="var(--scene-cloud)" stroke="var(--game-stroke)" stroke-width="3" stroke-linejoin="round" />
+  <path d="M84 62l-16 24h12l-8 20 22-28H81l9-16z" fill="var(--scene-sun)" stroke="var(--game-stroke)" stroke-width="3" stroke-linejoin="round" />
+  <path d="M40 86l-5 12M58 90l-5 12M116 86l-5 12" stroke="var(--game-stroke)" stroke-width="3" stroke-linecap="round" opacity=".5" />
+</svg>

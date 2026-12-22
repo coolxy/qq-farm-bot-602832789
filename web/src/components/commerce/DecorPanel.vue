@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { BuyDialogItem } from '@/components/commerce/ShopBuyDialog.vue'
 import type { ActivityDecorDto, DecorItemDto, ShopDecorDto } from '@/stores/commerce'
-import { NButton } from 'naive-ui/es/button'
 import { NCard } from 'naive-ui/es/card'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
 import RarityStars from '@/components/commerce/RarityStars.vue'
 import ShopBuyDialog from '@/components/commerce/ShopBuyDialog.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useCommerceStore } from '@/stores/commerce'
@@ -121,9 +121,9 @@ onMounted(load)
             已拥有 {{ totalOwned }} 件 · 已装备 {{ totalEquipped }} 件 · 点击装扮可切换装备 · 活动限时获取 {{ activityOwned }}/{{ activityTotal }} 件
           </div>
         </div>
-        <NButton size="small" :loading="decorLoading" :disabled="!currentAccountId" @click="load">
+        <BaseButton variant="secondary" size="sm" :loading="decorLoading" :disabled="!currentAccountId" @click="load">
           刷新
-        </NButton>
+        </BaseButton>
       </div>
     </NCard>
 
@@ -187,12 +187,9 @@ onMounted(load)
             </div>
             <div class="decor-item__tag">
               <span v-if="g.owned" class="owned">已拥有</span>
-              <NButton
-                v-else size="tiny" type="primary" :disabled="!g.unlocked || !!purchasingGoodsId"
-                :loading="purchasingGoodsId === g.goodsId" @click="openBuy(g)"
-              >
+              <BaseButton v-else size="sm" :disabled="!g.unlocked || !!purchasingGoodsId" :loading="purchasingGoodsId === g.goodsId" @click="openBuy(g)">
                 {{ g.unlocked ? '购买' : '未解锁' }}
-              </NButton>
+              </BaseButton>
             </div>
           </div>
         </div>
@@ -242,8 +239,8 @@ onMounted(load)
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 12px;
-  color: #2a9d4b;
-  background: rgba(42, 157, 75, 0.1);
+  color: var(--theme-primary);
+  background: color-mix(in srgb, var(--theme-primary) 10%, transparent);
 }
 .decor-slot {
   margin-bottom: 12px;
@@ -259,7 +256,7 @@ onMounted(load)
   align-items: center;
   gap: 5px;
   padding: 10px 6px;
-  border: 1px solid var(--ui-divider, rgba(128, 128, 128, 0.2));
+  border: 1px solid var(--surface-border);
   border-radius: 10px;
   text-align: center;
   transition:
@@ -271,7 +268,7 @@ onMounted(load)
   background: rgba(232, 128, 26, 0.08);
 }
 .decor-item--owned {
-  border-color: #2a9d4b;
+  border-color: var(--theme-primary);
 }
 .decor-item:not(.decor-item--equipped):hover {
   border-color: var(--ui-primary, #4a90d9);
@@ -312,7 +309,7 @@ onMounted(load)
   opacity: 0.6;
 }
 .decor-item__tag .owned {
-  color: #2a9d4b;
+  color: var(--theme-primary);
   font-weight: 600;
 }
 .activity-slot {

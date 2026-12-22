@@ -3,11 +3,7 @@ import type { FertilizerType, RipenAllPreview } from '@/stores/farm'
 import type { FriendInteractionItemDto, FriendInteractionResultDto } from '@/stores/friend'
 import type { RequestTicket } from '@/utils/request-guard'
 import { useIntervalFn, useResizeObserver } from '@vueuse/core'
-import { NButton } from 'naive-ui/es/button'
-import { NCheckbox } from 'naive-ui/es/checkbox'
-import { NInputNumber } from 'naive-ui/es/input-number'
 import { NPopover } from 'naive-ui/es/popover'
-import { NSwitch } from 'naive-ui/es/switch'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -17,7 +13,11 @@ import LandCard from '@/components/FarmLandCard.vue'
 import FarmScene from '@/components/FarmScene.vue'
 import LandCropBubble from '@/components/LandCropBubble.vue'
 import LandDetailModal from '@/components/LandDetailModal.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseCheckbox from '@/components/ui/BaseCheckbox.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
+import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useFarmAutoRefresh, useFarmAutoRefreshInterval } from '@/composables/useFarmAutoRefresh'
 import { useAccountStore } from '@/stores/account'
@@ -404,11 +404,11 @@ function handleOperate(opType: string) {
 
 // 只有“一键全收”是主操作，其余保持同一层级，避免一排按钮各用一种颜色。
 const operations = [
-  { type: 'harvest', label: '收获', icon: 'i-carbon-wheat', buttonType: 'default' },
-  { type: 'clear', label: '一键务农', icon: 'i-carbon-clean', buttonType: 'default' },
-  { type: 'plant', label: '种植', icon: 'i-carbon-sprout', buttonType: 'default' },
-  { type: 'upgrade', label: '升级土地', icon: 'i-carbon-upgrade', buttonType: 'default' },
-  { type: 'all', label: '一键全收', icon: 'i-carbon-flash', buttonType: 'primary' },
+  { type: 'harvest', label: '收获', icon: 'i-carbon-wheat', variant: 'secondary' },
+  { type: 'clear', label: '一键务农', icon: 'i-carbon-clean', variant: 'secondary' },
+  { type: 'plant', label: '种植', icon: 'i-carbon-sprout', variant: 'secondary' },
+  { type: 'upgrade', label: '升级土地', icon: 'i-carbon-upgrade', variant: 'secondary' },
+  { type: 'all', label: '一键全收', icon: 'i-carbon-flash', variant: 'primary' },
 ] as const
 
 function interactionSelectionKey(itemId: unknown = selectedInteractionItemId.value) {
@@ -626,10 +626,10 @@ function interactionFailures() {
 }
 
 const summaryItems = computed(() => [
-  { key: 'harvestable', label: '可收', icon: 'i-carbon-wheat text-amber-600 dark:text-amber-400', value: Number(summary.value?.harvestable) || 0 },
-  { key: 'growing', label: '生长', icon: 'i-carbon-sprout text-green-600 dark:text-green-400', value: Number(summary.value?.growing) || 0 },
-  { key: 'empty', label: '空闲', icon: 'text-gray-500', path: 'M12 4 22 9 12 14 2 9 12 4ZM2 14l10 5 10-5', value: Number(summary.value?.empty) || 0 },
-  { key: 'dead', label: '枯萎', icon: 'text-red-600 dark:text-red-400', path: 'M12 21V11c0-4-2-6-5-6M7 5c-3 0-4 2-4 5 3 0 5-1 5-4M12 15c0-3 2-5 5-5m0 0c3 0 4 2 4 5-3 0-5-1-5-4M8 21h8', value: Number(summary.value?.dead) || 0 },
+  { key: 'harvestable', label: '可收', icon: 'i-carbon-wheat text-[var(--ui-warning)]', value: Number(summary.value?.harvestable) || 0 },
+  { key: 'growing', label: '生长', icon: 'i-carbon-sprout text-[var(--ui-success)]', value: Number(summary.value?.growing) || 0 },
+  { key: 'empty', label: '空闲', icon: 'text-[var(--muted-text)]', path: 'M12 4 22 9 12 14 2 9 12 4ZM2 14l10 5 10-5', value: Number(summary.value?.empty) || 0 },
+  { key: 'dead', label: '枯萎', icon: 'text-[var(--ui-danger)]', path: 'M12 21V11c0-4-2-6-5-6M7 5c-3 0-4 2-4 5 3 0 5-1 5-4M12 15c0-3 2-5 5-5m0 0c3 0 4 2 4 5-3 0-5-1-5-4M8 21h8', value: Number(summary.value?.dead) || 0 },
 ])
 
 // 列数取土地数量的因数，让每一行都排满：24 块地可排成 8×3、6×4、4×6 等。
@@ -879,12 +879,12 @@ onUnmounted(() => {
 
 <template>
   <div class="personal-panel">
-    <div class="personal-panel__card cartoon-card farm-card rounded-2xl bg-white shadow-lg dark:bg-gray-800 !p-0">
+    <div class="personal-panel__card cartoon-card farm-card rounded-2xl bg-[var(--surface-1)] shadow-lg !p-0">
       <!-- Header with Title and Actions -->
-      <div class="farm-head panel-sticky flex shrink-0 flex-col flex-wrap gap-3 border-b border-gray-100 p-4 lg:flex-row lg:items-center lg:justify-between dark:border-gray-700 sm:p-5" :class="{ 'is-selecting': selecting }">
+      <div class="farm-head panel-sticky flex shrink-0 flex-col flex-wrap gap-3 border-b border-[var(--surface-border)] p-4 lg:flex-row lg:items-center lg:justify-between sm:p-5" :class="{ 'is-selecting': selecting }">
         <div class="farm-heading flex items-center justify-between gap-3">
           <h3 class="flex items-center gap-2 text-lg font-bold">
-            <span class="i-carbon-sprout text-green-600" /> 土地详情
+            <span class="i-carbon-sprout text-[var(--ui-success)]" /> 土地详情
           </h3>
           <div class="land-view-switch" role="group" aria-label="土地展示方案">
             <button
@@ -900,105 +900,84 @@ onUnmounted(() => {
             </button>
           </div>
           <div class="farm-mobile-actions">
-            <NButton size="small" :type="selecting ? 'default' : 'primary'" :secondary="!selecting" :disabled="selectionBusy || !currentAccountRunning || !loaded || !!error" @click="selecting ? exitSelecting() : enterSelecting()">
+            <BaseButton :variant="selecting ? 'secondary' : 'primary'" size="sm" :disabled="selectionBusy || !currentAccountRunning || !loaded || !!error" @click="selecting ? exitSelecting() : enterSelecting()">
               {{ selecting ? '退出选择' : '批量操作' }}
-            </NButton>
+            </BaseButton>
             <NPopover v-if="!selecting" trigger="click" placement="bottom-end" :show-arrow="false">
               <template #trigger>
-                <NButton size="small" circle quaternary title="土地概况与操作" aria-label="土地概况与操作">
+                <BaseButton variant="ghost" size="sm" title="土地概况与操作" aria-label="土地概况与操作" circle>
                   <template #icon>
                     <span class="i-carbon-overflow-menu-horizontal" />
                   </template>
-                </NButton>
+                </BaseButton>
               </template>
               <div class="w-60 space-y-3">
-                <div class="grid grid-cols-2 gap-2 text-xs text-gray-500">
+                <div class="grid grid-cols-2 gap-2 text-xs text-[var(--muted-text)]">
                   <span>可收 {{ loaded && !error ? (summary?.harvestable || 0) : '--' }}</span>
                   <span>生长 {{ loaded && !error ? (summary?.growing || 0) : '--' }}</span>
                   <span>空闲 {{ loaded && !error ? (summary?.empty || 0) : '--' }}</span>
                   <span>枯萎 {{ loaded && !error ? (summary?.dead || 0) : '--' }}</span>
                 </div>
-                <div v-if="loaded && !error && career" class="flex flex-col gap-2 border-t border-gray-100 pt-3 text-xs dark:border-gray-700">
+                <div v-if="loaded && !error && career" class="flex flex-col gap-2 border-t border-[var(--surface-border)] pt-3 text-xs">
                   <CareerHarvestSteal :career="career" compact />
                 </div>
-                <div class="grid grid-cols-2 gap-2 border-t border-gray-100 pt-3 dark:border-gray-700">
-                  <NButton size="small" :loading="ripenAllPreviewLoading || ripenAllRunning" :disabled="operating || fertilizePending || farmingLandId !== null || batchPending || !currentAccountRunning || !loaded || !!error" :title="ripenAllRunning ? ripenAllProgress : '催熟全部作物，先预览化肥消耗'" @click="requestRipenAll">
+                <div class="grid grid-cols-2 gap-2 border-t border-[var(--surface-border)] pt-3">
+                  <BaseButton variant="secondary" size="sm" :loading="ripenAllPreviewLoading || ripenAllRunning" :disabled="operating || fertilizePending || farmingLandId !== null || batchPending || !currentAccountRunning || !loaded || !!error" :title="ripenAllRunning ? ripenAllProgress : '催熟全部作物，先预览化肥消耗'" @click="requestRipenAll">
                     催熟
-                  </NButton>
-                  <NButton v-for="op in operations" :key="op.type" size="small" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="handleOperate(op.type)">
+                  </BaseButton>
+                  <BaseButton v-for="op in operations" :key="op.type" variant="secondary" size="sm" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="handleOperate(op.type)">
                     {{ op.label }}
-                  </NButton>
+                  </BaseButton>
                 </div>
-                <div class="border-t border-gray-100 pt-3 dark:border-gray-700">
-                  <NButton size="small" block :loading="interactionUsePending" :disabled="!currentAccountRunning" @click="cleanFarmSocialItems">
+                <div class="border-t border-[var(--surface-border)] pt-3">
+                  <BaseButton variant="secondary" size="sm" block :loading="interactionUsePending" :disabled="!currentAccountRunning" @click="cleanFarmSocialItems">
                     清理互动道具{{ cleanableFarmSocialEvents.length ? `（${cleanableFarmSocialEvents.length}）` : '' }}
-                  </NButton>
+                  </BaseButton>
                 </div>
               </div>
             </NPopover>
           </div>
-          <NButton
-            circle
-            quaternary
-            title="刷新土地"
-            aria-label="刷新土地"
-            :loading="manualRefreshing"
-            :disabled="selectionBusy || !currentAccountId || !currentAccountRunning"
-            @click="refreshFarm"
-          >
+          <BaseButton variant="ghost" title="刷新土地" aria-label="刷新土地" :loading="manualRefreshing" :disabled="selectionBusy || !currentAccountId || !currentAccountRunning" circle @click="refreshFarm">
             <template #icon>
               <span class="i-carbon-renew" />
             </template>
-          </NButton>
+          </BaseButton>
         </div>
         <div class="farm-actions" :class="{ 'is-selecting': selecting }">
-          <NButton :type="selecting ? 'default' : 'primary'" :secondary="!selecting" :disabled="selectionBusy || !currentAccountRunning || !loaded || !!error" @click="selecting ? exitSelecting() : enterSelecting()">
+          <BaseButton :variant="selecting ? 'secondary' : 'primary'" :disabled="selectionBusy || !currentAccountRunning || !loaded || !!error" @click="selecting ? exitSelecting() : enterSelecting()">
             <span class="i-carbon-checkbox-checked" />
             {{ selecting ? '退出选择' : '批量操作' }}
-          </NButton>
-          <NButton
-            v-if="!selecting"
-            :loading="ripenAllPreviewLoading || ripenAllRunning"
-            :disabled="operating || fertilizePending || farmingLandId !== null || batchPending || !currentAccountRunning || !loaded || !!error"
-            :title="ripenAllRunning ? ripenAllProgress : '催熟全部作物，先预览化肥消耗'"
-            @click="requestRipenAll"
-          >
+          </BaseButton>
+          <BaseButton v-if="!selecting" variant="secondary" :loading="ripenAllPreviewLoading || ripenAllRunning" :disabled="operating || fertilizePending || farmingLandId !== null || batchPending || !currentAccountRunning || !loaded || !!error" :title="ripenAllRunning ? ripenAllProgress : '催熟全部作物，先预览化肥消耗'" @click="requestRipenAll">
             <span class="i-carbon-chemistry" />
             催熟
-          </NButton>
-          <NButton
-            v-for="op in (selecting ? [] : operations)"
-            :key="op.type"
-            :type="op.buttonType"
-            :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning"
-            @click="handleOperate(op.type)"
-          >
+          </BaseButton>
+          <BaseButton v-for="op in (selecting ? [] : operations)" :key="op.type" :variant="op.variant" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="handleOperate(op.type)">
             <span :class="op.icon" />
             {{ op.label }}
-          </NButton>
+          </BaseButton>
         </div>
         <!-- 自动刷新独立整行：手机上不再和标题/按钮挤在一起，避免显示不全 -->
         <div class="farm-auto-refresh" title="自动刷新农场数据：开启后按设定的秒数周期刷新土地、背包、任务；默认关闭">
           <span class="farm-auto-refresh__label">
             <span class="i-carbon-renew" aria-hidden="true" />自动刷新
           </span>
-          <NSwitch v-model:value="autoRefreshEnabled" size="small" :disabled="!currentAccountId" aria-label="自动刷新开关" />
-          <NInputNumber
+          <BaseSwitch v-model="autoRefreshEnabled" :disabled="!currentAccountId" aria-label="自动刷新开关" />
+          <BaseInput
             v-if="autoRefreshEnabled"
-            v-model:value="autoRefreshSeconds"
-            size="small"
+            v-model="autoRefreshSeconds"
+            type="number"
             class="!w-24"
             :min="10"
             :max="600"
             :step="10"
-            :show-button="false"
             :disabled="!currentAccountId"
             aria-label="自动刷新秒数"
           >
             <template #suffix>
-              <span class="text-xs text-gray-400">秒</span>
+              <span class="text-xs text-[var(--muted-text)]">秒</span>
             </template>
-          </NInputNumber>
+          </BaseInput>
         </div>
         <p v-if="ripenAllRunning" class="ripen-progress" role="status">
           {{ ripenAllProgress }}
@@ -1006,7 +985,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Summary：左侧是当前土地状态，右侧是生涯数据；颜色只留给图标 -->
-      <div class="farm-summary shrink-0 border-b border-gray-100 px-4 py-3 dark:border-gray-700 sm:px-5">
+      <div class="farm-summary shrink-0 border-b border-[var(--surface-border)] px-4 py-3 sm:px-5">
         <div class="farm-summary__states">
           <span v-for="item in summaryItems" :key="item.key" class="farm-state" :class="{ 'is-zero': item.value === 0 }">
             <svg v-if="item.path" :class="item.icon" class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1037,7 +1016,7 @@ onUnmounted(() => {
       <div class="personal-panel__card p-4 sm:p-5">
         <div v-if="loading || !currentAccountId || !currentAccountRunning || error || !loaded || !lands?.length" class="personal-panel__scroll custom-scrollbar" role="region" aria-label="土地状态" tabindex="0">
           <div v-if="loading" class="flex justify-center py-12">
-            <div class="i-svg-spinners-90-ring-with-bg text-4xl text-green-500" />
+            <div class="i-svg-spinners-90-ring-with-bg text-4xl text-[var(--ui-success)]" />
           </div>
 
           <EmptyState v-else-if="!currentAccountId" bare title="请先选择账号" description="添加并选择账号后查看土地" icon="i-carbon-user-avatar" />
@@ -1045,21 +1024,21 @@ onUnmounted(() => {
           <EmptyState v-else-if="!currentAccountRunning" bare title="账号未运行" description="启动账号后会立即读取土地" icon="i-carbon-connection-signal-off" />
 
           <EmptyState v-else-if="error" bare tone="error" title="土地读取失败" :description="error" icon="i-carbon-warning-alt">
-            <NButton secondary @click="refreshFarm">
+            <BaseButton variant="secondary" @click="refreshFarm">
               重新读取
-            </NButton>
+            </BaseButton>
           </EmptyState>
 
           <EmptyState v-else-if="!loaded" bare title="尚未读取土地" icon="i-carbon-data-view-alt">
-            <NButton secondary @click="refreshFarm">
+            <BaseButton variant="secondary" @click="refreshFarm">
               立即读取
-            </NButton>
+            </BaseButton>
           </EmptyState>
 
           <EmptyState v-else-if="!lands || lands.length === 0" bare title="没有可展示的土地" description="可重新读取确认" icon="i-carbon-sprout">
-            <NButton secondary @click="refreshFarm">
+            <BaseButton variant="secondary" @click="refreshFarm">
               重新读取
-            </NButton>
+            </BaseButton>
           </EmptyState>
         </div>
 
@@ -1079,9 +1058,9 @@ onUnmounted(() => {
                     <button type="button" :disabled="selectionBusy || !selectedIds.length" @click="selectedIds = []">清空</button>
                   </span>
                 </div>
-                <NButton type="primary" :disabled="selectionBusy || !currentAccountConnected || !activeTargets.length" :loading="selectionBusy" @click="applySelection">
+                <BaseButton :disabled="selectionBusy || !currentAccountConnected || !activeTargets.length" :loading="selectionBusy" @click="applySelection">
                   {{ applyLabel }}<span v-if="activeTargets.length" class="farm-selectbar__total">{{ activeTargets.length }}{{ batchAction === 'item' ? '个' : '株' }}</span>
-                </NButton>
+                </BaseButton>
               </div>
             </div>
             <div v-if="batchAction === 'item'" class="farm-item-picker">
@@ -1115,8 +1094,8 @@ onUnmounted(() => {
             <div
               class="mb-4 flex flex-wrap items-center justify-between gap-2 border rounded-xl px-3 py-2 text-sm"
               :class="cleanableFarmSocialEvents.length > 0
-                ? 'border-emerald-200 bg-emerald-50/85 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-100'
-                : 'border-gray-200 bg-gray-50/70 text-gray-600 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-300'"
+                ? 'border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] bg-[color-mix(in_srgb,var(--ui-success-soft)_85%,transparent)] text-[var(--ui-success)]'
+                : 'border-[var(--surface-border)] bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] text-[var(--muted-text)]'"
             >
               <span class="flex items-center gap-2">
                 <span :class="cleanableFarmSocialEvents.length > 0 ? 'i-carbon-pedestrian-child' : 'i-carbon-information'" />
@@ -1127,9 +1106,9 @@ onUnmounted(() => {
                   农场里暂未检测到已放置的互动道具（烟花 / 小兔子 / 大葱等），清理后才会腾出名额继续放置。
                 </template>
               </span>
-              <NButton size="tiny" secondary :loading="interactionUsePending" :disabled="!currentAccountConnected" @click="cleanFarmSocialItems">
+              <BaseButton variant="secondary" size="sm" :loading="interactionUsePending" :disabled="!currentAccountConnected" @click="cleanFarmSocialItems">
                 {{ cleanableFarmSocialEvents.length > 0 ? '立即清理' : '检查并清理' }}
-              </NButton>
+              </BaseButton>
             </div>
             <FarmScene
               v-if="landView === 'scene'"
@@ -1200,12 +1179,12 @@ onUnmounted(() => {
               {{ kind === 'normal' ? '普通' : '有机' }}
             </span>
             <strong>{{ fertilizerHours(pendingRipenAll.preview.cost[kind]) }} 小时</strong>
-            <span :class="{ 'text-red-500': pendingRipenAll.preview.inventory[kind] < pendingRipenAll.preview.cost[kind] }">
+            <span :class="{ 'text-[var(--ui-danger)]': pendingRipenAll.preview.inventory[kind] < pendingRipenAll.preview.cost[kind] }">
               {{ fertilizerHours(pendingRipenAll.preview.inventory[kind]) }} 小时
             </span>
           </template>
         </div>
-        <p v-if="!pendingRipenAll.preview.sufficient" class="mt-3 text-red-500">
+        <p v-if="!pendingRipenAll.preview.sufficient" class="mt-3 text-[var(--ui-danger)]">
           化肥不足，无法催熟全部
         </p>
         <div v-if="pendingRipenAll.preview.skipped.length" class="mt-3 max-h-32 overflow-y-auto text-left text-xs">
@@ -1242,7 +1221,7 @@ onUnmounted(() => {
       @cancel="placementConfirmVisible = false"
     >
       <label class="placement-clean-option">
-        <NCheckbox v-model:checked="placementCleanExisting" :disabled="interactionUsePending" />
+        <BaseCheckbox v-model="placementCleanExisting" :disabled="interactionUsePending" />
         <span>放置前先点燃/清理农场里已放置的互动道具</span>
       </label>
     </ConfirmModal>

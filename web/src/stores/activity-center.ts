@@ -2429,6 +2429,23 @@ export const useActivityCenterStore = defineStore('activity-center', () => {
           }
         }
       }
+      if (key === 'claimQingMeiSeed' && snapshot.value.qingMei) {
+        // 服务端提示“已经领取”（1034014）同样视为今日已领取，避免按钮一直停留在可领取。
+        const qingMei = snapshot.value.qingMei
+        const dailySeed = qingMei.dailySeed
+        snapshot.value = {
+          ...snapshot.value,
+          qingMei: {
+            ...qingMei,
+            // 服务端没给种子快照时保持原样，只关按钮，不凭空造一份缺字段的 dailySeed。
+            dailySeed: dailySeed ? { ...dailySeed, claimed: true } : dailySeed,
+            actions: {
+              ...qingMei.actions,
+              claimSeed: { enabled: false, available: false, availabilityKnown: true, count: null },
+            },
+          },
+        }
+      }
       if (key === 'claimCharityProgress') {
         const claimedTarget = text(resultRecord.target)
         const currentCharity = snapshot.value.charity

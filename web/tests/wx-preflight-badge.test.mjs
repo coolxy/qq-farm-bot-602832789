@@ -17,9 +17,9 @@ const module = { exports: {} }
 new Function('require', 'module', 'exports', outputText)(require, module, module.exports)
 const { getWxPreflightBadge } = module.exports
 
-const SUPPORTED = 'bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400'
-const UNSUPPORTED = 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-const UNKNOWN = 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300'
+const SUPPORTED = 'bg-[var(--ui-success-soft)] text-[var(--ui-success)]'
+const UNSUPPORTED = 'bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]'
+const UNKNOWN = 'bg-[var(--surface-2)] text-[var(--muted-text)]'
 
 function wx(patch = {}) {
   return { platform: 'wx', ...patch }

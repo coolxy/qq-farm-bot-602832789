@@ -118,24 +118,24 @@ const parsed = computed(() => {
 </script>
 
 <template>
-  <div class="push-msg-card border border-gray-200 rounded-xl bg-white p-3 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-900/60">
+  <div class="push-msg-card border border-[var(--surface-border)] rounded-xl bg-[var(--surface-1)] p-3 text-sm shadow-sm">
     <div class="mb-1 flex items-baseline justify-between gap-2">
-      <span class="text-gray-900 font-semibold dark:text-gray-100">{{ parsed.title || '农场动态' }}</span>
+      <span class="text-[var(--theme-text)] font-semibold">{{ parsed.title || '农场动态' }}</span>
     </div>
-    <div class="mb-2 text-xs text-gray-400 dark:text-gray-500">
+    <div class="mb-2 text-xs text-[var(--muted-text)]">
       {{ parsed.subtitle }}
     </div>
     <div class="space-y-2">
       <div v-for="(ev, i) in parsed.events" :key="i">
         <div class="flex flex-wrap items-center gap-1">
-          <span class="text-gray-800 font-medium dark:text-gray-200">{{ ev.label }}</span>
+          <span class="text-[var(--theme-text)] font-medium">{{ ev.label }}</span>
           <template v-for="(seg, j) in ev.icons" :key="`i${j}`">
             <img v-if="imgSrc(seg)" :src="imgSrc(seg)" :alt="seg.name" class="inline-block h-4 w-4 align-middle" loading="lazy">
           </template>
-          <span v-if="ev.count" class="text-gray-500 dark:text-gray-400">{{ ev.count }}</span>
-          <span v-if="ev.friend" class="text-gray-500 dark:text-gray-400">· {{ ev.friend }}</span>
+          <span v-if="ev.count" class="text-[var(--muted-text)]">{{ ev.count }}</span>
+          <span v-if="ev.friend" class="text-[var(--muted-text)]">· {{ ev.friend }}</span>
         </div>
-        <div v-if="ev.body.length" class="mt-0.5 flex flex-wrap items-center gap-0.5 text-xs text-gray-600 leading-5 dark:text-gray-300">
+        <div v-if="ev.body.length" class="mt-0.5 flex flex-wrap items-center gap-0.5 text-xs text-[var(--muted-text)] leading-5">
           <template v-for="(seg, j) in ev.body" :key="`b${j}`">
             <img v-if="seg.type === 'img' && imgSrc(seg)" :src="imgSrc(seg)" :alt="seg.name" class="inline-block h-4 w-4 align-middle" loading="lazy">
             <span v-else-if="seg.type === 'text'">{{ seg.text }}</span>

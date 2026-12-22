@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { NCard } from 'naive-ui/es/card'
-import { NInputNumber } from 'naive-ui/es/input-number'
 import { NModal } from 'naive-ui/es/modal'
 import { NTab, NTabs } from 'naive-ui/es/tabs'
 import { storeToRefs } from 'pinia'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import api from '@/api'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import RangeSlider from '@/components/ui/RangeSlider.vue'
 import { useAccountStore } from '@/stores/account'
 import { useToastStore } from '@/stores/toast'
 import MilkTeaContent from './MilkTeaContent.vue'
@@ -196,11 +197,11 @@ onUnmounted(() => sequence++)
   <section class="tea-page">
     <header class="tea-head">
       <div class="tea-head__lead">
-        <NButton secondary circle title="返回活动列表" aria-label="返回活动列表" @click="$emit('back')">
+        <BaseButton variant="secondary" title="返回活动列表" aria-label="返回活动列表" circle @click="$emit('back')">
           <template #icon>
             <span class="i-carbon-arrow-left" />
           </template>
-        </NButton>
+        </BaseButton>
         <div class="tea-head__title">
           <h2>奶茶热销中</h2>
           <p v-if="mainState">
@@ -210,11 +211,11 @@ onUnmounted(() => sequence++)
           </p>
         </div>
       </div>
-      <NButton secondary circle :loading="busy" title="刷新活动数据" aria-label="刷新活动数据" @click="request()">
+      <BaseButton variant="secondary" :loading="busy" title="刷新活动数据" aria-label="刷新活动数据" circle @click="request()">
         <template #icon>
           <span class="i-carbon-renew" />
         </template>
-      </NButton>
+      </BaseButton>
     </header>
 
     <div class="tea-toolbar">
@@ -237,9 +238,9 @@ onUnmounted(() => sequence++)
         :title="!currentAccountId ? '请先选择账号' : busy ? '正在读取活动进度' : '暂未获取到活动数据'"
         :icon="busy ? 'i-svg-spinners-90-ring-with-bg' : 'i-carbon-cafe'"
       >
-        <NButton v-if="currentAccountId && !busy" secondary @click="request()">
+        <BaseButton v-if="currentAccountId && !busy" variant="secondary" @click="request()">
           重新加载
-        </NButton>
+        </BaseButton>
       </EmptyState>
     </main>
 
@@ -267,9 +268,9 @@ onUnmounted(() => sequence++)
           :title="busy ? '正在加载' : '暂未获取到活动数据'"
           :icon="busy ? 'i-svg-spinners-90-ring-with-bg' : 'i-carbon-cafe'"
         >
-          <NButton v-if="!busy" secondary @click="request()">
+          <BaseButton v-if="!busy" variant="secondary" @click="request()">
             重新加载
-          </NButton>
+          </BaseButton>
         </EmptyState>
       </NCard>
     </NModal>
@@ -295,10 +296,14 @@ onUnmounted(() => sequence++)
           </section>
           <div v-if="dialog.quantity" class="tea-confirm__quantity">
             <span>数量</span>
-            <NInputNumber :value="count" :min="1" :max="dialog.max || 1" :disabled="busy" aria-label="数量" @update:value="setCount" />
-            <NButton secondary :disabled="busy || count >= (dialog.max || 1)" @click="setCount(dialog.max || 1)">
+            <BaseInput type="number" :model-value="count" :min="1" :max="dialog.max || 1" :disabled="busy" aria-label="数量" @update:model-value="value => setCount(value === '' ? null : Number(value))" />
+            <BaseButton variant="secondary" :disabled="busy || count >= (dialog.max || 1)" @click="setCount(dialog.max || 1)">
               最大
-            </NButton>
+            </BaseButton>
+          </div>
+          <!-- 上限大于 1 时才给滑块：上限只有 1 的弹窗里滑块没有可拖的行程 -->
+          <div v-if="dialog.quantity && (dialog.max || 1) > 1" class="tea-confirm__slider">
+            <RangeSlider :model-value="count" :min="1" :max="dialog.max || 1" :disabled="busy" aria-label="滑动选择数量" @update:model-value="setCount" />
           </div>
           <div v-if="boostEstimate" class="tea-confirm__estimate">
             <strong>预计售出 {{ boostEstimate.cups }} 杯</strong>
@@ -322,12 +327,12 @@ onUnmounted(() => sequence++)
         </div>
         <template #footer>
           <div class="tea-confirm__actions">
-            <NButton :disabled="busy" @click="closeDialog">
+            <BaseButton variant="secondary" :disabled="busy" @click="closeDialog">
               取消
-            </NButton>
-            <NButton type="primary" :loading="busy" :disabled="busy || insufficient" @click="confirm">
+            </BaseButton>
+            <BaseButton :loading="busy" :disabled="busy || insufficient" @click="confirm">
               确认
-            </NButton>
+            </BaseButton>
           </div>
         </template>
       </NCard>
@@ -536,6 +541,10 @@ onUnmounted(() => sequence++)
   gap: 10px;
   color: var(--ui-muted);
   font-size: 13px;
+}
+
+.tea-confirm__slider {
+  margin-top: 12px;
 }
 
 .tea-confirm__estimate {

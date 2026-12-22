@@ -5,10 +5,10 @@
  * 扫码登录的账号误染成「待续期」的琥珀色。
  */
 
-const COLOR_GREEN = 'text-green-600 dark:text-green-400'
-const COLOR_AMBER = 'text-amber-600 dark:text-amber-400'
-const COLOR_RED = 'text-red-600 dark:text-red-400'
-const COLOR_GRAY = 'text-gray-500'
+const COLOR_GREEN = 'text-[var(--ui-success)]'
+const COLOR_AMBER = 'text-[var(--ui-warning)]'
+const COLOR_RED = 'text-[var(--ui-danger)]'
+const COLOR_GRAY = 'text-[var(--muted-text)]'
 
 /** 后端在到期前 5 分钟才滚令牌，界面提前 10 分钟提示即可（与 core 的 code-watch 对齐）。 */
 const WARNING_WINDOW_MS = 10 * 60_000
@@ -41,9 +41,9 @@ export interface WxPreflightSummary {
   hint: string
 }
 
-const BADGE_SUPPORTED = 'bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400'
-const BADGE_UNSUPPORTED = 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-const BADGE_UNKNOWN = 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300'
+const BADGE_SUPPORTED = 'bg-[var(--ui-success-soft)] text-[var(--ui-success)]'
+const BADGE_UNSUPPORTED = 'bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]'
+const BADGE_UNKNOWN = 'bg-[var(--surface-2)] text-[var(--muted-text)]'
 
 /**
  * 账号卡片「免扫码续期」标记。

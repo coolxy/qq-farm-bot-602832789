@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url'
 
 const srcRoot = fileURLToPath(new URL('../src', import.meta.url))
 const TEMPLATE = /<template>([\s\S]*)<\/template>\s*(?:<script|<style|$)/
-// 固定高度 / 弹层类组件不需要滚动
-const EXEMPT = new Set(['FarmPageHeader', 'ShopBuyDialog', 'BaseDialog', 'ConfirmModal', 'NModal', 'NDialog', 'Teleport', 'Transition'])
+// 固定高度 / 弹层类组件不需要滚动；PageTabs 是固定高度的页签栏，只在放不下时横向滚动
+const EXEMPT = new Set(['FarmPageHeader', 'ShopBuyDialog', 'BaseDialog', 'ConfirmModal', 'NModal', 'NDialog', 'Teleport', 'Transition', 'PageTabs', 'ListSkeleton'])
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

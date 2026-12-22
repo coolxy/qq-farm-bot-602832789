@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
-import { NInputNumber } from 'naive-ui/es/input-number'
 import { NModal } from 'naive-ui/es/modal'
 import { computed, ref, useId, watch } from 'vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import QuantityStepper from '@/components/ui/QuantityStepper.vue'
 
 /** 牧场操作共用的数量弹窗，可在数量下展示结算信息。 */
 const props = withDefaults(defineProps<{
@@ -56,22 +56,22 @@ watch(limit, (maximum) => {
       <div class="amount__row">
         <label :for="quantityId">数量</label>
         <div class="amount__stepper">
-          <NInputNumber v-model:value="count" :min="1" :max="limit || 1" :precision="0" :disabled="limit < 1" :input-props="{ id: quantityId, inputmode: 'numeric' }" class="w-32" />
-          <NButton size="small" secondary :disabled="limit < 1 || count === limit" @click="count = limit">
+          <QuantityStepper :id="quantityId" :model-value="count ?? 1" :min="1" :max="limit || 1" :disabled="limit < 1" aria-label="数量" @update:model-value="value => (count = value)" />
+          <BaseButton variant="secondary" size="sm" :disabled="limit < 1 || count === limit" @click="count = limit">
             最大
-          </NButton>
+          </BaseButton>
         </div>
       </div>
       <slot name="details" :count="quantity" />
     </div>
     <template #footer>
       <div class="flex justify-end gap-2">
-        <NButton secondary @click="emit('close')">
+        <BaseButton variant="secondary" @click="emit('close')">
           取消
-        </NButton>
-        <NButton type="primary" :disabled="!ready || quantity === null" @click="quantity !== null && emit('submit', quantity)">
+        </BaseButton>
+        <BaseButton :disabled="!ready || quantity === null" @click="quantity !== null && emit('submit', quantity)">
           {{ submitText }}
-        </NButton>
+        </BaseButton>
       </div>
     </template>
   </NModal>

@@ -80,15 +80,15 @@ button {
     transform 0.16s ease;
 }
 button:hover {
-  border-color: rgba(42, 119, 91, 0.3);
+  border-color: color-mix(in srgb, var(--ui-primary) 30%, transparent);
   transform: translateY(-1px);
 }
 button[data-active] {
-  border-color: rgba(67, 141, 99, 0.24);
+  border-color: color-mix(in srgb, var(--ui-primary) 24%, transparent);
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
   box-shadow:
-    0 8px 22px rgba(45, 98, 77, 0.1),
+    0 8px 22px color-mix(in srgb, var(--ui-primary) 10%, transparent),
     inset 0 1px rgba(255, 255, 255, 0.9);
 }
 .activity-nav__icon {

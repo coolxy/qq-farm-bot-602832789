@@ -68,6 +68,12 @@ async function withFriendVisit(hostGid: unknown, run: (entry: any, host: string)
                 try {
                     await runWithSendContext({ check: () => null, onSent: () => {} }, () => rpc('leaveFriend', { host_gid: host }));
                 } catch (error: any) {
+                    /**
+                     * 离场确认失败不杀连接，理由同 transport.ts 的场景恢复：
+                     * 离场请求同样是网关拥塞时最先超时的那个，一失败就断线重登，
+                     * 会和「场景恢复失败 → 断线」叠成掉线死循环（实测 game_scene_unknown 掉线 30 次）。
+                     * 这里改成只标记需要刷新核对，把连接留给其它模块继续用。
+                     */
                     logWarn('牧场', `离开好友牧场失败：${error.message}`, { module: 'ranch', event: 'ranch_friend_leave' });
                     // 同样只降级场景状态，不断连接：QQ 的一次性 Code 经不起一次误判。
                     network.markGameSceneUnknown('好友牧场离场未确认，已保留连接待下次重进');

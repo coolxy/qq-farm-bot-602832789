@@ -121,14 +121,14 @@ onMounted(load)
 <template>
   <section :class="embedded ? '' : 'farm-card rounded-lg p-4'">
     <div v-if="!embedded" class="mb-4 flex items-start gap-3">
-      <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-900/25 dark:text-emerald-400">
+      <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[var(--ui-success-soft)] text-[var(--ui-success)]">
         <span class="i-carbon-email text-xl" />
       </div>
       <div>
-        <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+        <h4 class="text-base text-[var(--theme-text)] font-bold">
           邮件服务（SMTP）
         </h4>
-        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+        <p class="mt-0.5 text-xs text-[var(--muted-text)]">
           全局发件配置，所有「邮箱」推送渠道都使用这里的发件邮箱。
         </p>
       </div>
@@ -139,14 +139,14 @@ onMounted(load)
         v-for="preset in PRESETS"
         :key="preset.host"
         type="button"
-        class="border border-gray-200 rounded-md px-2.5 py-1 text-xs text-gray-600 dark:border-gray-700 hover:border-emerald-400 dark:text-gray-300 hover:text-emerald-600"
+        class="border border-[var(--surface-border)] rounded-md px-2.5 py-1 text-xs text-[var(--muted-text)] hover:border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] hover:text-[var(--ui-success)]"
         @click="applyPreset(preset)"
       >
         {{ preset.label }}
       </button>
     </div>
 
-    <div v-if="loading" class="py-4 text-center text-sm text-gray-500">
+    <div v-if="loading" class="py-4 text-center text-sm text-[var(--muted-text)]">
       加载中…
     </div>
     <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -165,18 +165,18 @@ onMounted(load)
       </div>
     </div>
 
-    <p class="mt-2 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+    <p class="mt-2 text-xs text-[var(--muted-text)] leading-relaxed">
       QQ / 163 邮箱需要在网页端开启 SMTP 服务并生成“授权码”；587 端口请关闭 SSL。
     </p>
 
-    <div v-if="message" class="mt-3 rounded-md bg-green-50 px-3 py-2 text-xs text-green-700 dark:bg-green-900/20 dark:text-green-300">
+    <div v-if="message" class="mt-3 rounded-md bg-[var(--ui-success-soft)] px-3 py-2 text-xs text-[var(--ui-success)]">
       {{ message }}
     </div>
-    <div v-if="error" class="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-900/20 dark:text-red-300">
+    <div v-if="error" class="mt-3 rounded-md bg-[var(--ui-danger-soft)] px-3 py-2 text-xs text-[var(--ui-danger)]">
       {{ error }}
     </div>
 
-    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 dark:border-gray-700">
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
       <div class="flex items-center gap-2">
         <BaseInput v-model="testTo" placeholder="测试收件邮箱" type="text" />
         <BaseButton variant="secondary" size="sm" :loading="testing" @click="sendTest">

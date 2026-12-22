@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { NTab } from 'naive-ui/es/tabs'
+import type { PageTabOption } from '@/components/PageTabs.vue'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CollectionsPanel from '@/components/CollectionsPanel.vue'
 import IllustratedPanel from '@/components/IllustratedPanel.vue'
 import MutationCatalogPanel from '@/components/MutationCatalogPanel.vue'
 import PageTabs from '@/components/PageTabs.vue'
+import FarmPageHeader from '@/components/ui/FarmPageHeader.vue'
 
 type BookTab = 'crop' | 'mutant' | 'collection' | 'catalog'
+const pageTabs: PageTabOption<BookTab>[] = [
+  { value: 'crop', label: '作物图鉴', icon: 'i-carbon-sprout' },
+  { value: 'mutant', label: '超变图鉴', icon: 'i-carbon-gem' },
+  { value: 'collection', label: '藏品', icon: 'i-carbon-trophy' },
+  { value: 'catalog', label: '变异宝典', icon: 'i-carbon-catalog' },
+]
 const route = useRoute()
 const router = useRouter()
 const currentTab = computed<BookTab>({
@@ -18,20 +25,8 @@ const currentTab = computed<BookTab>({
 
 <template>
   <div class="page-stack">
-    <PageTabs v-model:value="currentTab">
-      <NTab name="crop">
-        <span class="inline-flex items-center gap-2"><span class="i-carbon-sprout" />作物图鉴</span>
-      </NTab>
-      <NTab name="mutant">
-        <span class="inline-flex items-center gap-2"><span class="i-carbon-gem" />超变图鉴</span>
-      </NTab>
-      <NTab name="collection">
-        <span class="inline-flex items-center gap-2"><span class="i-carbon-trophy" />藏品</span>
-      </NTab>
-      <NTab name="catalog">
-        <span class="inline-flex items-center gap-2"><span class="i-carbon-catalog" />变异宝典</span>
-      </NTab>
-    </PageTabs>
+    <FarmPageHeader title="图鉴" description="作物、超变与藏品，都记在这里。" icon="i-carbon-book" />
+    <PageTabs v-model:value="currentTab" :tabs="pageTabs" />
     <CollectionsPanel v-if="currentTab === 'collection'" />
     <MutationCatalogPanel v-else-if="currentTab === 'catalog'" />
     <IllustratedPanel v-else :book-type="currentTab" />

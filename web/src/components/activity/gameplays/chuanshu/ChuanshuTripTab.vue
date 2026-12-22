@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TravelActivityDto, TravelDogDto, TravelFoodDto, TravelInviteDto, TravelLetterLogDto } from '@/stores/travel'
 import { computed, onUnmounted, ref, watch } from 'vue'
+import RangeSlider from '@/components/ui/RangeSlider.vue'
 import { travelAsset } from './assets'
 
 const props = defineProps<{
@@ -1145,14 +1146,13 @@ function submitInvite() {
           <div class="buy__stepper">
             <button type="button" :disabled="buyCount <= 1" @click="buyCount = Math.max(1, buyCount - 1)">−</button>
             <span class="buy__track">
-              <input
-                v-model.number="buyCount"
-                type="range"
-                min="1"
+              <RangeSlider
+                v-model="buyCount"
+                :min="1"
                 :max="buyMax"
-                step="1"
+                :step="1"
                 :aria-label="`购买数量，最多 ${buyMax} 份`"
-              >
+              />
             </span>
             <button type="button" :disabled="buyCount >= buyMax" @click="buyCount = Math.min(buyMax, buyCount + 1)">＋</button>
             <button type="button" class="buy__max" @click="buyCount = buyMax">最多</button>
@@ -3208,10 +3208,6 @@ function submitInvite() {
   flex: 1;
   display: flex;
   align-items: center;
-}
-.buy__track input {
-  width: 100%;
-  accent-color: var(--ui-primary);
 }
 .buy__sum {
   display: flex;

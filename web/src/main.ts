@@ -1,18 +1,25 @@
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import { getApiErrorMessage } from '@/api'
+import { vGlideTooltip } from '@/directives/glide-tooltip'
 import { useToastStore } from '@/stores/toast'
 import App from './App.vue'
 import router from './router'
 import '@unocss/reset/tailwind.css'
 import 'virtual:uno.css'
 import './style.css'
+import './styles/evolution-design.css'
+import './styles/game-design.css'
+import './styles/liquid-glass.css'
+import './styles/glide-tooltip.css'
 
 const app = createApp(App)
 const pinia = createPinia()
 
 app.use(pinia)
 app.use(router)
+// 图标按钮的滑行提示：v-glide-tooltip="文案"，页面底部用 v-glide-tooltip:bottom
+app.directive('glide-tooltip', vGlideTooltip)
 
 // Global Error Handling
 const toast = useToastStore()

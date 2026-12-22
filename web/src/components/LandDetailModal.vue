@@ -54,10 +54,10 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
       <div class="land-detail-bubble" role="dialog" aria-modal="true" aria-label="土地等级与升级条件">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <div class="text-[10px] text-gray-400">
+            <div class="text-[10px] text-[var(--muted-text)]">
               土地 #{{ land.id }}
             </div>
-            <div class="truncate text-sm text-gray-900 font-bold dark:text-gray-100">
+            <div class="truncate text-sm text-[var(--theme-text)] font-bold">
               土地等级 / 升级条件
             </div>
           </div>
@@ -82,7 +82,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
           <div class="bubble-cell mt-2">
             <table class="land-detail-metrics">
               <thead>
-                <tr class="text-[10px] text-gray-400">
+                <tr class="text-[10px] text-[var(--muted-text)]">
                   <th>土地加成</th><th>{{ info.current ? '当前' : '解锁后' }}</th><th v-if="info.current && info.next">
                     升级后
                   </th>
@@ -90,25 +90,25 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
               </thead>
               <tbody>
                 <tr v-for="row in metrics" :key="row.key" class="text-[11px]">
-                  <th class="text-[10px] text-gray-500 font-medium dark:text-gray-400">
+                  <th class="text-[10px] text-[var(--muted-text)] font-medium">
                     {{ row.label }}
                   </th>
                   <td class="tabular-nums font-semibold">
                     {{ metric(info.current || info.next, row.key, row.unit) }}
                   </td>
                   <td v-if="info.current && info.next" class="tabular-nums font-semibold" :class="{ 'land-detail-improved': info.next[row.key] > info.current[row.key] }">
-                    {{ metric(info.next, row.key, row.unit) }}<span v-if="info.next[row.key] > info.current[row.key]" class="text-emerald-600" aria-label="提升"> ↑</span>
+                    {{ metric(info.next, row.key, row.unit) }}<span v-if="info.next[row.key] > info.current[row.key]" class="text-[var(--ui-success)]" aria-label="提升"> ↑</span>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div v-if="info.mode === 'max'" class="mt-2 rounded-lg bg-emerald-50 px-2 py-1.5 text-center text-[10px] text-emerald-700 font-semibold dark:bg-emerald-950/30 dark:text-emerald-300">
+          <div v-if="info.mode === 'max'" class="mt-2 rounded-lg bg-[var(--ui-success-soft)] px-2 py-1.5 text-center text-[10px] text-[var(--ui-success)] font-semibold">
             当前已满级
           </div>
           <section v-else class="bubble-cell land-detail-requirements mt-2">
-            <h3 class="mb-1 text-[10px] text-gray-400 font-semibold">
+            <h3 class="mb-1 text-[10px] text-[var(--muted-text)] font-semibold">
               {{ info.mode === 'unlock' ? '解锁条件' : '升级条件' }}
             </h3>
             <div v-if="info.needLevel !== null" class="land-detail-condition">
@@ -142,7 +142,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
             </p>
           </section>
         </template>
-        <p v-else class="mt-2 text-[11px] text-gray-400">
+        <p v-else class="mt-2 text-[11px] text-[var(--muted-text)]">
           土地详情暂未获取，请刷新农场。
         </p>
       </div>
@@ -161,7 +161,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgb(15 23 42 / 0.18);
+  background: rgba(9, 19, 31, 0.4);
 }
 
 .land-detail-bubble {
@@ -169,17 +169,17 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
   padding: 12px;
-  border: 1px solid rgb(226 232 240);
+  border: 1px solid var(--surface-border);
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.98);
-  color: #334155;
+  background: var(--surface-1);
+  color: var(--theme-text);
   text-align: left;
-  box-shadow: 0 14px 32px rgb(15 23 42 / 0.24);
+  box-shadow: var(--surface-shadow);
 }
 
 .bubble-cell {
   border-radius: 8px;
-  background: rgb(249 250 251 / 1);
+  background: var(--surface-2);
   padding: 8px;
 }
 
@@ -191,13 +191,13 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  color: #94a3b8;
+  color: var(--muted-text);
   font-size: 12px;
 }
 
 .bubble-close:hover {
-  background: rgb(241 245 249 / 1);
-  color: #334155;
+  background: var(--surface-3);
+  color: var(--theme-text);
 }
 
 .land-detail-levels {
@@ -248,7 +248,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
 
 .land-detail-metrics thead th {
   padding-bottom: 5px;
-  border-bottom: 1px solid rgb(226 232 240);
+  border-bottom: 1px solid var(--surface-border);
 }
 
 .land-detail-condition {
@@ -257,7 +257,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   justify-content: space-between;
   gap: 6px;
   margin-top: 5px;
-  color: #64748b;
+  color: var(--muted-text);
   font-size: 10px;
 }
 
@@ -273,55 +273,16 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   gap: 6px;
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 1px dashed rgb(226 232 240);
+  border-top: 1px dashed var(--surface-border);
   font-size: 11px;
 }
 
 .land-detail-improved {
-  color: #059669;
+  color: var(--ui-teal);
 }
 
 .land-detail-missing {
-  color: #c87138;
-}
-
-:global(.dark) .land-detail-layer {
-  background: rgb(2 6 23 / 0.5);
-}
-
-:global(.dark) .land-detail-bubble {
-  border-color: #475569;
-  background: rgb(31 41 55 / 0.98);
-  color: #e5e7eb;
-}
-
-:global(.dark) .bubble-cell {
-  background: rgb(15 23 42 / 0.6);
-}
-
-:global(.dark) .bubble-close:hover {
-  background: rgb(51 65 85 / 1);
-  color: #e5e7eb;
-}
-
-:global(.dark) .land-detail-metrics thead th {
-  border-bottom-color: #475569;
-}
-
-:global(.dark) .land-detail-condition {
-  color: #94a3b8;
-}
-
-:global(.dark) .land-detail-cost {
-  border-top-color: #475569;
-}
-
-:global(.dark) .land-detail-improved {
-  color: #34d399;
-}
-
-:global(.dark) .land-detail-missing {
-  color: #fb923c;
+  color: var(--ui-warning);
 }
 
 @media (max-width: 640px) {

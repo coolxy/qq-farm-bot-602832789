@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { ActivityDirectoryItemDto } from '@/stores/activity-center'
-import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import api from '@/api'
 import { activityHasGameplay } from '@/components/activity/gameplays'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { useAccountStore } from '@/stores/account'
 import { normalizeActivityDirectory, useActivityCenterStore } from '@/stores/activity-center'
 import { createRequestGuard } from '@/utils/request-guard'
@@ -327,13 +327,13 @@ function openActivity(activity: ActivityDirectoryItemDto) {
 <template>
   <section class="activity-picker page-stack">
     <div class="page-toolbar">
-      <span class="text-sm text-gray-500">{{ pickerSummary }}</span>
-      <NButton :loading="loading" :disabled="!currentAccountId" @click="load(true)">
+      <span class="text-sm text-[var(--muted-text)]">{{ pickerSummary }}</span>
+      <BaseButton variant="secondary" :loading="loading" :disabled="!currentAccountId" @click="load(true)">
         <template #icon>
           <span class="i-carbon-renew" />
         </template>
         刷新
-      </NButton>
+      </BaseButton>
     </div>
     <div v-if="!currentAccountId" class="picker-state">
       <div class="i-carbon-user-avatar" />
@@ -773,31 +773,31 @@ function openActivity(activity: ActivityDirectoryItemDto) {
   justify-content: flex-start;
   gap: 0;
   padding: 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--ui-radius-inner);
   color: var(--ui-ink);
   text-align: left;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-sm);
+  background: var(--surface-1);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   cursor: pointer;
   appearance: none;
 }
 
 .activity-entry--supported:hover {
-  border-color: rgba(67, 141, 99, 0.3);
-  box-shadow: var(--ui-shadow-md);
-  transform: translateY(-1px);
+  border-color: var(--theme-primary);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  transform: translateY(-2px);
 }
 
 .activity-entry--upcoming {
-  border-color: rgba(186, 125, 27, 0.3);
+  border-color: var(--ui-warning);
 }
 
 .activity-entry--ended {
-  border-color: rgba(89, 102, 97, 0.18);
-  background: var(--ui-surface-soft);
-
-  background: color-mix(in srgb, var(--ui-surface-soft) 70%, transparent);
+  border-color: var(--surface-border);
+  background: var(--surface-3);
 }
 
 .activity-entry:disabled {
@@ -833,7 +833,7 @@ function openActivity(activity: ActivityDirectoryItemDto) {
 
 .activity-entry__status {
   padding: 3px 8px;
-  border: 1px solid rgba(67, 141, 99, 0.18);
+  border: 1px solid color-mix(in srgb, var(--ui-primary) 18%, transparent);
   border-radius: 999px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);

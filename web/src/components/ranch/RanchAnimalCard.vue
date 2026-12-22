@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { computed, ref, watch } from 'vue'
 import RanchFeedMenu from '@/components/ranch/RanchFeedMenu.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 
 /** 单只动物：与农场土地卡同一套结构（顶部标签 / 图 / 名称 / 状态 / 进度条），可选底部操作。 */
 const props = withDefaults(defineProps<{
@@ -102,30 +102,30 @@ const growthText = computed(() => {
     <div v-else class="pen__rounds" aria-hidden="true" />
 
     <footer v-if="actionable" class="pen__foot">
-      <NButton v-if="friend" size="tiny" type="primary" secondary :disabled="disabled || !animal.canStroke" :aria-label="`抚摸${animal.name}，${pen}第${animal.slot}栏`" @click="emit('stroke')">
+      <BaseButton v-if="friend" variant="secondary" size="sm" :disabled="disabled || !animal.canStroke" :aria-label="`抚摸${animal.name}，${pen}第${animal.slot}栏`" @click="emit('stroke')">
         {{ animal.stroked ? '已抚摸' : animal.canStroke ? '抚摸' : '不可抚摸' }}
-      </NButton>
-      <NButton v-else-if="animal.canHarvest" size="tiny" type="primary" :disabled="disabled" @click="emit('harvest')">
+      </BaseButton>
+      <BaseButton v-else-if="animal.canHarvest" size="sm" :disabled="disabled" @click="emit('harvest')">
         收获
-      </NButton>
-      <NButton v-else-if="animal.canProduce" size="tiny" type="primary" secondary :disabled="disabled" @click="emit('produce')">
+      </BaseButton>
+      <BaseButton v-else-if="animal.canProduce" variant="secondary" size="sm" :disabled="disabled" @click="emit('produce')">
         生产
-      </NButton>
+      </BaseButton>
       <RanchFeedMenu v-else-if="animal.canFeed" v-slot="{ unavailable }" :buckets="buckets" :limited-can-used="animal.limitedCanUsed" :disabled="disabled" @feed="(type, produce) => emit('feed', type, produce)">
-        <NButton size="tiny" secondary aria-haspopup="menu" :disabled="unavailable" :title="unavailable && !disabled ? '可用罐头不足或本轮已使用' : undefined">
+        <BaseButton variant="secondary" size="sm" aria-haspopup="menu" :disabled="unavailable" :title="unavailable && !disabled ? '可用罐头不足或本轮已使用' : undefined">
           <span class="i-carbon-flash mr-0.5" aria-hidden="true" />喂养
-        </NButton>
+        </BaseButton>
       </RanchFeedMenu>
       <span v-else class="pen__idle">成长中</span>
-      <NButton v-if="!friend && animal.canRelease" size="tiny" quaternary :disabled="disabled" :aria-label="`放生${animal.name}，${pen}第${animal.slot}栏`" @click="emit('release')">
+      <BaseButton v-if="!friend && animal.canRelease" variant="ghost" size="sm" :disabled="disabled" :aria-label="`放生${animal.name}，${pen}第${animal.slot}栏`" @click="emit('release')">
         放生
-      </NButton>
+      </BaseButton>
     </footer>
   </article>
 </template>
 
 <style scoped>
-/* 卡面用干草色，与农场普通土地同一色系；巨大动物换成金色。 */
+/* 卡面走玻璃；干草色与金色只留给角标与标签，巨大动物仍是金色。 */
 .pen {
   --pen-bg: #fbf8f1;
   --pen-line: #e6dbc2;
@@ -138,11 +138,13 @@ const growthText = computed(() => {
   flex-direction: column;
   align-items: center;
   padding: 8px 10px 10px;
-  border: 1px solid var(--pen-line);
-  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--ui-radius-inner);
   color: var(--ui-ink);
-  background: var(--pen-bg);
-  box-shadow: 0 1px 2px rgba(45, 66, 52, 0.05);
+  background: var(--surface-1);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
@@ -156,14 +158,10 @@ const growthText = computed(() => {
 }
 
 .pen--ripe {
-  border-color: var(--ui-primary);
-
   border-color: color-mix(in srgb, var(--ui-primary) 55%, var(--pen-line));
 }
 
 .pen--blocked {
-  border-color: var(--ui-warning);
-
   border-color: color-mix(in srgb, var(--ui-warning) 60%, var(--pen-line));
 }
 

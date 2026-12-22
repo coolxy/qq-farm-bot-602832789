@@ -41,7 +41,7 @@ const progress = computed(() => {
   <section aria-label="牧场统计" class="ui-card rounded-2xl p-4 lg:p-5">
     <dl class="grid grid-cols-2 gap-x-5 gap-y-3 md:grid-cols-4">
       <div class="col-span-2">
-        <dt class="text-xs text-gray-500 dark:text-gray-400">
+        <dt class="text-xs text-[var(--muted-text)]">
           牧场经验
         </dt>
         <dd v-if="progress" class="mt-1">
@@ -56,7 +56,7 @@ const progress = computed(() => {
         </dd>
       </div>
       <div v-for="item in balances" :key="item.id">
-        <dt class="text-xs text-gray-500 dark:text-gray-400">
+        <dt class="text-xs text-[var(--muted-text)]">
           {{ item.name }}余额
         </dt>
         <dd class="mt-1 tabular-nums font-semibold">
@@ -64,6 +64,6 @@ const progress = computed(() => {
         </dd>
       </div>
     </dl>
-    <DailyEarningsPanel ranch :data="daily" class="mt-4 border-t border-gray-100 pt-4 dark:border-gray-700" />
+    <DailyEarningsPanel ranch :data="daily" class="mt-4 border-t border-[var(--surface-border)] pt-4" />
   </section>
 </template>

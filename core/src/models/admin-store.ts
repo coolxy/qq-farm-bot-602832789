@@ -99,8 +99,8 @@ function validateAdmin(username: string, password: string, ip: string = 'unknown
     if (username !== current.username || !security.verifyPassword(password, current.password)) {
         const attempt = security.recordFailedAttempt();
         return attempt.locked
-            ? { error: 'locked', message: attempt.message }
-            : { error: 'invalid_credentials', message: `用户名或密码错误，剩余尝试次数: ${attempt.remainingAttempts}` };
+            ? { error: 'locked', message: attempt.message, remainingMs: attempt.remainingMs }
+            : { error: 'invalid_credentials', message: `用户名或密码错误，剩余尝试次数: ${attempt.remainingAttempts}`, remainingAttempts: attempt.remainingAttempts };
     }
 
     security.clearFailedAttempts();

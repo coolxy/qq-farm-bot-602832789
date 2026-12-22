@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" fill="none">
+  <path d="M10 12h100v28l-12 10V40H22v10L10 40z" fill="var(--theme-primary)" stroke="var(--game-stroke)" stroke-width="3" stroke-linejoin="round" />
+  <path d="M22 12v28M98 12v28" stroke="var(--game-stroke)" stroke-width="2" opacity=".45" />
+</svg>

@@ -16,12 +16,12 @@ withDefaults(defineProps<{
 }>(), { tone: 'green' })
 
 const toneClass: Record<string, string> = {
-  green: 'bg-green-50 text-green-600 dark:bg-green-900/25 dark:text-green-400',
-  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-900/25 dark:text-amber-400',
-  blue: 'bg-blue-50 text-blue-600 dark:bg-blue-900/25 dark:text-blue-400',
-  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-900/25 dark:text-violet-400',
-  sky: 'bg-sky-50 text-sky-600 dark:bg-sky-900/25 dark:text-sky-400',
-  rose: 'bg-rose-50 text-rose-600 dark:bg-rose-900/25 dark:text-rose-400',
+  green: 'bg-[var(--ui-success-soft)] text-[var(--ui-success)]',
+  amber: 'bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]',
+  blue: 'bg-[var(--ui-blue-soft)] text-[var(--ui-blue)]',
+  violet: 'bg-[var(--ui-violet-soft)] text-[var(--ui-violet)]',
+  sky: 'bg-[var(--ui-blue-soft)] text-[var(--ui-blue)]',
+  rose: 'bg-[var(--ui-danger-soft)] text-[var(--ui-danger)]',
 }
 </script>
 
@@ -32,10 +32,10 @@ const toneClass: Record<string, string> = {
         <span class="text-xl" :class="icon" />
       </div>
       <div class="min-w-0 flex-1">
-        <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+        <h4 class="text-base text-[var(--theme-text)] font-bold">
           {{ title }}
         </h4>
-        <p v-if="subtitle" class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+        <p v-if="subtitle" class="mt-0.5 text-xs text-[var(--muted-text)]">
           {{ subtitle }}
         </p>
       </div>

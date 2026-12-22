@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { BuyDialogItem } from '@/components/commerce/ShopBuyDialog.vue'
 import type { ActivityPetDto, PetShopGoodsDto } from '@/stores/commerce'
-import { NButton } from 'naive-ui/es/button'
 import { NCard } from 'naive-ui/es/card'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
 import RarityStars from '@/components/commerce/RarityStars.vue'
 import ShopBuyDialog from '@/components/commerce/ShopBuyDialog.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useCommerceStore } from '@/stores/commerce'
@@ -89,9 +89,9 @@ onMounted(load)
             装扮皮肤 · 品质星级 · 货币图标 · 活动限时获取 · 数据来自游戏实时读取
           </div>
         </div>
-        <NButton size="small" :loading="petDecorLoading" :disabled="!currentAccountId" @click="load">
+        <BaseButton variant="secondary" size="sm" :loading="petDecorLoading" :disabled="!currentAccountId" @click="load">
           刷新
-        </NButton>
+        </BaseButton>
       </div>
     </NCard>
 
@@ -130,12 +130,9 @@ onMounted(load)
             <span v-if="g.owned" class="owned">✓ 已拥有</span>
             <span v-else-if="!g.unlocked" class="locked">未解锁</span>
           </div>
-          <NButton
-            v-if="!g.owned && g.unlocked" size="tiny" type="primary" class="pet-item__buy"
-            :disabled="!!purchasingGoodsId" :loading="purchasingGoodsId === g.id" @click="openBuy(g)"
-          >
+          <BaseButton v-if="!g.owned && g.unlocked" size="sm" class="pet-item__buy" :disabled="!!purchasingGoodsId" :loading="purchasingGoodsId === g.id" @click="openBuy(g)">
             购买
-          </NButton>
+          </BaseButton>
         </div>
       </div>
     </NCard>
@@ -187,8 +184,8 @@ onMounted(load)
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 12px;
-  color: #2a9d4b;
-  background: rgba(42, 157, 75, 0.1);
+  color: var(--theme-primary);
+  background: color-mix(in srgb, var(--theme-primary) 10%, transparent);
 }
 .petshop-section {
   margin-bottom: 12px;
@@ -204,13 +201,13 @@ onMounted(load)
   align-items: center;
   gap: 5px;
   padding: 10px 6px;
-  border: 1px solid var(--ui-divider, rgba(128, 128, 128, 0.2));
+  border: 1px solid var(--surface-border);
   border-radius: 10px;
   text-align: center;
 }
 .pet-item--owned {
-  border-color: #2a9d4b;
-  background: rgba(42, 157, 75, 0.08);
+  border-color: var(--theme-primary);
+  background: color-mix(in srgb, var(--theme-primary) 8%, transparent);
 }
 .pet-item__name {
   font-size: 12px;
@@ -235,11 +232,11 @@ onMounted(load)
   font-size: 11px;
 }
 .pet-item__tag .owned {
-  color: #2a9d4b;
+  color: var(--theme-primary);
   font-weight: 600;
 }
 .pet-item__tag .locked {
-  color: #b25c5c;
+  color: var(--ui-danger);
 }
 .pet-item__buy {
   margin-top: 2px;

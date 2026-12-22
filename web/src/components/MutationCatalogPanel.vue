@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { getApiErrorMessage } from '@/api'
@@ -7,6 +6,7 @@ import CollectionRulesPopover from '@/components/CollectionRulesPopover.vue'
 import BookSection from '@/components/illustrated/BookSection.vue'
 import BookTile from '@/components/illustrated/BookTile.vue'
 import BookToolbar from '@/components/illustrated/BookToolbar.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { vLazySrc } from '@/directives/lazy-src'
 
@@ -65,9 +65,9 @@ onMounted(load)
 <template>
   <div class="book-page">
     <EmptyState v-if="error" title="变异宝典读取失败" :description="error" tone="error" icon="i-carbon-warning-alt">
-      <NButton secondary @click="load">
+      <BaseButton variant="secondary" @click="load">
         重新读取
-      </NButton>
+      </BaseButton>
     </EmptyState>
     <div v-else-if="loading && !catalog" class="book-loading" role="status" aria-label="正在读取变异宝典">
       <span class="i-svg-spinners-90-ring-with-bg" />
@@ -101,9 +101,9 @@ onMounted(load)
       <template v-else>
         <div class="mutation-intro">
           <span><span class="i-carbon-information" aria-hidden="true" /> 种在蓝晶土地上的作物有概率变异为藏品，各系列概率与保底次数见标题旁的问号。</span>
-          <NButton size="small" secondary @click="router.replace({ query: { tab: 'collection' } })">
+          <BaseButton variant="secondary" size="sm" @click="router.replace({ query: { tab: 'collection' } })">
             查看我的藏品
-          </NButton>
+          </BaseButton>
         </div>
         <BookSection
           v-for="entry in series"

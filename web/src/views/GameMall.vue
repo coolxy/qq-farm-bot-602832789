@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import type { PageTabOption } from '@/components/PageTabs.vue'
 import { useIntervalFn } from '@vueuse/core'
-import { NTab } from 'naive-ui/es/tabs'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -10,6 +10,7 @@ import MysteryArrivalBanner from '@/components/commerce/MysteryArrivalBanner.vue
 import MysteryShopPanel from '@/components/commerce/MysteryShopPanel.vue'
 import RareShopPanel from '@/components/commerce/RareShopPanel.vue'
 import PageTabs from '@/components/PageTabs.vue'
+import FarmPageHeader from '@/components/ui/FarmPageHeader.vue'
 import { useAccountStore } from '@/stores/account'
 import { useCommerceStore } from '@/stores/commerce'
 
@@ -39,6 +40,12 @@ const activeTab = computed<MallTab>(() => {
   return typeof tab === 'string' && (TAB_KEYS as string[]).includes(tab) ? tab as MallTab : DEFAULT_TAB
 })
 const purchasing = computed(() => purchasingGoodsId.value !== null || mysteryPurchasing.value || rareRefreshing.value || rarePurchasingIndex.value !== null)
+const pageTabs = computed<PageTabOption<MallTab>[]>(() => tabs.map(tab => ({
+  value: tab.key,
+  label: tab.label,
+  icon: tab.icon,
+  disabled: purchasing.value && activeTab.value !== tab.key,
+})))
 
 // 旧链接兼容：宠物商店已合并进「宠物 → 宠物装扮」页签（本地无「个人 → 宠物」子页），自动跳转过去。
 watch(() => route.query.tab, (tab) => {
@@ -75,14 +82,8 @@ useIntervalFn(() => {
 
 <template>
   <div class="mall-page page-stack">
-    <PageTabs :value="activeTab" @update:value="selectTab">
-      <NTab v-for="tab in tabs" :key="tab.key" :name="tab.key" :disabled="purchasing && activeTab !== tab.key">
-        <span class="inline-flex items-center gap-2">
-          <span :class="tab.icon" />
-          {{ tab.label }}
-        </span>
-      </NTab>
-    </PageTabs>
+    <FarmPageHeader title="游戏商城" description="神秘商人、限时商店与道具，一处买齐。" icon="i-carbon-shopping-bag" />
+    <PageTabs :value="activeTab" :tabs="pageTabs" @update:value="selectTab" />
 
     <MysteryArrivalBanner @go="selectTab('mystery')" />
 

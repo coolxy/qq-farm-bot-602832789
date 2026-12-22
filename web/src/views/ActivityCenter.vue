@@ -210,13 +210,13 @@ onUnmounted(() => {
   min-height: calc(100dvh - 72px);
   overflow: auto;
   padding: 24px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--ui-radius-card);
   color: var(--ui-ink);
-  background: var(--ui-surface-solid);
-
-  background: color-mix(in srgb, var(--ui-surface-solid) 58%, transparent);
-  box-shadow: var(--ui-shadow-sm);
+  background: var(--surface-1);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 .picker-back {
@@ -228,10 +228,11 @@ onUnmounted(() => {
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--ui-border);
-  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
   color: var(--ui-primary);
-  background: var(--ui-surface);
+  background: var(--glass-fill-strong);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
   line-height: 0;
   cursor: pointer;
 }
@@ -260,6 +261,7 @@ onUnmounted(() => {
 .picker-heading h1 {
   margin: 3px 0 0;
   color: var(--ui-ink);
+  font-family: var(--font-display);
   font-size: 27px;
   letter-spacing: 0;
 }
@@ -342,31 +344,31 @@ onUnmounted(() => {
   justify-content: flex-start;
   gap: 0;
   padding: 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--ui-radius-inner);
   color: var(--ui-ink);
   text-align: left;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-sm);
+  background: var(--surface-1);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   cursor: pointer;
   appearance: none;
 }
 
 .activity-entry--supported:hover {
-  border-color: rgba(67, 141, 99, 0.3);
-  box-shadow: var(--ui-shadow-md);
-  transform: translateY(-1px);
+  border-color: var(--theme-primary);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  transform: translateY(-2px);
 }
 
 .activity-entry--upcoming {
-  border-color: rgba(186, 125, 27, 0.3);
+  border-color: var(--ui-warning);
 }
 
 .activity-entry--ended {
-  border-color: rgba(89, 102, 97, 0.18);
-  background: var(--ui-surface-soft);
-
-  background: color-mix(in srgb, var(--ui-surface-soft) 70%, transparent);
+  border-color: var(--surface-border);
+  background: var(--surface-3);
 }
 
 .activity-entry:disabled {
@@ -402,7 +404,7 @@ onUnmounted(() => {
 
 .activity-entry__status {
   padding: 3px 8px;
-  border: 1px solid rgba(67, 141, 99, 0.18);
+  border: 1px solid color-mix(in srgb, var(--ui-primary) 18%, transparent);
   border-radius: 999px;
   color: var(--ui-primary);
   background: var(--ui-primary-soft);
@@ -478,14 +480,14 @@ onUnmounted(() => {
   inset: calc(110px + env(safe-area-inset-top)) 24px 24px 260px;
   overflow-x: hidden;
   overflow-y: auto;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-surface-solid);
-
-  background: color-mix(in srgb, var(--ui-surface-solid) 54%, transparent);
+  background: var(--surface-1);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(67, 141, 99, 0.35) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ui-primary) 35%, transparent) transparent;
 }
 
 .activity-message {
@@ -557,7 +559,7 @@ onUnmounted(() => {
 .activity-spinner {
   width: 43px;
   height: 43px;
-  border: 3px solid rgba(67, 141, 99, 0.18);
+  border: 3px solid color-mix(in srgb, var(--ui-primary) 18%, transparent);
   border-top-color: var(--ui-primary);
   border-radius: 50%;
   animation: spin 0.85s linear infinite;

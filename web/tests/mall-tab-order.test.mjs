@@ -22,7 +22,7 @@ test('调整顺序后路由判定与面板绑定保持完整', () => {
   assert.deepEqual(routeKeys, tabKeys, 'activeTab 白名单覆盖全部页签，游戏商城不会被弹回默认页')
   assert.match(mall, /<MysteryShopPanel v-if="activeTab === 'mystery'" \/>/)
   assert.match(mall, /<MallCatalogPanel v-else :slot-type=/)
-  assert.match(mall, /<NTab v-for="tab in tabs" :key="tab\.key" :name="tab\.key"/, '页签仍按数组顺序渲染')
+  assert.match(mall, /const pageTabs = computed<PageTabOption<MallTab>\[\]>\(\(\) => tabs\.map\(/, '页签仍按数组顺序渲染')
   assert.match(mall, /const DEFAULT_TAB: MallTab = 'mall'/, '直接打开商城时默认游戏商城')
   assert.match(mall, /tab === DEFAULT_TAB \? undefined : tab/, '默认页签不写 query')
   assert.match(mall, /\(TAB_KEYS as string\[\]\)\.includes\(tab\)/, '按完整白名单识别 query')

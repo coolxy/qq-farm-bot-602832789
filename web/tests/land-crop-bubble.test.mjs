@@ -99,10 +99,12 @@ test('二级土地等级弹窗尺寸与设计风格与一级气泡一致', () =>
   assert.match(landDetailModal, /@media \(max-width: 640px\)/)
   assert.match(landDetailModal, /min\(260px, calc\(100vw - 24px\)\)/, '窄屏留白与一级相同')
 
-  const darkPrimary = rule(bubble, ':global(.dark) .land-bubble')
-  const darkSecondary = rule(landDetailModal, ':global(.dark) .land-detail-bubble')
-  for (const prop of ['border-color', 'background', 'color'])
-    assert.equal(decl(darkSecondary, prop), decl(darkPrimary, prop), `暗色 ${prop} 必须与一级气泡一致`)
+  // 两级气泡都走主题令牌：亮/暗与八套配色由令牌决定，不再各自硬编码一份暗色。
+  assert.match(primary, /border:\s*1px solid var\(--surface-border\)/, '边框要跟主题走')
+  assert.match(primary, /background:\s*var\(--surface-1\)/, '底色要跟主题走')
+  assert.match(primary, /color:\s*var\(--theme-text\)/, '文字要跟主题走')
+  for (const source of [bubble, landDetailModal])
+    assert.doesNotMatch(source, /:global\(\.dark\) \.land-(?:bubble|detail-bubble)/, '暗色不再单独硬编码')
 
   // 内部卡片与关闭按钮也沿用一级的小尺寸风格。
   assert.match(rule(landDetailModal, '.bubble-cell'), /border-radius:\s*8px/)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useElementSize, useIntervalFn } from '@vueuse/core'
-import { NButton } from 'naive-ui/es/button'
 import { computed, ref, watch } from 'vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 
 const { state, busy, selectionOnly = false } = defineProps<{ state: any, busy: boolean, selectionOnly?: boolean }>()
 const emit = defineEmits<{ navigate: [page: string], operation: [action: string, input: any], confirmation: [value: any] }>()
@@ -60,9 +60,9 @@ function confirm() {
     </div>
     <footer class="work-options__foot">
       <span>本班次剩余 <b>{{ state.work.interact_done ? 0 : chances }}/{{ shift?.interact_limit || 0 }}</b> 次</span>
-      <NButton type="primary" :disabled="busy || !canInteract || !choice?.ready" @click="confirm">
+      <BaseButton :disabled="busy || !canInteract || !choice?.ready" @click="confirm">
         确认选择
-      </NButton>
+      </BaseButton>
     </footer>
   </div>
 
@@ -134,9 +134,9 @@ function confirm() {
       </div>
 
       <footer v-if="shift" class="work-card__foot">
-        <NButton type="primary" :disabled="busy" @click="emit('navigate', 'workItems')">
+        <BaseButton :disabled="busy" @click="emit('navigate', 'workItems')">
           工作事项
-        </NButton>
+        </BaseButton>
       </footer>
     </section>
 
@@ -145,9 +145,9 @@ function confirm() {
         <h3 id="work-records-title">
           兼职记录<small>{{ state.work.slips?.length || 0 }}</small>
         </h3>
-        <NButton size="small" type="primary" :disabled="busy || !hasPendingWages" @click="emit('operation', 'wages', {})">
+        <BaseButton size="sm" :disabled="busy || !hasPendingWages" @click="emit('operation', 'wages', {})">
           领取工资
-        </NButton>
+        </BaseButton>
       </header>
       <ul v-if="state.work.slips?.length" class="work-records custom-scrollbar" tabindex="0" aria-label="兼职记录列表">
         <li v-for="slip in state.work.slips" :key="slip.shift_id" class="work-record">

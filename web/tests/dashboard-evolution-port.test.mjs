@@ -57,8 +57,9 @@ test('概览核心组件与 evolution 源文件逐字一致（路径与冒险场
     .replace(/\s+</g, '<')
     .replace(/\s+/g, ' ')
     .trim()
+  // CheckCountdowns.vue 已按 Lucian #426 重做（三段滚动数字），不再与 evolution 逐字一致；
+  // 它的行为契约由下方「下次检查倒计时按 evolution 四路显示」那条测试继续钉住。
   for (const relative of [
-    'CheckCountdowns.vue',
     'DailyEarnings.vue',
     'SessionRuntimeStatus.vue',
     'overview/FarmHeader.vue',
@@ -102,6 +103,11 @@ test('下次检查倒计时按 evolution 四路显示，未登录 / 关闭 / 调
     assert.match(countdowns, new RegExp(text), `缺少文案 ${text}`)
   assert.match(countdowns, /store\.currentStatusReady \? store\.status : null/, '倒计时要等当前账号状态就绪')
   assert.match(countdowns, /store\.statusReceivedAt/, '按状态接收时刻本地推进倒计时')
+  // Lucian #426：三格滚动数字；非时间类状态文案（已关闭 / 等待调度 …）仍原样显示。
+  assert.match(countdowns, /<RollingDigits/, '三格倒计时用滚动数字')
+  assert.match(countdowns, /class="cells"/, '三格并排结构')
+  assert.match(countdowns, /splitCountdown/, '只有整串是时间时才滚动')
+  assert.match(countdowns, /cell__value--text/, '状态文案走文字分支')
 })
 
 test('连接详情：限流画像来自 status.requestProfile，农牧场名单分额按通道显示', () => {

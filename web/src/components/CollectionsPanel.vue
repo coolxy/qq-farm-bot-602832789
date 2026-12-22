@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import type { CollectionItem } from '@/stores/collections'
-import { NButton } from 'naive-ui/es/button'
 import { NCard } from 'naive-ui/es/card'
 import { NModal } from 'naive-ui/es/modal'
-import { NSelect } from 'naive-ui/es/select'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import CollectionRulesPopover from '@/components/CollectionRulesPopover.vue'
@@ -12,6 +10,8 @@ import BookOverview from '@/components/illustrated/BookOverview.vue'
 import BookSection from '@/components/illustrated/BookSection.vue'
 import BookTile from '@/components/illustrated/BookTile.vue'
 import BookToolbar from '@/components/illustrated/BookToolbar.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { vLazySrc } from '@/directives/lazy-src'
 import { useAccountStore } from '@/stores/account'
@@ -131,9 +131,9 @@ onBeforeUnmount(() => store.reset())
     <EmptyState v-if="!currentAccountId" title="请先选择账号" description="在左侧选择账号后查看藏品" icon="i-carbon-user-avatar" />
     <EmptyState v-else-if="!isConnected" title="账号未运行" description="启动账号后会读取藏品" icon="i-carbon-connection-signal-off" />
     <EmptyState v-else-if="error" title="藏品读取失败" :description="error" tone="error" icon="i-carbon-warning-alt">
-      <NButton secondary :loading="loading" @click="refresh">
+      <BaseButton variant="secondary" :loading="loading" @click="refresh">
         重新读取
-      </NButton>
+      </BaseButton>
     </EmptyState>
     <div v-else-if="loading && !data" class="book-loading" role="status" aria-label="正在读取藏品">
       <span class="i-svg-spinners-90-ring-with-bg" />
@@ -150,14 +150,14 @@ onBeforeUnmount(() => store.reset())
         :hint="data.nextRewardScore === null ? '评分奖励已全部领取' : '距下一档评分奖励'"
       >
         <template #actions>
-          <NButton secondary @click="rewardsOpen = true">
+          <BaseButton variant="secondary" @click="rewardsOpen = true">
             评分奖励
-          </NButton>
-          <NButton secondary :loading="loading" :disabled="!!pending" aria-label="刷新藏品" title="刷新藏品" @click="refresh">
+          </BaseButton>
+          <BaseButton variant="secondary" :loading="loading" :disabled="!!pending" aria-label="刷新藏品" title="刷新藏品" @click="refresh">
             <template #icon>
               <span class="i-carbon-renew" />
             </template>
-          </NButton>
+          </BaseButton>
         </template>
         <template v-if="data.currentBuffs.length">
           <span class="book-chip-label">当前加成</span>
@@ -166,7 +166,7 @@ onBeforeUnmount(() => store.reset())
       </BookOverview>
 
       <BookToolbar v-model:filter="status" v-model:query="search" :filters="statusFilters" label="藏品筛选" placeholder="搜索藏品或系列">
-        <NSelect v-model:value="seriesId" :options="seriesOptions" size="small" class="series-select" aria-label="藏品系列" />
+        <BaseSelect v-model="seriesId" :options="seriesOptions" class="series-select" aria-label="藏品系列" />
       </BookToolbar>
 
       <BookSection
@@ -243,19 +243,12 @@ onBeforeUnmount(() => store.reset())
             </li>
           </ul>
           <div class="flex justify-end gap-2">
-            <NButton v-if="selected.activated" secondary :disabled="!!pending || loading" :loading="pending === 'display'" @click="toggleDisplay">
+            <BaseButton v-if="selected.activated" variant="secondary" :disabled="!!pending || loading" :loading="pending === 'display'" @click="toggleDisplay">
               {{ selected.displayed ? '取消展示' : '展示' }}
-            </NButton>
-            <NButton
-              v-if="selected.starLevel < selected.maxStarLevel"
-              type="primary"
-              :disabled="!!pending || loading || !selected.canUpgrade"
-              :loading="pending === 'upgrade'"
-              :title="!selected.unlocked ? '未满足解锁条件' : !selected.canUpgrade ? '藏品副本不足' : ''"
-              @click="upgradeConfirmation = selected"
-            >
+            </BaseButton>
+            <BaseButton v-if="selected.starLevel < selected.maxStarLevel" :disabled="!!pending || loading || !selected.canUpgrade" :loading="pending === 'upgrade'" :title="!selected.unlocked ? '未满足解锁条件' : !selected.canUpgrade ? '藏品副本不足' : ''" @click="upgradeConfirmation = selected">
               {{ selected.activated ? '升星' : '激活' }}
-            </NButton>
+            </BaseButton>
           </div>
         </div>
       </NCard>
@@ -274,9 +267,9 @@ onBeforeUnmount(() => store.reset())
                 <img v-if="reward.image" v-lazy-src="reward.image" alt="" loading="lazy" decoding="async">{{ reward.name }} ×{{ reward.count }}
               </span>
             </div>
-            <NButton v-if="milestone.reached && !milestone.claimed" size="small" type="primary" :loading="pending === 'claim'" :disabled="!!pending || loading" title="领取全部已达标奖励" @click="operate('claim', {}, '已领取全部达标评分奖励')">
+            <BaseButton v-if="milestone.reached && !milestone.claimed" size="sm" :loading="pending === 'claim'" :disabled="!!pending || loading" title="领取全部已达标奖励" @click="operate('claim', {}, '已领取全部达标评分奖励')">
               领取
-            </NButton>
+            </BaseButton>
             <span v-else class="milestone__state">
               <span v-if="milestone.claimed" class="i-carbon-checkmark" aria-hidden="true" />{{ milestone.claimed ? '已领取' : milestone.reached ? '可领取' : '未达成' }}
             </span>

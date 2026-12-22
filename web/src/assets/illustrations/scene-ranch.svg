@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 160" preserveAspectRatio="xMidYMax slice" fill="none">
+  <rect width="480" height="160" fill="var(--scene-sky)" />
+  <circle cx="72" cy="42" r="20" fill="var(--scene-sun)" stroke="var(--game-stroke)" stroke-width="2.5" />
+  <path d="M300 50c-9 0-15-6-15-14s6-14 14-14c2-7 9-12 17-12 10 0 18 7 19 17 7 1 13 7 13 14 0 8-6 9-14 9z" fill="var(--scene-cloud)" stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M0 118c52-30 110-30 160 0 46-22 98-22 140 2 50-26 112-22 180 8v32H0z" fill="var(--scene-hill)" stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+  <g stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M330 96l44-30 44 30v46h-88z" fill="var(--theme-primary)" />
+    <rect x="358" y="110" width="32" height="32" rx="4" fill="var(--surface-1)" />
+    <path d="M358 110l32 32M390 110l-32 32" stroke-width="2" />
+  </g>
+  <path d="M0 136c70-14 140-14 210 0s140 14 210 0 40-6 60-4v28H0z" fill="var(--scene-grass)" stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <path d="M60 36c-3-13 7-24 23-22-1 14-10 24-23 22z" fill="var(--scene-grass)" stroke="var(--game-stroke)" stroke-width="3" stroke-linejoin="round" />
+  <path d="M60 36c-11-8-25-6-29 5 11 6 23 4 29-5z" fill="var(--scene-hill)" stroke="var(--game-stroke)" stroke-width="3" stroke-linejoin="round" />
+  <ellipse cx="60" cy="76" rx="34" ry="30" fill="var(--theme-primary)" stroke="var(--game-stroke)" stroke-width="3" />
+  <circle cx="47" cy="72" r="5" fill="var(--theme-on-primary)" />
+  <circle cx="73" cy="72" r="5" fill="var(--theme-on-primary)" />
+  <path d="M50 86c5 6 15 6 20 0" stroke="var(--theme-on-primary)" stroke-width="3" stroke-linecap="round" />
+  <circle cx="38" cy="84" r="5" fill="var(--theme-on-primary)" opacity=".35" />
+  <circle cx="82" cy="84" r="5" fill="var(--theme-on-primary)" opacity=".35" />
+  <path d="M42 108h12M66 108h12" stroke="var(--game-stroke)" stroke-width="3" stroke-linecap="round" />
+</svg>

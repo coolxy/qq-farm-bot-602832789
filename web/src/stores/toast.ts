@@ -8,6 +8,8 @@ export interface Toast {
   message: string
   type: ToastType
   duration?: number
+  /** 创建时间（毫秒）。展开暂停后按它算剩余时间。 */
+  createdAt: number
 }
 
 export const useToastStore = defineStore('toast', () => {
@@ -32,14 +34,10 @@ export const useToastStore = defineStore('toast', () => {
     setTimeout(() => recentMessages.delete(key), 2000)
 
     const id = nextId++
-    const toast: Toast = { id, message, type, duration }
+    const toast: Toast = { id, message, type, duration, createdAt: Date.now() }
     toasts.value.push(toast)
-
-    if (duration > 0) {
-      setTimeout(() => {
-        remove(id)
-      }, duration)
-    }
+    // 自动消失由 ToastContainer 按剩余时间调度：它需要在悬停展开时暂停计时。
+    // 在这里再挂一个 setTimeout 会导致暂停失效（到点照样消失）。
   }
 
   function remove(id: number) {

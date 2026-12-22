@@ -157,10 +157,10 @@ function formatGiftProgress(gift: any) {
             <div
               class="h-7 w-7 flex flex-shrink-0 items-center justify-center rounded-lg text-base 2xl:h-8 2xl:w-8 2xl:text-lg"
               :class="gift.result === 'error' || gift.result === 'partial'
-                ? 'bg-red-100 dark:bg-red-900/30'
+                ? 'bg-[var(--ui-danger-soft)]'
                 : gift.key === 'daily_share' && gift.mode === 'check_only'
-                  ? 'bg-blue-100 dark:bg-blue-900/30'
-                  : (gift.doneToday ? 'bg-green-100 dark:bg-green-900/30' : (gift.enabled ? 'bg-blue-100 dark:bg-blue-900/30' : 'bg-gray-100 dark:bg-gray-700'))"
+                  ? 'bg-[var(--ui-blue-soft)]'
+                  : (gift.doneToday ? 'bg-[var(--ui-success-soft)]' : (gift.enabled ? 'bg-[var(--ui-blue-soft)]' : 'bg-[var(--surface-2)]'))"
             >
               <span :class="getGiftIcon(gift.key)" />
             </div>
@@ -173,10 +173,10 @@ function formatGiftProgress(gift: any) {
             <span
               class="text-xs 2xl:text-sm"
               :class="gift.result === 'error' || gift.result === 'partial'
-                ? 'text-red-500'
+                ? 'text-[var(--ui-danger)]'
                 : gift.key === 'daily_share' && gift.mode === 'check_only'
-                  ? 'text-blue-500'
-                  : (gift.doneToday ? 'text-green-500' : (gift.enabled ? 'text-blue-500' : 'text-gray-400'))"
+                  ? 'text-[var(--ui-blue)]'
+                  : (gift.doneToday ? 'text-[var(--ui-success)]' : (gift.enabled ? 'text-[var(--ui-blue)]' : 'text-[var(--muted-text)]'))"
             >
               {{ getGiftStatusText(gift) }}
             </span>
@@ -187,7 +187,7 @@ function formatGiftProgress(gift: any) {
               </span>
               <span
                 v-if="formatGiftSubText(gift)"
-                class="mt-0.5 text-[10px] text-gray-400 2xl:text-xs"
+                class="mt-0.5 text-[10px] text-[var(--muted-text)] 2xl:text-xs"
               >
                 {{ formatGiftSubText(gift) }}
               </span>
@@ -195,7 +195,7 @@ function formatGiftProgress(gift: any) {
           </div>
           <p
             v-if="(gift.result === 'error' || gift.result === 'partial') && gift.lastError"
-            class="line-clamp-3 mt-2 break-all text-xs text-red-500"
+            class="line-clamp-3 mt-2 break-all text-xs text-[var(--ui-danger)]"
             :title="gift.lastError"
           >
             {{ gift.lastError }}

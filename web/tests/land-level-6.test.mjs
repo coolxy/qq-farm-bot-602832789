@@ -71,7 +71,7 @@ test('6 级土地在卡片视图的四套样式都与 5 级一一对应', () => 
   assert.equal(sixCount, fiveCount, `soil-level-6 出现 ${sixCount} 次，应与 soil-level-5 的 ${fiveCount} 次一致`)
   // 等级徽章配色不能漏 6 级，否则徽章回落到 0 级的灰色。
   const badgeMap = landCard.match(/function landTypeBadgeClass[\s\S]*?\n\}/)?.[0] || ''
-  assert.match(badgeMap, /6:\s*'bg-sky-100/, '等级徽章缺 6 级配色，会回落成灰色')
+  assert.match(badgeMap, /6:\s*'bg-\[var\(--ui-blue-soft\)\]/, '等级徽章缺 6 级配色，会回落成灰色')
 })
 
 test('共鸣加成按等级命名，蓝晶土地不再显示成紫晶共鸣', () => {

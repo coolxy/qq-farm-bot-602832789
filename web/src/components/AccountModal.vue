@@ -2,12 +2,13 @@
 import type { RequestTicket } from '@/utils/request-guard'
 import { NCard } from 'naive-ui/es/card'
 import { NModal } from 'naive-ui/es/modal'
-import { NRadio, NRadioGroup } from 'naive-ui/es/radio'
 import { NTab, NTabs } from 'naive-ui/es/tabs'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import api, { getApiErrorMessage } from '@/api'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseRadio from '@/components/ui/BaseRadio.vue'
+import BaseRadioGroup from '@/components/ui/BaseRadioGroup.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import { createRequestGuard } from '@/utils/request-guard'
@@ -821,16 +822,16 @@ onBeforeUnmount(() => {
             class="farm-input"
           />
 
-          <NRadioGroup v-if="!editData" v-model:value="form.platform" name="account-platform">
+          <BaseRadioGroup v-if="!editData" v-model="form.platform" name="account-platform">
             <div class="flex gap-5">
-              <NRadio value="qq">
+              <BaseRadio value="qq">
                 QQ 小程序
-              </NRadio>
-              <NRadio value="wx">
+              </BaseRadio>
+              <BaseRadio value="wx">
                 微信小程序
-              </NRadio>
+              </BaseRadio>
             </div>
-          </NRadioGroup>
+          </BaseRadioGroup>
 
           <div class="flex justify-end gap-2 pt-4">
             <BaseButton variant="outline" @click="close">
@@ -860,12 +861,12 @@ onBeforeUnmount(() => {
             <p v-if="wxChannelDescription" class="text-xs" :style="{ color: 'var(--theme-text)', opacity: 0.65 }">
               {{ wxChannelDescription }}
             </p>
-            <p v-if="!wxActiveChannelCanRefresh" class="text-xs text-amber-600">
+            <p v-if="!wxActiveChannelCanRefresh" class="text-xs text-[var(--ui-warning)]">
               当前渠道为一次性票据，掉线后需重新扫码
             </p>
           </div>
           <div class="min-h-64 flex flex-col items-center justify-center gap-3">
-            <div v-if="wxQrUrl" class="bg-white p-2">
+            <div v-if="wxQrUrl" class="bg-[var(--surface-1)] p-2">
               <img :src="wxQrUrl" alt="微信登录二维码" class="h-52 w-52">
             </div>
             <div v-else class="h-52 w-52 flex items-center justify-center text-sm opacity-60">
@@ -874,7 +875,7 @@ onBeforeUnmount(() => {
             <p class="text-sm" :style="{ color: 'var(--theme-text)' }">
               {{ wxStatus }}
             </p>
-            <p v-if="wxError" class="text-sm text-red-500">
+            <p v-if="wxError" class="text-sm text-[var(--ui-danger)]">
               {{ wxError }}
             </p>
           </div>
@@ -895,7 +896,7 @@ onBeforeUnmount(() => {
             class="farm-input"
           />
           <div class="min-h-64 flex flex-col items-center justify-center gap-3">
-            <div v-if="qqQrUrl" class="bg-white p-2">
+            <div v-if="qqQrUrl" class="bg-[var(--surface-1)] p-2">
               <img :src="qqQrUrl" alt="QQ登录二维码" class="h-52 w-52">
             </div>
             <div v-else class="h-52 w-52 flex items-center justify-center text-sm opacity-60">
@@ -904,7 +905,7 @@ onBeforeUnmount(() => {
             <p class="text-sm" :style="{ color: 'var(--theme-text)' }">
               {{ qqStatus }}
             </p>
-            <p v-if="qqError" class="text-sm text-red-500">
+            <p v-if="qqError" class="text-sm text-[var(--ui-danger)]">
               {{ qqError }}
             </p>
           </div>

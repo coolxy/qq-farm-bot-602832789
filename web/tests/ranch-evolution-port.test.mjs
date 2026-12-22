@@ -295,7 +295,8 @@ test('图标进入 safelist（动态拼接的页签图标构建后不能空白�
 })
 
 test('后端：console 视图一次进场读齐概览 + 背包 + 任务 + 每日礼包', () => {
-  assert.match(stateTs, /'overview', 'mall', 'console', 'lab'\]\.includes\(view\)/)
+  // 本地独有视图（analytics / console）必须留着；上游新加的 decor 允许跟在后面。
+  assert.match(stateTs, /'analytics', 'overview', 'mall', 'console', 'lab'(?:, 'decor')?\]\.includes\(view\)/)
   assert.match(stateTs, /if \(view === 'console'\) \{\s*state\.bag = inventory\(raw\);\s*state\.tasks = taskList\(await rpc\('tasks'/)
   assert.match(stateTs, /state\.mallGift = await require\('\.\/daily-benefit'\)\.mallGiftView\(\)/)
   assert.match(stateTs, /state\.dailyEarnings = stats\.getDailyEarnings\(\)/)

@@ -25,14 +25,14 @@ test('占位位于微信专属信息之后、底部分隔线之前，顺序错�
   // 续期徽章与统计已从卡片移除，微信专属信息只剩访问凭证状态。
   const credential = panel.indexOf('credentialStatus(acc).text')
   const spacer = panel.indexOf('class="hidden sm:block sm:flex-1"')
-  const footer = panel.indexOf('justify-between border-t border-gray-100')
+  const footer = panel.indexOf('justify-between border-t')
   assert.ok(credential > 0 && spacer > 0 && footer > 0, '定位失败')
   assert.ok(credential < spacer, '占位必须放在微信专属信息之后')
   assert.ok(spacer < footer, '占位必须放在底部分隔线之前')
 })
 
 test('底部分隔线行对所有平台都渲染，且保留原有的上间距', () => {
-  const footerLine = panel.slice(panel.indexOf('justify-between border-t border-gray-100') - 40)
+  const footerLine = panel.slice(panel.indexOf('justify-between border-t') - 40)
   const footerTag = footerLine.slice(0, footerLine.indexOf('>') + 1)
   assert.doesNotMatch(footerTag, /v-if/, '底部行不能按平台隐藏，否则 QQ 卡片没有横线')
   assert.match(footerTag, /border-t/)

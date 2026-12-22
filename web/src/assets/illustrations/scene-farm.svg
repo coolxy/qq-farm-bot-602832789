@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 160" preserveAspectRatio="xMidYMax slice" fill="none">
+  <rect width="480" height="160" fill="var(--scene-sky)" />
+  <circle cx="404" cy="44" r="22" fill="var(--scene-sun)" stroke="var(--game-stroke)" stroke-width="2.5" />
+  <path d="M60 52c-10 0-17-7-17-16s7-16 16-16c2-8 10-14 19-14 11 0 20 8 21 19 8 1 15 8 15 16 0 9-7 11-16 11z" fill="var(--scene-cloud)" stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M250 64c-8 0-14-6-14-13s6-13 13-13c2-7 8-11 16-11 9 0 16 6 17 15 7 1 12 6 12 13 0 7-6 9-13 9z" fill="var(--scene-cloud)" stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M0 112c40-34 96-40 142-12 40-26 92-26 130 0 44-30 104-28 146 4 22-12 42-14 62-10v66H0z" fill="var(--scene-hill)" stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M0 132c60-16 120-16 180 0s120 16 180 0 80-12 120-6v34H0z" fill="var(--scene-grass)" stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+  <g stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round">
+    <rect x="36" y="108" width="10" height="34" rx="3" fill="var(--scene-wood)" />
+    <rect x="76" y="108" width="10" height="34" rx="3" fill="var(--scene-wood)" />
+    <rect x="116" y="108" width="10" height="34" rx="3" fill="var(--scene-wood)" />
+    <rect x="26" y="118" width="110" height="8" rx="4" fill="var(--scene-wood)" />
+  </g>
+</svg>

@@ -15,6 +15,8 @@ export interface LoginResult {
   error?: string
   errorType?: 'rate_limit' | 'locked' | 'invalid_credentials'
   remainingMs?: number
+  /** 密码错误后还剩几次尝试；锁定 / 限流时没有这个字段。 */
+  remainingAttempts?: number
   data?: {
     token: string
     role: 'admin'
@@ -46,7 +48,7 @@ export const useUserStore = defineStore('user', () => {
     catch (error: any) {
       const data = error.response?.data
       return data
-        ? { ok: false, error: getApiErrorMessage(data, '网络错误'), errorType: data.errorType, remainingMs: data.remainingMs }
+        ? { ok: false, error: getApiErrorMessage(data, '网络错误'), errorType: data.errorType, remainingMs: data.remainingMs, remainingAttempts: data.remainingAttempts }
         : { ok: false, error: getApiErrorMessage(error, '网络错误') }
     }
   }

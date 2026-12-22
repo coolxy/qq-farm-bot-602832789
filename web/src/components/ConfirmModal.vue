@@ -31,6 +31,7 @@ function handleShowChange(show: boolean) {
     :mask-closable="!loading"
     :close-on-esc="!loading"
     :auto-focus="false"
+    :class="{ 'confirm-modal--sheet': !isAlert }"
     @update:show="handleShowChange"
   >
     <NCard
@@ -78,5 +79,50 @@ function handleShowChange(show: boolean) {
   white-space: pre-line;
   color: var(--n-text-color);
   line-height: 1.65;
+}
+
+/*
+ * 手机端把确认弹窗改成从底部升起的抽屉（Lucian #336 的三档底部抽屉简化版）。
+ * 只取「从底边升起 + 顶部抓握条」这两个特征：三档拖拽在这个尺寸上收益不大，
+ * 反而和「确认 / 取消」这种一步到位的交互打架。
+ * 桌面端与 alert（只告知、无取消）保持原来的居中卡片。
+ */
+@media (max-width: 639px) {
+  :global(.confirm-modal--sheet.n-modal) {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .confirm-card {
+    width: 100%;
+    max-width: 100%;
+    border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0 !important;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    animation: confirm-sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* 顶部抓握条：告诉用户这是可以从底部收起的面板 */
+  .confirm-card::before {
+    content: '';
+    display: block;
+    width: 44px;
+    height: 4px;
+    margin: 0 auto 12px;
+    border-radius: 2px;
+    background: var(--surface-border-strong);
+  }
+}
+
+@keyframes confirm-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-card {
+    animation: none;
+  }
 }
 </style>

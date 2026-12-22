@@ -1,17 +1,32 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
+import { computed } from 'vue'
+import GameIllustration from '@/components/ui/GameIllustration.vue'
+
+const props = withDefaults(defineProps<{
   title: string
   description?: string
   icon?: string
   tone?: 'default' | 'error'
   /** 嵌在卡片里使用时去掉边框与背景。 */
   bare?: boolean
+  /** 插画名（assets/illustrations 下的文件名）；传 false 退回图标徽章。 */
+  illustration?: string | false
 }>(), { icon: 'i-carbon-information', tone: 'default', bare: false })
+
+/** 卡片内的紧凑空态继续用图标，页面级空态用插画。 */
+const art = computed(() => {
+  if (props.illustration === false || props.bare)
+    return ''
+  if (typeof props.illustration === 'string')
+    return props.illustration
+  return props.tone === 'error' ? 'empty-error' : 'mascot-thinking'
+})
 </script>
 
 <template>
   <div class="empty-state" :class="{ 'empty-state--bare': bare, 'empty-state--error': tone === 'error' }" role="status">
-    <span class="empty-state__badge" aria-hidden="true">
+    <GameIllustration v-if="art" class="empty-state__art" :name="art" :size="art.startsWith('mascot') ? 96 : 128" />
+    <span v-else class="empty-state__badge" aria-hidden="true">
       <span class="empty-state__icon" :class="icon" />
     </span>
     <strong class="empty-state__title">{{ title }}</strong>
@@ -32,12 +47,12 @@ withDefaults(defineProps<{
   align-items: center;
   gap: 6px;
   padding: 44px 20px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-surface);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--ui-shadow-sm);
+  background: var(--surface-1);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   text-align: center;
 }
 
@@ -46,6 +61,10 @@ withDefaults(defineProps<{
   border: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.empty-state__art {
+  margin-bottom: 4px;
 }
 
 .empty-state__badge {

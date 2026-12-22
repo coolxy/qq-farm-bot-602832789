@@ -5,6 +5,7 @@ import api, { getApiErrorMessage } from '@/api'
 import AutomationSettingsForm from '@/components/settings/AutomationSettingsForm.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import FarmPageHeader from '@/components/ui/FarmPageHeader.vue'
 import { useAccountStore } from '@/stores/account'
 import { useSettingStore } from '@/stores/setting'
 import { useStatusStore } from '@/stores/status'
@@ -143,12 +144,13 @@ async function save() {
 
 <template>
   <div class="page-stack flex flex-col gap-4">
+    <FarmPageHeader title="牧场策略" description="自动化与养殖策略。" icon="i-carbon-settings-adjust" />
     <EmptyState v-if="!currentAccountId" title="请先选择账号" description="在左侧选择账号后配置牧场自动化与养殖策略" icon="i-carbon-user-avatar" />
     <template v-else>
-      <p v-if="error" class="text-sm text-red-600 dark:text-red-400" role="alert">
+      <p v-if="error" class="text-sm text-[var(--ui-danger)]" role="alert">
         {{ error }}
       </p>
-      <p v-if="settingsLoading" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400" role="status">
+      <p v-if="settingsLoading" class="py-8 text-center text-sm text-[var(--muted-text)]" role="status">
         <span class="i-carbon-circle-dash mx-auto mb-2 inline-block animate-spin text-2xl" />
         加载中...
       </p>

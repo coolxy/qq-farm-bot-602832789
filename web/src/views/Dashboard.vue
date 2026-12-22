@@ -309,23 +309,23 @@ function resetDashboardState() {
 }
 
 const OP_META: Record<string, { label: string, icon: string, color: string }> = {
-  harvest: { label: '收获', icon: 'i-carbon-crop-growth', color: 'text-green-500' },
-  water: { label: '浇水', icon: 'i-carbon-rain-drop', color: 'text-blue-400' },
-  weed: { label: '除草', icon: 'i-carbon-cut', color: 'text-yellow-500' },
-  bug: { label: '除虫', icon: 'i-carbon-pest', color: 'text-red-400' },
-  farming: { label: '一键务农', icon: 'i-carbon-clean', color: 'text-teal-500' },
-  fertilize: { label: '施肥', icon: 'i-carbon-chemistry', color: 'text-emerald-500' },
-  plant: { label: '种植', icon: 'i-carbon-tree', color: 'text-lime-500' },
-  remove: { label: '铲除', icon: 'i-carbon-trash-can', color: 'text-stone-500' },
-  steal: { label: '偷菜', icon: 'i-carbon-run', color: 'text-orange-500' },
-  helpWater: { label: '帮浇水', icon: 'i-carbon-rain-drop', color: 'text-blue-300' },
-  goldenBugClear: { label: '清黄金虫', icon: 'i-carbon-clean', color: 'text-amber-500' },
-  goldenBugPut: { label: '放黄金虫', icon: 'i-carbon-pest', color: 'text-yellow-500' },
-  helpWeed: { label: '帮除草', icon: 'i-carbon-cut', color: 'text-yellow-400' },
-  helpBug: { label: '帮除虫', icon: 'i-carbon-pest', color: 'text-red-300' },
-  taskClaim: { label: '任务', icon: 'i-carbon-task-complete', color: 'text-indigo-500' },
-  sell: { label: '出售', icon: 'i-carbon-shopping-cart', color: 'text-pink-500' },
-  tongQiGift: { label: '同气礼包', icon: 'i-carbon-gift', color: 'text-rose-500' },
+  harvest: { label: '收获', icon: 'i-carbon-crop-growth', color: 'text-[var(--ui-success)]' },
+  water: { label: '浇水', icon: 'i-carbon-rain-drop', color: 'text-[var(--ui-blue)]' },
+  weed: { label: '除草', icon: 'i-carbon-cut', color: 'text-[var(--ui-warning)]' },
+  bug: { label: '除虫', icon: 'i-carbon-pest', color: 'text-[var(--ui-danger)]' },
+  farming: { label: '一键务农', icon: 'i-carbon-clean', color: 'text-[var(--ui-success)]' },
+  fertilize: { label: '施肥', icon: 'i-carbon-chemistry', color: 'text-[var(--ui-success)]' },
+  plant: { label: '种植', icon: 'i-carbon-tree', color: 'text-[var(--ui-success)]' },
+  remove: { label: '铲除', icon: 'i-carbon-trash-can', color: 'text-[var(--muted-text)]' },
+  steal: { label: '偷菜', icon: 'i-carbon-run', color: 'text-[var(--ui-warning)]' },
+  helpWater: { label: '帮浇水', icon: 'i-carbon-rain-drop', color: 'text-[var(--ui-blue)]' },
+  goldenBugClear: { label: '清黄金虫', icon: 'i-carbon-clean', color: 'text-[var(--ui-warning)]' },
+  goldenBugPut: { label: '放黄金虫', icon: 'i-carbon-pest', color: 'text-[var(--ui-warning)]' },
+  helpWeed: { label: '帮除草', icon: 'i-carbon-cut', color: 'text-[var(--ui-warning)]' },
+  helpBug: { label: '帮除虫', icon: 'i-carbon-pest', color: 'text-[var(--ui-danger)]' },
+  taskClaim: { label: '任务', icon: 'i-carbon-task-complete', color: 'text-[var(--ui-blue)]' },
+  sell: { label: '出售', icon: 'i-carbon-shopping-cart', color: 'text-[var(--ui-violet)]' },
+  tongQiGift: { label: '同气礼包', icon: 'i-carbon-gift', color: 'text-[var(--ui-danger)]' },
 }
 
 const filteredOperations = computed(() => {
@@ -371,7 +371,7 @@ function getOpIcon(key: string | number) {
 }
 
 function getOpColor(key: string | number) {
-  return OP_META[String(key)]?.color || 'text-gray-400'
+  return OP_META[String(key)]?.color || 'text-[var(--muted-text)]'
 }
 
 function getExpPercent(progress: any) {
@@ -489,9 +489,9 @@ async function downloadStealEventLog() {
 }
 
 const EVENT_LEVEL_STYLE: Record<string, string> = {
-  info: 'text-gray-600 dark:text-gray-300',
-  warn: 'text-amber-600 dark:text-amber-400',
-  error: 'text-red-600 dark:text-red-400',
+  info: 'text-[var(--muted-text)]',
+  warn: 'text-[var(--ui-warning)]',
+  error: 'text-[var(--ui-danger)]',
 }
 const EVENT_TYPE_LABELS: Record<string, string> = {
   ...Object.fromEntries(Object.entries(AUTOMATION_CATEGORY_LABELS).map(([key, label]) => [`auto_${key}`, label])),
@@ -630,7 +630,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
 </script>
 
 <template>
-  <div v-if="currentStatusReady && status?.sessionUpgrade?.requiresRescan" class="mb-4 flex flex-wrap items-center justify-between gap-3 border border-amber-300 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200" role="status">
+  <div v-if="currentStatusReady && status?.sessionUpgrade?.requiresRescan" class="mb-4 flex flex-wrap items-center justify-between gap-3 border border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] rounded-xl bg-[var(--ui-warning-soft)] p-4 text-sm text-[var(--ui-warning)]" role="status">
     <p>更新已保留旧游戏连接。新通信控制需要重新建立连接后生效。{{ currentAccount?.platform === 'wx' ? '请为此账号重新扫码，新授权会替换旧连接。' : '请更新登录码后重启此账号。' }}</p>
     <BaseButton v-if="currentAccount?.platform === 'wx'" variant="secondary" @click="rescanFromHome">
       重新扫码并更新连接
@@ -639,9 +639,9 @@ useIntervalFn(updateRuntimeCounters, 1000)
   <div class="dashboard-content flex flex-col gap-4">
     <div
       v-if="slowdownActive"
-      class="flex flex-wrap items-center justify-between gap-3 border border-amber-300 rounded-lg bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-900/20"
+      class="flex flex-wrap items-center justify-between gap-3 border border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] rounded-lg bg-[var(--ui-warning-soft)] px-4 py-3"
     >
-      <div class="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-200">
+      <div class="flex items-center gap-2 text-sm text-[var(--ui-warning)]">
         <div class="i-carbon-warning-alt text-lg" />
         <span>
           请求异常降速中：普通巡查放缓到约 {{ slowdownDelaySec }} 秒级，自己收获、重点在线监控和成熟到点动作保持运行；约
@@ -650,7 +650,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
         </span>
       </div>
       <button
-        class="rounded bg-amber-500 px-3 py-1.5 text-xs text-white transition hover:bg-amber-600 disabled:opacity-50"
+        class="rounded bg-[var(--ui-warning-fill)] px-3 py-1.5 text-xs text-[var(--theme-on-primary)] transition hover:bg-[var(--ui-warning-fill)] disabled:opacity-50"
         :disabled="slowdownClearing"
         @click="clearSlowdown"
       >
@@ -741,23 +741,23 @@ useIntervalFn(updateRuntimeCounters, 1000)
             <div class="i-carbon-chart-column" />
             <span>今日统计</span>
           </h3>
-          <div v-if="currentAccountDisconnected" class="ui-subtle-panel flex flex-col items-center justify-center gap-4 rounded-lg p-10 text-center text-gray-500">
-            <div class="i-carbon-connection-signal-off text-4xl text-gray-400" />
+          <div v-if="currentAccountDisconnected" class="ui-subtle-panel flex flex-col items-center justify-center gap-4 rounded-lg p-10 text-center text-[var(--muted-text)]">
+            <div class="i-carbon-connection-signal-off text-4xl text-[var(--muted-text)]" />
             <div class="flex flex-col">
-              <div class="text-lg text-gray-700 font-medium dark:text-gray-300">
+              <div class="text-lg text-[var(--theme-text)] font-medium">
                 账号未登录
               </div>
-              <div class="mt-1 text-sm text-gray-400">
+              <div class="mt-1 text-sm text-[var(--muted-text)]">
                 请先运行账号或检查网络连接。
               </div>
             </div>
           </div>
           <div v-else-if="!Object.keys(filteredOperations).length" class="ui-subtle-panel flex flex-col items-center justify-center gap-3 rounded-lg p-8 text-center">
-            <div class="i-carbon-chart-column text-3xl text-gray-300" />
-            <div class="text-sm text-gray-600 font-medium dark:text-gray-300">
+            <div class="i-carbon-chart-column text-3xl text-[var(--ui-subtle)]" />
+            <div class="text-sm text-[var(--muted-text)] font-medium">
               暂无主动作统计
             </div>
-            <div class="text-xs text-gray-400">
+            <div class="text-xs text-[var(--muted-text)]">
               通常是刚启动、刚切换账号，或本轮巡查尚未完成。
             </div>
           </div>
@@ -769,11 +769,12 @@ useIntervalFn(updateRuntimeCounters, 1000)
             >
               <div class="flex items-center gap-2">
                 <div class="text-base 2xl:text-lg" :class="[getOpIcon(key), getOpColor(key)]" />
-                <div class="text-xs text-gray-500 2xl:text-sm">
+                <div class="text-[var(--muted-text)] text-[var(--text-footnote,13px)] 2xl:text-sm">
                   {{ getOpName(key) }}
                 </div>
               </div>
-              <div class="text-sm font-bold 2xl:text-base">
+              <!-- 数字比标签大一档，并用等宽对齐，扫读时先看到值 -->
+              <div class="text-[var(--text-headline,17px)] text-[var(--theme-text)] tabular-nums font-semibold">
                 {{ val }}
               </div>
             </div>
@@ -785,9 +786,9 @@ useIntervalFn(updateRuntimeCounters, 1000)
     <div class="flex flex-col gap-4">
       <div v-if="watchlistRipe.length" class="ui-card min-w-0 rounded-2xl p-4">
         <h3 class="mb-3 flex items-center gap-2 text-lg font-medium">
-          <div class="i-carbon-star-filled text-yellow-500" />
+          <div class="i-carbon-star-filled text-[var(--ui-warning)]" />
           <span>重点监控</span>
-          <span class="ml-auto text-xs text-gray-400 font-normal">在线时敏捷监控；其余按已知成熟时间执行</span>
+          <span class="ml-auto text-xs text-[var(--muted-text)] font-normal">在线时敏捷监控；其余按已知成熟时间执行</span>
         </h3>
         <div class="space-y-1.5">
           <div
@@ -796,14 +797,14 @@ useIntervalFn(updateRuntimeCounters, 1000)
             class="ui-subtle-panel flex items-center justify-between rounded-lg px-3 py-2"
           >
             <div class="min-w-0 flex items-center gap-2">
-              <span class="truncate text-sm text-gray-700 dark:text-gray-200">{{ item.name }}</span>
+              <span class="truncate text-sm text-[var(--theme-text)]">{{ item.name }}</span>
               <span
                 v-if="item.inWindow"
-                class="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                class="shrink-0 rounded bg-[var(--ui-success-soft)] px-1.5 py-0.5 text-xs text-[var(--ui-success)]"
                 :title="`已进入 ${watchlistWindowMinutes} 分钟自然成熟布控窗口；按成熟时刻执行，不进行施肥趋势追踪`"
               >成熟观察</span>
             </div>
-            <div class="text-sm font-mono font-bold" :class="item.inWindow ? 'text-emerald-500' : 'text-gray-500'">
+            <div class="text-sm font-mono font-bold" :class="item.inWindow ? 'text-[var(--ui-success)]' : 'text-[var(--muted-text)]'">
               {{ item.remainSec > 0 ? formatDuration(item.remainSec) : '已成熟，抢收中' }}
             </div>
           </div>
@@ -815,7 +816,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
           <div class="i-carbon-list-checked" />
           <span>今日事件</span>
           <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
-            <span class="text-xs text-gray-400 font-normal">动作与重要事件 · 当天最近 500 条</span>
+            <span class="text-xs text-[var(--muted-text)] font-normal">动作与重要事件 · 当天最近 500 条</span>
             <BaseSelect v-model="dailyEventCategory" :options="dailyEventCategories" class="w-28" />
             <BaseButton
               variant="secondary"
@@ -841,7 +842,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
             </BaseButton>
           </div>
         </h3>
-        <div v-if="!visibleDailyEvents.length" class="ui-subtle-panel rounded-lg p-6 text-center text-sm text-gray-400">
+        <div v-if="!visibleDailyEvents.length" class="ui-subtle-panel rounded-lg p-6 text-center text-sm text-[var(--muted-text)]">
           {{ dailyEvents.length ? '该分类暂无已执行动作' : '今天还没有记录到事件' }}
         </div>
         <div v-else class="max-h-80 overflow-y-auto pr-1 space-y-1.5">
@@ -850,14 +851,14 @@ useIntervalFn(updateRuntimeCounters, 1000)
             :key="ev.id || `${ev.at}-${ev.type}-${index}`"
             class="ui-subtle-panel flex flex-wrap items-start gap-2 rounded-lg px-3 py-1.5"
           >
-            <span class="shrink-0 text-xs text-gray-400 font-mono">{{ formatEventTime(ev.at) }}</span>
+            <span class="shrink-0 text-xs text-[var(--muted-text)] font-mono">{{ formatEventTime(ev.at) }}</span>
             <span
               v-if="EVENT_TYPE_LABELS[ev.type] || ev.level !== 'info'"
               class="max-w-full break-all rounded px-1.5 py-0.5 text-xs"
-              :class="ev.level === 'error' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' : ev.level === 'warn' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'"
+              :class="ev.level === 'error' ? 'bg-[var(--ui-danger-soft)] text-[var(--ui-danger)]' : ev.level === 'warn' ? 'bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]' : 'bg-[var(--surface-2)] text-[var(--muted-text)]'"
             >{{ EVENT_TYPE_LABELS[ev.type] || ev.type }}</span>
             <span class="min-w-0 grow basis-40 break-words text-xs" :class="EVENT_LEVEL_STYLE[ev.level] || EVENT_LEVEL_STYLE.info">
-              {{ ev.message }}<span v-if="ev.count && ev.count > 1" class="ml-1 text-gray-400">×{{ ev.count }}</span>
+              {{ ev.message }}<span v-if="ev.count && ev.count > 1" class="ml-1 text-[var(--muted-text)]">×{{ ev.count }}</span>
             </span>
           </div>
         </div>
@@ -897,6 +898,14 @@ useIntervalFn(updateRuntimeCounters, 1000)
 .dashboard-content {
   container: dashboard / inline-size;
 }
+
+/* 概览页头是 evolution 一比一组件，只在外层加游戏化外框，不动组件内部。 */
+.dashboard-content :deep(.farm-header) {
+  border: var(--game-stroke-width) solid var(--game-stroke);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--game-press-shadow-sm);
+}
+
 .dashboard-cards {
   grid-template-columns: minmax(0, 1fr);
 }

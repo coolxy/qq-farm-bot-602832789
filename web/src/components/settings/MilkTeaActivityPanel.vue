@@ -50,12 +50,12 @@ function recommend() {
 </script>
 
 <template>
-  <section class="min-w-0 border border-orange-200 rounded-xl bg-orange-50/60 p-4 space-y-4 dark:border-orange-800 dark:bg-orange-900/10" aria-label="奶茶活动自动化">
+  <section class="min-w-0 border border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] rounded-xl bg-[color-mix(in_srgb,var(--ui-warning-soft)_60%,transparent)] p-4 space-y-4" aria-label="奶茶活动自动化">
     <div class="space-y-1">
-      <h3 class="text-base text-gray-900 font-semibold dark:text-gray-100">
+      <h3 class="text-base text-[var(--theme-text)] font-semibold">
         奶茶热销中
       </h3>
-      <p class="text-sm text-gray-600 dark:text-gray-300">
+      <p class="text-sm text-[var(--muted-text)]">
         独立开关默认关闭，保存后生效。每轮最多执行少量操作，让位于成熟收获与好友抢收。
       </p>
     </div>
@@ -63,7 +63,7 @@ function recommend() {
     <BaseButton variant="primary" class="min-h-11" @click="recommend">
       推荐全自动（保留目标与额度）
     </BaseButton>
-    <p class="text-sm text-gray-600 dark:text-gray-300">
+    <p class="text-sm text-[var(--muted-text)]">
       推荐配置只修改当前表单，保存后生效；开启收益领取、工资、分享、基金、升级、制作、雇佣、工作互动、购种与两种化肥自动购买。金币果与经验蘑菇种子默认不勾选。
     </p>
 
@@ -78,7 +78,7 @@ function recommend() {
     </div>
 
     <div class="space-y-2">
-      <div class="text-sm text-gray-900 font-semibold dark:text-gray-100">
+      <div class="text-sm text-[var(--theme-text)] font-semibold">
         店铺经营
       </div>
       <div class="grid grid-cols-1 gap-2 md:grid-cols-3">
@@ -94,23 +94,23 @@ function recommend() {
       </div>
     </div>
 
-    <p class="text-sm text-gray-600 dark:text-gray-300">
+    <p class="text-sm text-[var(--muted-text)]">
       「同时购买金币果种子」「同时购买经验蘑菇种子」默认关闭，仅在「自动购买已解锁种子」开启时生效；不勾选时只兑换活动奶茶种子（森野系列），额度或余额不足时依次往下让位。
     </p>
-    <p class="text-sm text-gray-600 dark:text-gray-300">
+    <p class="text-sm text-[var(--muted-text)]">
       「自动购买普通化肥」「自动购买有机肥料」互相独立，也不受购种开关影响，开启后按兑换商店限购与余额自动补充。
     </p>
 
-    <p class="text-sm text-gray-600 dark:text-gray-300">
+    <p class="text-sm text-[var(--muted-text)]">
       制作消耗整组果实库存，最多 100 组，实际杯数以游戏结果为准。不会购买喇叭或花钻石，喇叭只使用现有库存。
     </p>
-    <p class="text-sm text-gray-600 dark:text-gray-300">
+    <p class="text-sm text-[var(--muted-text)]">
       免费开店仅在确认未开业时使用“奶茶小店”，保留已有店名；已解锁且达标的免费基金随自动领奖处理，不会购买基金。
     </p>
 
     <button
       type="button"
-      class="min-h-11 rounded-lg px-2 text-sm text-orange-800 underline dark:text-orange-200 focus-visible:outline-2"
+      class="min-h-11 rounded-lg px-2 text-sm text-[var(--ui-warning)] underline focus-visible:outline-2"
       :aria-expanded="advancedOpen"
       @click="advancedOpen = !advancedOpen"
     >
@@ -143,7 +143,7 @@ function recommend() {
         :disabled="!automation.automation.milk_tea_interact"
       />
     </div>
-    <p class="text-xs text-gray-500 dark:text-gray-400">
+    <p class="text-xs text-[var(--muted-text)]">
       仅执行当前班次明确提供的所选互动；缺少选项时跳过。雇佣按班次扣券，未确认的费用不会重复消耗。
     </p>
   </section>

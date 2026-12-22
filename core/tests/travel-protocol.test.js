@@ -11,13 +11,16 @@ const hex = (value) => Buffer.from(String(value || ''), 'hex');
 
 const TYPE_NAMES = [
     'TravelData',
+    'GetTravelInfoRequest',
     'GetTravelInfoReply',
     'GetTravelRedDotReply',
+    'ClaimInitialItemRequest',
     'ClaimInitialItemReply',
     'GetMapRequest',
     'GetMapReply',
     'GetDiariesRequest',
     'GetDiariesReply',
+    'ListSentInvitesRequest',
     'ListSentInvitesReply',
     'ListReceivedInvitesReply',
     'PlaceItemRequest',
@@ -351,8 +354,8 @@ test('旅行路由用到的每个方法在 provider 与 worker 都有实现', ()
     const workerSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'worker.ts'), 'utf8');
 
     const names = new Set();
-    for (const match of routeSrc.matchAll(/mountGet\([^,]+,\s*'([A-Za-z0-9_]+)'/g)) names.add(match[1]);
-    for (const match of routeSrc.matchAll(/ctx\.provider\.([A-Za-z0-9_]+)\(/g)) names.add(match[1]);
+    for (const match of routeSrc.matchAll(/mountGet\([^,]+,\s*'(\w+)'/g)) names.add(match[1]);
+    for (const match of routeSrc.matchAll(/ctx\.provider\.(\w+)\(/g)) names.add(match[1]);
 
     assert.ok(names.size >= 10, `应解析出至少 10 个方法，实际 ${names.size}`);
     const missingProvider = [...names].filter(name => !new RegExp(`\\b${name}:`).test(providerSrc));
@@ -580,6 +583,57 @@ test('邀请列表撞网关繁忙（1000032）要退避重试，仍失败才标 
     assert.equal(fatal.sent.filter(item => item.method === 'ListSentInvites').length, 1);
 });
 
+test('邀请列表走短 TTL 缓存：窗口内不重复发 RPC，降级结果不进缓存', async () => {
+    // 2026-12-19 实测（同一账号，固定间隔连打 GET /api/activity-center/travel/invites）：
+    //   间隔 10s/7s/5s → 每次 104~270ms；间隔 4s → 963ms~2.7s；
+    //   间隔 3s → 2.6s；间隔 2s → 2.6s 与 5.9s 交替。
+    // 结论：ListSentInvites 对同账号有约 5 秒冷却窗口，窗口内发请求必回
+    // code=1000032，旧退避阶梯把耗时拉到 2.6s / 5.9s。
+    // 这里用 TTL(6s) > 冷却窗口(5s) 的缓存：真正发出去的 RPC 必然落在窗口外，
+    // 窗口内的重复读（面板反复切分区、自动化与面板抢同一次读）直接命中缓存。
+    const types = await loadTypes();
+    const body = Buffer.from(types.TravelListSentInvitesReply.encode(
+        types.TravelListSentInvitesReply.fromObject({
+            invites: [{ friend: { uid: 1256214995, nickname: '梦玩c' }, state: 1 }],
+        }),
+    ).finish()).toString('hex');
+    const withReceived = { ...replies, GetTravelInfo: fixture.replies.GetTravelInfo, ListSentInvites: body, ListReceivedInvites: '' };
+
+    // 1) TTL 内第二次读命中缓存：不再发 ListSentInvites
+    const cached = buildHarness(types, withReceived);
+    const first = await cached.service.getTravelInvites();
+    const second = await cached.service.getTravelInvites();
+    assert.equal(first.sent.length, 1, '第一次要读到好友');
+    assert.equal(second.sent.length, 1, '缓存命中也要有好友');
+    assert.equal(second.degraded, false);
+    assert.equal(
+        cached.sent.filter(item => item.method === 'ListSentInvites').length, 1,
+        'TTL 内的第二次读不该再发 ListSentInvites',
+    );
+
+    // 2) TTL=0 关掉缓存：每次读都发 RPC（锁住「可关闭」这个口子）
+    const noCache = buildHarness(types, withReceived, {}, { invitesCacheTtlMs: 0 });
+    await noCache.service.getTravelInvites();
+    await noCache.service.getTravelInvites();
+    assert.equal(
+        noCache.sent.filter(item => item.method === 'ListSentInvites').length, 2,
+        '关掉缓存后每次读都要发 RPC',
+    );
+
+    // 3) 降级结果不进缓存：空名单一旦被缓存，「好友消失」会扩散到 TTL 内的后续读取
+    const busy = { code: 1000032, message: '网络繁忙，请稍候再试。' };
+    const down = buildHarness(types, withReceived, { ListSentInvites: [busy, busy, busy, busy] });
+    const degraded = await down.service.getTravelInvites();
+    assert.equal(degraded.degraded, true, '一直繁忙要标 degraded');
+    assert.equal(degraded.sent.length, 0, '降级时名单读不到，是空的');
+    const after = await down.service.getTravelInvites();
+    assert.equal(after.sent.length, 1, '降级结果没进缓存，下一次读重新拿到了名单');
+    assert.ok(
+        down.sent.filter(item => item.method === 'ListSentInvites').length > 3,
+        '降级之后要重新发 RPC，不能把空名单缓存住',
+    );
+});
+
 test('好友状态：state 4 = 疲劳中，排在可邀请/已同行/旅行中之后', async () => {
     // 2026-12-11「疲劳中.har」实测：1006806548 的状态从 1 变成 4，界面按钮变灰「疲劳中」。
     // 客户端没有状态码枚举表，这里锁住我们的排序与透传行为。
@@ -619,7 +673,7 @@ test('信件：TravelData.field 9 解出 dog/奖励（抓包 20 金豆豆），C
         }],
     })).finish();
     // GetTravelInfoReply{ data = field 1 }
-    const replyHex = Buffer.concat([Buffer.from([0x0a, data.length]), Buffer.from(data)]).toString('hex');
+    const replyHex = Buffer.concat([Buffer.from([0x0A, data.length]), Buffer.from(data)]).toString('hex');
 
     const { service, sent } = buildHarness(types, {
         ...replies,
@@ -648,7 +702,7 @@ test('同行名单：TravelData.field 11 是 repeated 好友，人数 = 列表�
             { uid: 1224669173, nickname: '非仙', avatar: 'https://example.test/f.png', flag: 1 },
         ],
     })).finish();
-    const replyHex = Buffer.concat([Buffer.from([0x0a, data.length]), Buffer.from(data)]).toString('hex');
+    const replyHex = Buffer.concat([Buffer.from([0x0A, data.length]), Buffer.from(data)]).toString('hex');
     const { service } = buildHarness(types, {
         ...replies,
         GetTravelInfo: replyHex,

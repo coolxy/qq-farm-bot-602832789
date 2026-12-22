@@ -82,21 +82,21 @@ function entryTitle(entry: LedgerEntry) {
         :key="card.currency"
         class="ui-card px-3 py-2.5"
       >
-        <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+        <div class="flex items-center gap-1.5 text-xs text-[var(--muted-text)]">
           <img :src="card.icon" :alt="card.label" class="h-4 w-4 object-contain">
           {{ card.label }}
-          <span class="ml-auto text-gray-400">{{ card.count }} 笔</span>
+          <span class="ml-auto text-[var(--muted-text)]">{{ card.count }} 笔</span>
         </div>
-        <div class="mt-1 text-lg font-bold" :class="card.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'">
+        <div class="mt-1 text-lg font-bold" :class="card.net >= 0 ? 'text-[var(--ui-success)]' : 'text-[var(--ui-danger)]'">
           {{ signed(card.net) }}
         </div>
-        <div class="text-xs text-gray-400 dark:text-gray-500">
+        <div class="text-xs text-[var(--muted-text)]">
           收入 {{ formatWanAmount(card.income) }} · 支出 {{ formatWanAmount(card.expense) }}
         </div>
-        <div v-if="card.reasons.length" class="mt-2 border-t border-gray-100 pt-1.5 space-y-0.5 dark:border-gray-700">
+        <div v-if="card.reasons.length" class="mt-2 border-t border-[var(--surface-border)] pt-1.5 space-y-0.5">
           <div v-for="reason in card.reasons" :key="reason.reasonKey" class="flex items-center justify-between gap-2 text-xs">
-            <span class="truncate text-gray-500 dark:text-gray-400">{{ reason.reason }}</span>
-            <span class="shrink-0 tabular-nums" :class="reason.income >= reason.expense ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'">
+            <span class="truncate text-[var(--muted-text)]">{{ reason.reason }}</span>
+            <span class="shrink-0 tabular-nums" :class="reason.income >= reason.expense ? 'text-[var(--ui-success)]' : 'text-[var(--ui-danger)]'">
               {{ signed(reason.income - reason.expense) }}
             </span>
           </div>
@@ -105,15 +105,15 @@ function entryTitle(entry: LedgerEntry) {
     </div>
 
     <div v-if="store.loading && store.entries.length === 0" class="flex justify-center py-12">
-      <div class="i-svg-spinners-90-ring-with-bg text-4xl text-blue-500" />
+      <div class="i-svg-spinners-90-ring-with-bg text-4xl text-[var(--ui-blue)]" />
     </div>
-    <div v-else-if="store.error" class="rounded-lg bg-red-50 p-8 text-center text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400">
+    <div v-else-if="store.error" class="rounded-lg bg-[var(--ui-danger-soft)] p-8 text-center text-sm text-[var(--ui-danger)]">
       {{ store.error }}
       <button class="ml-2 underline" @click="store.fetch()">
         重试
       </button>
     </div>
-    <div v-else-if="store.isEmpty" class="border border-gray-200 rounded-lg border-dashed bg-white px-6 py-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900/30 dark:text-gray-400">
+    <div v-else-if="store.isEmpty" class="border border-[var(--surface-border)] rounded-lg border-dashed bg-[var(--surface-1)] px-6 py-10 text-center text-sm text-[var(--muted-text)]">
       暂无货币流水，运行后每笔金币、点券、钻石、金豆变化会自动记录。
     </div>
 
@@ -121,25 +121,25 @@ function entryTitle(entry: LedgerEntry) {
       <div
         v-for="entry in store.entries"
         :key="entry.id"
-        class="flex items-center justify-between gap-3 border border-gray-200 rounded-lg bg-white px-3 py-2.5 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+        class="flex items-center justify-between gap-3 border border-[var(--surface-border)] rounded-lg bg-[var(--surface-1)] px-3 py-2.5 shadow-sm"
       >
         <div class="min-w-0 flex items-center gap-2.5">
           <img :src="currencyIcon(entry.currency)" :alt="currencyLabel(entry.currency)" class="h-5 w-5 shrink-0 object-contain">
-          <span class="shrink-0 text-sm text-gray-600 font-medium dark:text-gray-300">{{ currencyLabel(entry.currency) }}</span>
+          <span class="shrink-0 text-sm text-[var(--muted-text)] font-medium">{{ currencyLabel(entry.currency) }}</span>
           <div class="min-w-0">
             <div class="truncate text-sm" :title="entryTitle(entry)">
               {{ entry.reason }}
             </div>
-            <div class="text-xs text-gray-400 tabular-nums">
+            <div class="text-xs text-[var(--muted-text)] tabular-nums">
               {{ formatTime(entry.ts) }}
             </div>
           </div>
         </div>
         <div class="shrink-0 text-right">
-          <div class="text-sm tabular-nums font-semibold" :class="entry.delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'">
+          <div class="text-sm tabular-nums font-semibold" :class="entry.delta >= 0 ? 'text-[var(--ui-success)]' : 'text-[var(--ui-danger)]'">
             {{ signed(entry.delta) }}
           </div>
-          <div class="text-xs text-gray-400 tabular-nums">
+          <div class="text-xs text-[var(--muted-text)] tabular-nums">
             余 {{ formatWanAmount(entry.balanceAfter) }}
           </div>
         </div>
@@ -147,7 +147,7 @@ function entryTitle(entry: LedgerEntry) {
 
       <div v-if="store.hasMore" class="flex justify-center pt-1">
         <button
-          class="flex items-center gap-1.5 border border-gray-200 rounded-lg bg-white px-4 py-2 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 hover:bg-gray-50 dark:text-gray-300 disabled:opacity-50 dark:hover:bg-gray-700"
+          class="flex items-center gap-1.5 border border-[var(--surface-border)] rounded-lg bg-[var(--surface-1)] px-4 py-2 text-sm text-[var(--muted-text)] hover:bg-[var(--surface-2)] disabled:opacity-50"
           :disabled="store.loadingMore"
           @click="store.fetchMore()"
         >
@@ -155,7 +155,7 @@ function entryTitle(entry: LedgerEntry) {
           {{ store.loadingMore ? '加载中…' : '加载更多' }}
         </button>
       </div>
-      <p v-if="store.loadMoreError" class="text-center text-xs text-red-500">
+      <p v-if="store.loadMoreError" class="text-center text-xs text-[var(--ui-danger)]">
         {{ store.loadMoreError }}
       </p>
     </div>

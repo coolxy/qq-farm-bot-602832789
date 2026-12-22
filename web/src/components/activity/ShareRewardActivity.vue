@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { CommerceItemDto } from '@/stores/commerce'
-import { NButton } from 'naive-ui/es/button'
 import { NPopover } from 'naive-ui/es/popover'
 import { NTab, NTabs } from 'naive-ui/es/tabs'
 import { storeToRefs } from 'pinia'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import api from '@/api'
 import BookOverview from '@/components/illustrated/BookOverview.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useToastStore } from '@/stores/toast'
@@ -160,11 +160,11 @@ onUnmounted(() => sequence++)
 <template>
   <section class="share-page">
     <header class="share-head">
-      <NButton secondary circle title="返回活动列表" aria-label="返回活动列表" @click="$emit('back')">
+      <BaseButton variant="secondary" title="返回活动列表" aria-label="返回活动列表" circle @click="$emit('back')">
         <template #icon>
           <span class="i-carbon-arrow-left" />
         </template>
-      </NButton>
+      </BaseButton>
       <div class="share-head__title">
         <h2>{{ state?.title || '快乐不独享' }}</h2>
         <p v-if="state">
@@ -173,11 +173,11 @@ onUnmounted(() => sequence++)
           <span v-else-if="!state.active" class="share-head__badge is-ended">已结束</span>
         </p>
       </div>
-      <NButton secondary circle :loading="busy" title="刷新活动数据" aria-label="刷新活动数据" @click="request()">
+      <BaseButton variant="secondary" :loading="busy" title="刷新活动数据" aria-label="刷新活动数据" circle @click="request()">
         <template #icon>
           <span class="i-carbon-renew" />
         </template>
-      </NButton>
+      </BaseButton>
     </header>
 
     <main class="share-scroll custom-scrollbar">
@@ -186,9 +186,9 @@ onUnmounted(() => sequence++)
         :title="!currentAccountId ? '请先选择账号' : busy ? '正在读取活动进度' : '暂未获取到活动数据'"
         :icon="busy ? 'i-svg-spinners-90-ring-with-bg' : 'i-carbon-gift'"
       >
-        <NButton v-if="currentAccountId && !busy" secondary @click="request()">
+        <BaseButton v-if="currentAccountId && !busy" variant="secondary" @click="request()">
           重新加载
-        </NButton>
+        </BaseButton>
       </EmptyState>
 
       <div v-else class="share-content">
@@ -203,9 +203,9 @@ onUnmounted(() => sequence++)
           :hint="nextTier ? `再攒 ${nextTier.threshold - state.score} 点解锁 ${nextTier.threshold} 档` : '全部档位都已解锁'"
         >
           <template v-if="readyTiers" #actions>
-            <NButton type="primary" :loading="busy" :disabled="!state.canClaimMilestones" @click="request('milestones')">
+            <BaseButton :loading="busy" :disabled="!state.canClaimMilestones" @click="request('milestones')">
               领取档位奖励（{{ readyTiers }}）
-            </NButton>
+            </BaseButton>
           </template>
         </BookOverview>
 
@@ -216,9 +216,9 @@ onUnmounted(() => sequence++)
               <strong>每日分享</strong>
               <span>首次分享得 {{ state.firstShareReward }} 快乐值 · 快乐包已被领 {{ state.poolClaimedCount }}/{{ state.poolClaimLimit }}</span>
             </div>
-            <NButton :type="state.canShare ? 'primary' : 'default'" :secondary="!state.canShare" :disabled="busy || !state.canShare" @click="request('share')">
+            <BaseButton :variant="state.canShare ? 'primary' : 'secondary'" :disabled="busy || !state.canShare" @click="request('share')">
               {{ state.firstShareAwarded ? '今日已分享' : '分享' }}
-            </NButton>
+            </BaseButton>
           </article>
           <article class="share-task">
             <span class="share-task__icon"><span class="i-carbon-gift" /></span>
@@ -226,9 +226,9 @@ onUnmounted(() => sequence++)
               <strong>好友快乐包</strong>
               <span>每日可领 +{{ state.dailyReward }} 快乐值 · 今日已领 {{ state.claimedCount }}/{{ state.claimLimit }}</span>
             </div>
-            <NButton :type="state.canClaimDaily ? 'primary' : 'default'" :secondary="!state.canClaimDaily" :disabled="busy || !state.canClaimDaily" @click="request('daily')">
+            <BaseButton :variant="state.canClaimDaily ? 'primary' : 'secondary'" :disabled="busy || !state.canClaimDaily" @click="request('daily')">
               {{ state.canClaimDaily ? '领取' : '已领取' }}
-            </NButton>
+            </BaseButton>
           </article>
         </div>
 

@@ -67,31 +67,38 @@ watch(currentTab, (tab) => {
 .personal-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--stack-gap);
 }
 .personal-tabs {
   display: flex;
-  gap: 26px;
-  border-bottom: 1px solid var(--surface-border);
+  gap: 8px;
   overflow-x: auto;
 }
 .personal-tab {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 10px 1px 13px;
-  border-bottom: 3px solid transparent;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   font-size: 13px;
+  font-weight: 500;
   color: var(--muted-text);
+  transition:
+    background 150ms,
+    color 150ms;
 }
 .personal-tab:hover {
   color: var(--theme-primary);
+  background: color-mix(in srgb, var(--theme-text) 6%, transparent);
 }
 .personal-tab.is-active {
   color: var(--theme-primary);
-  border-bottom-color: var(--theme-primary);
-  font-weight: 650;
+  background: var(--glass-fill-strong);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
+  font-weight: 600;
 }
 .personal-content {
   min-width: 0;
@@ -116,9 +123,11 @@ watch(currentTab, (tab) => {
     gap: 14px;
   }
   .personal-tabs {
-    gap: 20px;
+    gap: 6px;
   }
   .personal-tab {
+    min-height: 36px;
+    padding: 6px 12px;
     font-size: 12px;
   }
   :deep(.personal-panel) {

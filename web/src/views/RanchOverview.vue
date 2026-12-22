@@ -71,11 +71,11 @@ const giftReady = computed(() => snapshot.value?.mallGift?.status === 'ready')
 const connected = computed(() => !!(snapshot.value && !ranch.error))
 
 const metrics = computed(() => [
-  { key: 'grass', label: '牧草库存', value: connected.value ? String(grass.value) : '—', icon: 'i-fas-seedling', tone: 'text-emerald-500' },
-  { key: 'produce', label: '可生产', value: connected.value ? String(producers.value) : '—', icon: 'i-fas-egg', tone: 'text-sky-500' },
-  { key: 'harvest', label: '可收获', value: connected.value ? String(harvests.value) : '—', icon: 'i-fas-box-open', tone: 'text-indigo-500' },
-  { key: 'clean', label: '待清理', value: connected.value ? String(hazards.value) : '—', icon: 'i-fas-broom', tone: 'text-rose-500' },
-  { key: 'task', label: '任务可领', value: connected.value && snapshot.value?.tasksState === 'known' ? String(claimable.value) : '—', icon: 'i-fas-clipboard-check', tone: 'text-violet-500' },
+  { key: 'grass', label: '牧草库存', value: connected.value ? String(grass.value) : '—', icon: 'i-fas-seedling', tone: 'text-[var(--ui-success)]' },
+  { key: 'produce', label: '可生产', value: connected.value ? String(producers.value) : '—', icon: 'i-fas-egg', tone: 'text-[var(--ui-blue)]' },
+  { key: 'harvest', label: '可收获', value: connected.value ? String(harvests.value) : '—', icon: 'i-fas-box-open', tone: 'text-[var(--ui-blue)]' },
+  { key: 'clean', label: '待清理', value: connected.value ? String(hazards.value) : '—', icon: 'i-fas-broom', tone: 'text-[var(--ui-danger)]' },
+  { key: 'task', label: '任务可领', value: connected.value && snapshot.value?.tasksState === 'known' ? String(claimable.value) : '—', icon: 'i-fas-clipboard-check', tone: 'text-[var(--ui-violet)]' },
 ])
 
 function refresh() {
@@ -118,14 +118,14 @@ function refresh() {
       </template>
     </div>
 
-    <div v-if="!currentAccountId" class="rounded-xl bg-white p-10 text-center text-sm text-gray-500 shadow-sm dark:bg-gray-800">
+    <div v-if="!currentAccountId" class="rounded-xl bg-[var(--surface-1)] p-10 text-center text-sm text-[var(--muted-text)] shadow-sm">
       请先选择账号，再查看牧场数据。
     </div>
     <template v-else>
       <section class="ui-card min-w-0 rounded-2xl p-4 lg:p-5" aria-label="牧场生产情况">
         <div class="ranch-metrics">
           <article v-for="item in metrics" :key="item.key" class="min-w-0">
-            <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+            <div class="flex items-center justify-between text-xs text-[var(--muted-text)]">
               <span>{{ item.label }}</span>
               <span :class="[item.icon, item.tone]" />
             </div>
@@ -136,16 +136,16 @@ function refresh() {
         </div>
 
         <div class="ranch-meta mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 pt-3">
-          <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-            <span class="i-fas-horse text-emerald-500" />
+          <div class="flex items-center gap-2 text-sm text-[var(--muted-text)]">
+            <span class="i-fas-horse text-[var(--ui-success)]" />
             幼崽库存 <strong class="tabular-nums">{{ connected ? cubTotal : '—' }}</strong>
           </div>
-          <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-            <span class="i-fas-shopping-basket text-amber-500" />
+          <div class="flex items-center gap-2 text-sm text-[var(--muted-text)]">
+            <span class="i-fas-shopping-basket text-[var(--ui-warning)]" />
             可出售批次 <strong class="tabular-nums">{{ connected ? saleBatches : '—' }}</strong>
           </div>
-          <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-            <span class="i-fas-gift text-rose-500" />
+          <div class="flex items-center gap-2 text-sm text-[var(--muted-text)]">
+            <span class="i-fas-gift text-[var(--ui-danger)]" />
             每日礼包
             <button type="button" class="gift-link" :class="{ ready: giftReady }" :disabled="ranch.loading || ranch.operating || ranch.preparing || ranch.acknowledging" @click="panel?.refresh('mallGift')">
               {{ ranch.mallGiftLabel }}
@@ -164,6 +164,14 @@ function refresh() {
   min-width: 0;
   container: ranch-page / inline-size;
 }
+
+/* 牧场页头是 evolution 一比一组件，只在外层加游戏化外框。 */
+.ranch-page :deep(.farm-header) {
+  border: var(--game-stroke-width) solid var(--game-stroke);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--game-press-shadow-sm);
+}
+
 .ranch-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

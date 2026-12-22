@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { RanchItem } from '@/stores/ranch'
 import type { AutomationConfig } from '@/stores/setting'
-import { NButton } from 'naive-ui/es/button'
 import { computed, nextTick, ref, watch } from 'vue'
 import api, { getApiErrorMessage } from '@/api'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
 import { formatCount } from '@/components/ranch/ranch-shared'
+import BaseButton from '@/components/ui/BaseButton.vue'
 
 const props = defineProps<{ accountId: string, connected: boolean }>()
 const automation = defineModel<AutomationConfig>({ required: true })
@@ -129,9 +129,9 @@ function drop(key: PriorityKey, target: number) {
       <h5 class="text-sm font-semibold">
         背包幼崽优先顺序
       </h5>
-      <NButton quaternary circle size="small" aria-label="刷新幼崽库存" title="刷新幼崽库存" :disabled="!connected || loading" @click="refreshRevision++">
+      <BaseButton variant="ghost" size="sm" aria-label="刷新幼崽库存" title="刷新幼崽库存" :disabled="!connected || loading" circle @click="refreshRevision++">
         <span class="i-carbon-renew" aria-hidden="true" />
-      </NButton>
+      </BaseButton>
     </div>
     <p v-if="!connected" class="cub-priority__state">
       账号未在线，暂时无法读取库存
@@ -173,12 +173,12 @@ function drop(key: PriorityKey, target: number) {
               </div>
             </div>
             <div v-if="group.cubs.length > 1" class="flex shrink-0">
-              <NButton quaternary circle size="small" :aria-disabled="index === 0" :aria-label="`上移${cub.name}`" title="上移" @click="move(group.key, cub.id, index - 1, $event.currentTarget)">
+              <BaseButton variant="ghost" size="sm" :aria-disabled="index === 0" :aria-label="`上移${cub.name}`" title="上移" circle @click="move(group.key, cub.id, index - 1, $event.currentTarget)">
                 <span class="i-carbon-chevron-up" aria-hidden="true" />
-              </NButton>
-              <NButton quaternary circle size="small" :aria-disabled="index === group.cubs.length - 1" :aria-label="`下移${cub.name}`" title="下移" @click="move(group.key, cub.id, index + 1, $event.currentTarget)">
+              </BaseButton>
+              <BaseButton variant="ghost" size="sm" :aria-disabled="index === group.cubs.length - 1" :aria-label="`下移${cub.name}`" title="下移" circle @click="move(group.key, cub.id, index + 1, $event.currentTarget)">
                 <span class="i-carbon-chevron-down" aria-hidden="true" />
-              </NButton>
+              </BaseButton>
             </div>
           </li>
         </ol>

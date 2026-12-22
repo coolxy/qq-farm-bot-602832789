@@ -31,8 +31,8 @@ test('本地宠物页仍是 views/Pet.vue，不重新引入上游 PetPanel.vue',
 
 test('狗粮不足一天有低量判定，且同时作用于时长数字与进度条', () => {
   assert.match(pet, /const durationLow = computed\(\(\) => !!deployed\.value && remainSeconds\.value < 86400\)/)
-  assert.match(pet, /:class="durationLow \? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100'"/)
-  assert.match(pet, /:class="durationLow \? 'bg-red-500 dark:bg-red-400' : 'bg-\[var\(--theme-primary\)\]'"/)
+  assert.match(pet, /:class="durationLow \? 'text-\[var\(--ui-danger\)\]' : 'text-\[var\(--theme-text\)\]'"/)
+  assert.match(pet, /:class="durationLow \? 'bg-\[var\(--ui-danger\)\]' : 'bg-\[var\(--theme-primary\)\]'"/)
   assert.match(pet, /守护剩余不足 1 天，建议补充狗粮/)
   const hint = pet.indexOf('v-if="durationLow"')
   const meter = pet.indexOf('foodPercent')

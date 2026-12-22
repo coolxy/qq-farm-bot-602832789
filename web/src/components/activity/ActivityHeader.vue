@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { NConfigProvider } from 'naive-ui/es/config-provider'
 import { computed } from 'vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { createNaiveThemeOverrides } from '@/ui/naive-theme'
 
 const props = defineProps<{
@@ -20,7 +20,7 @@ defineEmits<{
 }>()
 
 // 活动页只有浅色设计，标题栏跟随活动保持浅色，不随全站深色切换。
-const lightOverrides = createNaiveThemeOverrides(false)
+const lightOverrides = createNaiveThemeOverrides('light-blue')
 
 const DAY_MS = 86400000
 
@@ -60,11 +60,11 @@ const meta = computed(() => {
 <template>
   <NConfigProvider :theme="null" :theme-overrides="lightOverrides" abstract>
     <header class="activity-header">
-      <NButton secondary circle class="activity-header__back" title="返回活动列表" aria-label="返回活动列表" @click="$emit('back')">
+      <BaseButton variant="secondary" class="activity-header__back" title="返回活动列表" aria-label="返回活动列表" circle @click="$emit('back')">
         <template #icon>
           <span class="i-carbon-arrow-left" />
         </template>
-      </NButton>
+      </BaseButton>
 
       <div class="activity-header__title">
         <h1>{{ title || '活动详情' }}</h1>
@@ -80,11 +80,11 @@ const meta = computed(() => {
           <img v-if="currencyImage" :src="currencyImage" alt="">
           <b>{{ balance || '--' }}</b>
         </div>
-        <NButton v-if="showRefresh" secondary circle :loading="loading" title="刷新活动数据" aria-label="刷新活动数据" @click="$emit('refresh')">
+        <BaseButton v-if="showRefresh" variant="secondary" :loading="loading" title="刷新活动数据" aria-label="刷新活动数据" circle @click="$emit('refresh')">
           <template #icon>
             <span class="i-carbon-renew" />
           </template>
-        </NButton>
+        </BaseButton>
       </div>
     </header>
   </NConfigProvider>
@@ -107,7 +107,7 @@ const meta = computed(() => {
   align-items: center;
   gap: 12px;
   padding: env(safe-area-inset-top) 22px 0 18px;
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 1px solid rgba(58, 86, 68, 0.08);
   color: var(--ui-ink);
   background: var(--ui-bg);
 

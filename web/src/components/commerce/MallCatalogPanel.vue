@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { MallGoodsDto } from '@/stores/commerce'
-import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
 import CommerceShopBar from '@/components/commerce/CommerceShopBar.vue'
 import PurchaseDialog from '@/components/commerce/PurchaseDialog.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useCommerceStore } from '@/stores/commerce'
@@ -189,16 +189,9 @@ onUnmounted(() => {
 
     <section v-if="mall" class="mall-filters" aria-label="商品筛选">
       <div class="mall-filters__chips" role="group" aria-label="商品分类">
-        <NButton
-          v-for="entry in filters"
-          :key="entry.key"
-          size="small"
-          :type="filter === entry.key ? 'primary' : 'default'"
-          :secondary="filter !== entry.key"
-          @click="filter = entry.key"
-        >
+        <BaseButton v-for="entry in filters" :key="entry.key" :variant="filter === entry.key ? 'primary' : 'secondary'" size="sm" @click="filter = entry.key">
           {{ entry.label }}
-        </NButton>
+        </BaseButton>
       </div>
       <label class="mall-search">
         <span class="i-carbon-search" aria-hidden="true" />
@@ -211,9 +204,9 @@ onUnmounted(() => {
       <span class="i-svg-spinners-90-ring-with-bg" />
     </div>
     <EmptyState v-else-if="!mall && error" tone="error" title="商城读取失败" :description="error" icon="i-carbon-warning-alt">
-      <NButton secondary @click="load">
+      <BaseButton variant="secondary" @click="load">
         重新读取
-      </NButton>
+      </BaseButton>
     </EmptyState>
     <EmptyState v-else-if="filteredGoods.length === 0" title="没有匹配的商品" description="换个分类或关键词试试" icon="i-carbon-search-locate" />
 
@@ -262,16 +255,9 @@ onUnmounted(() => {
               <del v-if="goods.originalPrice">{{ goods.originalPrice.toLocaleString() }}</del>
             </template>
           </div>
-          <NButton
-            size="small"
-            :type="goods.action.enabled ? 'primary' : 'default'"
-            :secondary="!goods.action.enabled"
-            :title="goods.action.reason"
-            :disabled="!goods.action.enabled || purchasingGoodsId !== null"
-            @click="choose(goods)"
-          >
+          <BaseButton :variant="goods.action.enabled ? 'primary' : 'secondary'" size="sm" :title="goods.action.reason" :disabled="!goods.action.enabled || purchasingGoodsId !== null" @click="choose(goods)">
             {{ goods.action.label }}
-          </NButton>
+          </BaseButton>
         </div>
       </article>
     </section>

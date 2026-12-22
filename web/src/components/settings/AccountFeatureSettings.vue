@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { FertilizerTimeUnit } from '@/utils/fertilizer-time'
-import { NCheckbox } from 'naive-ui/es/checkbox'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import MilkTeaActivityPanel from '@/components/settings/MilkTeaActivityPanel.vue'
@@ -8,6 +7,7 @@ import StrategySettingsPanel from '@/components/settings/StrategySettingsPanel.v
 import StrategyTimingPanel from '@/components/settings/StrategyTimingPanel.vue'
 import YishuHuanfuActivityPanel from '@/components/settings/YishuHuanfuActivityPanel.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseCheckbox from '@/components/ui/BaseCheckbox.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
@@ -634,16 +634,16 @@ function cancel() {
 
 <template>
   <div class="space-y-5">
-    <div v-if="loading && !saving" class="py-12 text-center text-gray-500">
+    <div v-if="loading && !saving" class="py-12 text-center text-[var(--muted-text)]">
       <span class="i-svg-spinners-ring-resize mb-2 inline-block text-2xl" /><div>加载中...</div>
     </div>
-    <div v-else-if="!currentAccountId" class="py-12 text-center text-gray-500">
+    <div v-else-if="!currentAccountId" class="py-12 text-center text-[var(--muted-text)]">
       请先选择账号
     </div>
     <template v-else>
-      <div class="flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-        <span class="text-gray-700 font-medium dark:text-gray-300">{{ scopedGroupLabel }}自动配置</span>
-        <span class="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" />
+      <div class="flex flex-wrap items-center gap-2 text-sm text-[var(--muted-text)]">
+        <span class="text-[var(--theme-text)] font-medium">{{ scopedGroupLabel }}自动配置</span>
+        <span class="h-1 w-1 rounded-full bg-[var(--surface-3)]" />
         <span>{{ currentAccountName ? `正在配置：${currentAccountName}` : '请先在账号管理中选择账号' }}</span>
         <span class="settings-count-badge ml-auto" :title="`当前分组共 ${scopedModuleKeys.length} 个模块，已开启 ${scopedModuleKeys.filter(key => moduleEnabled(key as ModuleKey)).length} 个`">
           已开启 <strong>{{ scopedModuleKeys.filter(key => moduleEnabled(key as ModuleKey)).length }}</strong> / {{ scopedModuleKeys.length }} 项
@@ -654,28 +654,28 @@ function cancel() {
         <div v-if="(props.group || 'all') === 'all'" class="flex flex-wrap items-center gap-3">
           <!-- 渐变底不能走 bg-[var(--theme-gradient)]：UnoCSS 会编译成 background-color，对 gradient 值无效，白图标会落在白底上看不见。
                尺寸与右侧标题文字齐平（容器 = text-sm 行高 20px，图标 = text-sm 字号）。 -->
-          <span class="inline-grid h-5 w-5 shrink-0 place-items-center rounded-md text-sm text-white" :class="moduleGroup.icon" :style="{ background: 'var(--theme-gradient)' }" aria-hidden="true" />
-          <h4 class="text-base text-gray-900 font-bold dark:text-gray-50">
+          <span class="inline-grid h-5 w-5 shrink-0 place-items-center rounded-md text-sm text-[var(--theme-on-primary)]" :class="moduleGroup.icon" :style="{ background: 'var(--theme-gradient)' }" aria-hidden="true" />
+          <h4 class="text-base text-[var(--theme-text)] font-bold">
             {{ moduleGroup.label }}
           </h4>
-          <span class="text-xs text-gray-500 dark:text-gray-400">{{ moduleGroup.description }}</span>
+          <span class="text-xs text-[var(--muted-text)]">{{ moduleGroup.description }}</span>
           <span class="settings-count-badge ml-auto"><strong>{{ moduleGroup.items.length }}</strong> 个模块</span>
         </div>
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <article
             v-for="{ key, info } in moduleGroup.items"
             :key="key"
-            class="group min-h-[184px] flex flex-col border border-gray-200 rounded-lg bg-white p-4 transition dark:border-gray-700 hover:border-[var(--theme-primary)] dark:bg-gray-800 hover:shadow-sm"
+            class="group min-h-[184px] flex flex-col border border-[var(--surface-border)] rounded-lg bg-[var(--surface-1)] p-4 transition hover:border-[var(--theme-primary)] hover:shadow-sm"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0 flex items-center gap-3">
-                <img v-if="info.image" :src="info.image" alt="" class="h-10 w-10 shrink-0 rounded-lg bg-gray-100 object-contain p-1.5 dark:bg-gray-700">
-                <span v-else class="inline-grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gray-100 text-xl dark:bg-gray-700" :class="info.icon" />
+                <img v-if="info.image" :src="info.image" alt="" class="h-10 w-10 shrink-0 rounded-lg bg-[var(--surface-2)] object-contain p-1.5">
+                <span v-else class="inline-grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[var(--surface-2)] text-xl" :class="info.icon" />
                 <div>
-                  <h4 class="text-gray-900 font-semibold dark:text-gray-100">
+                  <h4 class="text-[var(--theme-text)] font-semibold">
                     {{ info.title }}
                   </h4>
-                  <p class="mt-0.5 text-xs text-gray-500">
+                  <p class="mt-0.5 text-xs text-[var(--muted-text)]">
                     {{ info.description }}
                   </p>
                 </div>
@@ -692,15 +692,15 @@ function cancel() {
               <span
                 v-for="tag in summaryTags(key as ModuleKey)"
                 :key="tag"
-                class="max-w-full truncate rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600 dark:bg-gray-900/40 dark:text-gray-300"
+                class="max-w-full truncate rounded-md bg-[var(--surface-2)] px-2.5 py-1 text-xs text-[var(--muted-text)]"
               >
                 {{ tag }}
               </span>
             </div>
 
             <div class="mt-auto flex items-center justify-between pt-4">
-              <span class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                <span class="h-2 w-2 rounded-full" :class="moduleEnabled(key as ModuleKey) ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'" />
+              <span class="flex items-center gap-1.5 text-xs text-[var(--muted-text)]">
+                <span class="h-2 w-2 rounded-full" :class="moduleEnabled(key as ModuleKey) ? 'bg-[var(--ui-success)]' : 'bg-[var(--surface-3)]'" />
                 {{ moduleStateLabel(key as ModuleKey) }}
               </span>
               <BaseButton variant="secondary" size="sm" @click="openModule(key as ModuleKey)">
@@ -713,27 +713,27 @@ function cancel() {
     </template>
 
     <Teleport to="body">
-      <div v-if="activeModule && activeInfo" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-gray-950/45 p-3 backdrop-blur-[2px] sm:p-6" @click.self="cancel">
-        <section class="max-h-[94vh] max-w-4xl w-full flex flex-col overflow-hidden border border-gray-200 rounded-lg bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800">
-          <header class="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4 dark:border-gray-700 sm:px-6">
+      <div v-if="activeModule && activeInfo" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[rgb(var(--scrim-rgb)/0.45)] p-3 backdrop-blur-[2px] sm:p-6" @click.self="cancel">
+        <section class="max-h-[94vh] max-w-4xl w-full flex flex-col overflow-hidden border border-[var(--surface-border)] rounded-lg bg-[var(--surface-1)] shadow-2xl">
+          <header class="flex items-start justify-between gap-4 border-b border-[var(--surface-border)] px-5 py-4 sm:px-6">
             <div class="min-w-0 flex items-start gap-3">
-              <img v-if="activeInfo.image" :src="activeInfo.image" alt="" class="h-11 w-11 shrink-0 rounded-lg bg-gray-100 object-contain p-1.5 dark:bg-gray-700">
-              <span v-else class="inline-grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-gray-100 text-xl dark:bg-gray-700" :class="activeInfo.icon" />
+              <img v-if="activeInfo.image" :src="activeInfo.image" alt="" class="h-11 w-11 shrink-0 rounded-lg bg-[var(--surface-2)] object-contain p-1.5">
+              <span v-else class="inline-grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[var(--surface-2)] text-xl" :class="activeInfo.icon" />
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="text-lg text-gray-900 font-semibold dark:text-gray-100">
+                  <h3 class="text-lg text-[var(--theme-text)] font-semibold">
                     {{ activeInfo.title }}
                   </h3>
-                  <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-500 dark:bg-gray-700 dark:text-gray-300">
+                  <span class="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs text-[var(--muted-text)]">
                     {{ moduleStateLabel(activeModule as ModuleKey) }}
                   </span>
                 </div>
-                <p class="mt-1 text-sm text-gray-500">
+                <p class="mt-1 text-sm text-[var(--muted-text)]">
                   {{ activeInfo.description }}
                 </p>
               </div>
             </div>
-            <button class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" @click="cancel">
+            <button class="rounded-lg p-2 text-[var(--muted-text)] hover:bg-[var(--surface-2)]" @click="cancel">
               <span class="i-carbon-close text-xl" />
             </button>
           </header>
@@ -743,15 +743,15 @@ function cancel() {
               <span
                 v-for="tag in summaryTags(activeModule as ModuleKey)"
                 :key="tag"
-                class="max-w-full truncate rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600 dark:bg-gray-900/40 dark:text-gray-300"
+                class="max-w-full truncate rounded-md bg-[var(--surface-2)] px-2.5 py-1 text-xs text-[var(--muted-text)]"
               >
                 {{ tag }}
               </span>
             </div>
 
             <div v-if="activeModule === 'planting'" class="space-y-4">
-              <section class="border border-gray-100 rounded-lg bg-gray-50/70 p-4 space-y-3 dark:border-gray-700 dark:bg-gray-900/25">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   基础功能
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -762,13 +762,13 @@ function cancel() {
                   <BaseSwitch v-model="automation.automation.farm_harvest_tiangong" label="自动收获天工作物" />
                   <BaseSwitch v-model="strategy.prioritize2x2Crops" label="优先种植 2×2 作物" />
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[var(--muted-text)]">
                   优先种植 2×2 作物开启后，选种时占地 2×2 的四格作物拥有最高优先级，排在优先种子与单格作物前面；土地不够放 2×2 时自动回落到单格作物。
                 </p>
               </section>
 
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   选种策略与巡田频率
                 </div>
                 <StrategySettingsPanel
@@ -782,8 +782,8 @@ function cancel() {
             </div>
 
             <div v-else-if="activeModule === 'fertilizer'" class="space-y-5">
-              <section class="border border-gray-100 rounded-lg bg-gray-50/70 p-4 space-y-3 dark:border-gray-700 dark:bg-gray-900/25">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   基础功能
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -794,12 +794,12 @@ function cancel() {
                 </div>
               </section>
 
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div class="flex items-center justify-between gap-3">
-                  <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="text-sm text-[var(--theme-text)] font-medium">
                     施肥范围
                   </div>
-                  <div class="text-xs text-gray-500 dark:text-gray-400">
+                  <div class="text-xs text-[var(--muted-text)]">
                     已选 {{ selectedLandTypeCount }}/{{ fertilizerLandTypeOptions.length }}
                   </div>
                 </div>
@@ -810,16 +810,16 @@ function cancel() {
                     type="button"
                     class="min-h-11 flex items-center justify-between gap-3 border rounded-lg px-3 py-2 text-left text-sm transition"
                     :class="isFertilizerLandSelected(option.value)
-                      ? 'border-[var(--theme-primary)] bg-[color-mix(in_srgb,var(--theme-primary)_10%,transparent)] text-gray-900 shadow-sm dark:text-gray-100'
-                      : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-gray-600 dark:hover:bg-gray-700/60'"
+                      ? 'border-[var(--theme-primary)] bg-[color-mix(in_srgb,var(--theme-primary)_10%,transparent)] text-[var(--theme-text)] shadow-sm'
+                      : 'border-[var(--surface-border)] bg-[var(--surface-1)] text-[var(--muted-text)] hover:border-[var(--surface-border)] hover:bg-[var(--surface-2)]'"
                     @click="toggleFertilizerLand(option.value)"
                   >
                     <span class="truncate font-medium">{{ option.label }}</span>
                     <span
                       class="grid h-5 w-5 shrink-0 place-items-center border rounded-full text-xs transition"
                       :class="isFertilizerLandSelected(option.value)
-                        ? 'border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white'
-                        : 'border-gray-300 text-transparent dark:border-gray-600'"
+                        ? 'border-[var(--theme-primary)] bg-[var(--theme-primary)] text-[var(--theme-on-primary)]'
+                        : 'border-[var(--surface-border)] text-transparent'"
                     >
                       <span class="i-carbon-checkmark text-sm" />
                     </span>
@@ -827,7 +827,7 @@ function cancel() {
                 </div>
               </section>
 
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div class="grid gap-3 sm:grid-cols-2">
                   <BaseSelect v-model="automation.automation.fertilizer" label="施肥策略" :options="fertilizerOptions" />
                   <div v-if="['smart', 'smart_only', 'smart_normal'].includes(automation.automation.fertilizer)" class="flex items-end gap-2">
@@ -835,7 +835,7 @@ function cancel() {
                     <BaseSelect v-model="fertilizerSmartUnit" label="单位" :options="FERTILIZER_TIME_UNITS" class="w-32" />
                   </div>
                 </div>
-                <p v-if="['smart', 'smart_only', 'smart_normal'].includes(automation.automation.fertilizer)" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                <p v-if="['smart', 'smart_only', 'smart_normal'].includes(automation.automation.fertilizer)" class="mt-2 text-xs text-[var(--muted-text)]">
                   快成熟判定填的是固定秒数：作物剩余生长时间不超过该值时才用有机化肥催熟，默认 300 秒。模拟显示常规巡查负载下 60 秒与 300 秒的有机肥消耗相同，但巡查周期变长时 300 秒仍保持 100% 催熟命中、缩短成熟后等待收获的被偷窗口。旧账号若手动改过 60 秒，请改回 300 秒。
                 </p>
                 <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -853,7 +853,7 @@ function cancel() {
                 </div>
               </section>
 
-              <section v-if="automation.automation.fertilizer_buy_organic || automation.automation.fertilizer_buy_normal" class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section v-if="automation.automation.fertilizer_buy_organic || automation.automation.fertilizer_buy_normal" class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div class="text-sm font-medium">
                   自动补肥参数
                 </div>
@@ -868,8 +868,8 @@ function cancel() {
             </div>
 
             <div v-else-if="activeModule === 'friends'" class="space-y-5">
-              <section class="border border-gray-100 rounded-lg bg-gray-50/70 p-4 space-y-3 dark:border-gray-700 dark:bg-gray-900/25">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   好友互动
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -892,13 +892,13 @@ function cancel() {
                   <BaseSwitch v-model="automation.automation.friend_steal" label="自动偷菜" />
                   <BaseSwitch v-model="automation.automation.friend_help_protect_dog_ignore_exp_limit" label="护主犬经验满仍帮忙" />
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[var(--muted-text)]">
                   关掉「启用好友互动」后，帮助、捣乱、放虫、偷菜与护主犬策略全部停止，子开关的取值会保留、重新打开即恢复。
                 </p>
               </section>
 
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   好友申请
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -907,8 +907,8 @@ function cancel() {
                 </div>
               </section>
 
-              <section v-if="automation.automation.friend_golden_bug" class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section v-if="automation.automation.friend_golden_bug" class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   黄金虫策略
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -917,13 +917,13 @@ function cancel() {
                 </div>
               </section>
 
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div class="flex items-start justify-between gap-3">
                   <div>
-                    <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                    <div class="text-sm text-[var(--theme-text)] font-medium">
                       好友互动自动化
                     </div>
-                    <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <div class="mt-1 text-xs text-[var(--muted-text)]">
                       对选定好友放自有农场级互动道具，领取密友互动奖励与等级提升奖励；目标好友从好友列表多选，普通好友即可。
                     </div>
                   </div>
@@ -949,29 +949,29 @@ function cancel() {
                       每行「昵称（GID）」等高对齐、超长昵称截断，列表限高内部滚动，不再随昵称长短参差。
                     -->
                     <div class="flex items-center justify-between gap-3">
-                      <span class="text-xs text-gray-600 font-medium dark:text-gray-400">
+                      <span class="text-xs text-[var(--muted-text)] font-medium">
                         选定好友（只有勾选的才会放道具，普通好友即可）
                       </span>
                       <BaseButton size="sm" variant="ghost" :loading="friendsLoading" @click="reloadFriends()">
                         刷新好友列表
                       </BaseButton>
                     </div>
-                    <p v-if="friendsError" class="text-xs text-red-500">
+                    <p v-if="friendsError" class="text-xs text-[var(--ui-danger)]">
                       {{ friendsError }}
                     </p>
-                    <p v-else-if="!friendsLoading && !friendChoices.length" class="text-xs text-gray-500 dark:text-gray-400">
+                    <p v-else-if="!friendsLoading && !friendChoices.length" class="text-xs text-[var(--muted-text)]">
                       暂无好友数据，请先让该账号登录游戏后点「刷新好友列表」。
                     </p>
                     <template v-else>
                       <BaseInput v-model="friendFilter" placeholder="搜索好友昵称或 ID" clearable />
                       <div
                         v-if="filteredFriendChoices.length"
-                        class="grid grid-cols-1 max-h-56 gap-1 overflow-auto border border-gray-100 rounded p-2 sm:grid-cols-2 dark:border-gray-700"
+                        class="grid grid-cols-1 max-h-56 gap-1 overflow-auto border border-[var(--surface-border)] rounded p-2 sm:grid-cols-2"
                       >
                         <label
                           v-for="option in filteredFriendChoices"
                           :key="option.value"
-                          class="min-h-7 flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700/60"
+                          class="min-h-7 flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 text-xs text-[var(--theme-text)] hover:bg-[var(--surface-2)]"
                           :title="option.label"
                         >
                           <input
@@ -983,12 +983,12 @@ function cancel() {
                           <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
                         </label>
                       </div>
-                      <p v-else class="text-xs text-gray-500">
+                      <p v-else class="text-xs text-[var(--muted-text)]">
                         没有匹配「{{ friendFilter }}」的好友
                       </p>
                     </template>
-                    <div class="border border-gray-100 rounded p-2 text-xs space-y-1.5 dark:border-gray-700">
-                      <div class="text-gray-600 dark:text-gray-400">
+                    <div class="border border-[var(--surface-border)] rounded p-2 text-xs space-y-1.5">
+                      <div class="text-[var(--muted-text)]">
                         已选好友（{{ selectedInteractionFriends.length }}）
                       </div>
                       <div v-if="selectedInteractionFriends.length" class="grid grid-cols-1 gap-1 sm:grid-cols-2">
@@ -996,15 +996,15 @@ function cancel() {
                           v-for="option in selectedInteractionFriends"
                           :key="option.value"
                           type="button"
-                          class="h-7 min-w-0 flex items-center justify-between gap-2 rounded bg-gray-50 px-2 text-left text-xs text-gray-700 dark:bg-gray-900/40 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700/60"
+                          class="h-7 min-w-0 flex items-center justify-between gap-2 rounded bg-[var(--surface-2)] px-2 text-left text-xs text-[var(--theme-text)] hover:bg-[var(--surface-2)]"
                           :title="`移除 ${option.label}`"
                           @click="toggleInteractionFriend(option.value, false)"
                         >
                           <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
-                          <span class="shrink-0 text-gray-400" aria-hidden="true">×</span>
+                          <span class="shrink-0 text-[var(--muted-text)]" aria-hidden="true">×</span>
                         </button>
                       </div>
-                      <p v-else class="text-gray-500 dark:text-gray-400">
+                      <p v-else class="text-[var(--muted-text)]">
                         尚未选择好友
                       </p>
                     </div>
@@ -1012,25 +1012,25 @@ function cancel() {
                 </div>
               </section>
 
-              <section class="border border-gray-100 rounded-lg p-4 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4">
                 <StrategyTimingPanel v-model:settings="strategy" section="friends" />
               </section>
             </div>
             <div v-else-if="activeModule === 'steal'" class="space-y-5">
-              <section class="border border-gray-100 rounded-lg bg-gray-50/70 p-4 space-y-2 dark:border-gray-700 dark:bg-gray-900/25">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4 space-y-2">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   巡查节奏说明
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[var(--muted-text)]">
                   偷菜巡查不再使用固定的巡查间隔或延迟设置。系统会根据已知好友农场的作物成熟时间动态计算下一次巡查的时机，成熟越近巡查越勤，避免固定间隔造成的空跑或错过窗口。开启右上角的开关即可自动运行。
                 </p>
               </section>
             </div>
 
             <div v-else-if="activeModule === 'merchant'" class="space-y-4">
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div>
-                  <div class="mb-2 text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="mb-2 text-sm text-[var(--theme-text)] font-medium">
                     自动购买
                   </div>
                   <div class="grid gap-3 sm:grid-cols-2">
@@ -1045,14 +1045,14 @@ function cancel() {
                       label="巡田时保留农场放置道具"
                     />
                   </div>
-                  <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                  <p class="mt-2 text-xs text-[var(--muted-text)]">
                     自动购买关闭时，下面勾选的货币不会生效；「保留农场放置道具」开启后，巡田清理不会移除自己农场上摆放的道具（烟花、兔子、大葱、青蛙等）。
                   </p>
                 </div>
               </section>
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div>
-                  <div class="mb-2 text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="mb-2 text-sm text-[var(--theme-text)] font-medium">
                     允许使用的货币
                   </div>
                   <div class="grid gap-3 lg:grid-cols-4 sm:grid-cols-2">
@@ -1063,29 +1063,29 @@ function cancel() {
                   </div>
                 </div>
               </section>
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div>
-                  <div class="mb-2 text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="mb-2 text-sm text-[var(--theme-text)] font-medium">
                     消息与外部推送
                   </div>
                   <div class="grid gap-3 sm:grid-cols-2">
                     <BaseSwitch v-model="automation.automation.mystery_shop_arrival_notify" label="到货提醒" />
                     <BaseSwitch v-model="automation.automation.mystery_shop_purchase_notify" label="购买通知" />
                   </div>
-                  <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                  <p class="mt-2 text-xs text-[var(--muted-text)]">
                     神秘商人到货、自动购买成功都会记入顶栏「消息」，无需配置任何推送渠道。下面两个开关控制是否额外推送到外部渠道（渠道在「设置 → 下线提醒」配置）：到货提醒单独开启也会启动每 10 分钟巡查；购买通知需配合自动购买，仅在买成功后推送。
                   </p>
                 </div>
               </section>
 
               <!-- 稀有商店（每周一/周五 00:00 刷新，看广告换架暂不支持） -->
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div class="flex items-start justify-between gap-3">
                   <div>
-                    <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                    <div class="text-sm text-[var(--theme-text)] font-medium">
                       稀有商店
                     </div>
-                    <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <div class="mt-1 text-xs text-[var(--muted-text)]">
                       每周一、周五 00:00 刷新；看广告换架目前不支持。到点后每 30 分钟轮询一次，先买当前货架，每个自然日只做一次。
                     </div>
                   </div>
@@ -1118,7 +1118,7 @@ function cancel() {
                     <BaseSwitch v-model="automation.automation.rare_shop_allow_gold" label="允许使用金币" />
                     <BaseSwitch v-model="automation.automation.rare_shop_allow_diamond" label="允许使用钻石" />
                   </div>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                  <p class="text-xs text-[var(--muted-text)]">
                     错峰会按账号固定偏移 0~N 分钟，避免多账号同分钟撞服务端。看广告刷新本身需要手机端完成，自动流程大概率失败，失败不影响后续读取。
                   </p>
                 </div>
@@ -1127,25 +1127,25 @@ function cancel() {
 
             <!-- 农场日常：任务、邮件、喂食、常驻宠物旅行与图鉴。 -->
             <div v-else-if="activeModule === 'daily'" class="space-y-4">
-              <section class="border border-gray-100 rounded-lg bg-gray-50/70 p-4 space-y-3 dark:border-gray-700 dark:bg-gray-900/25">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   日常任务
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
                   <BaseSwitch v-model="automation.automation.task" label="自动完成日常任务" />
                   <BaseSwitch v-model="automation.automation.task_after_farm" label="种植收获后巡查任务" />
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[var(--muted-text)]">
                   每轮自动种植收获结束后巡查一次日常任务，任务奖励领取遵循日常任务开关。
                 </p>
               </section>
 
-              <section class="border border-sky-100 rounded-lg p-4 space-y-3 dark:border-sky-900/40">
+              <section class="border border-[color-mix(in_srgb,var(--ui-blue)_40%,transparent)] rounded-lg p-4 space-y-3">
                 <div>
-                  <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="text-sm text-[var(--theme-text)] font-medium">
                     宠物旅行自动化
                   </div>
-                  <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <div class="mt-1 text-xs text-[var(--muted-text)]">
                     按加点自动选狗出游、缺货买食物，并自动领信件 / 游历结算 / 川蜀纪行奖励。10 分钟检查一轮，首跑在连接就绪后约 3 分钟。
                   </div>
                 </div>
@@ -1158,13 +1158,13 @@ function cancel() {
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_collection_score" label="自动领取藏品评分奖励" />
                 </div>
 
-                <div v-if="automation.automation.travel_auto_enabled" class="border-t border-gray-100 pt-3 space-y-3 dark:border-gray-700">
+                <div v-if="automation.automation.travel_auto_enabled" class="border-t border-[var(--surface-border)] pt-3 space-y-3">
                   <div class="grid gap-3 sm:grid-cols-2">
                     <BaseSwitch v-model="automation.automation.travel_auto_guard_swap" label="守护中的狗先收回再出游，出发后自动补看护" />
                     <BaseSwitch v-model="automation.automation.travel_auto_buy_food" label="食物库存为 0 时自动购买" />
                   </div>
                   <div v-if="automation.automation.travel_auto_buy_food">
-                    <div class="mb-2 text-sm text-gray-700 font-medium dark:text-gray-300">
+                    <div class="mb-2 text-sm text-[var(--theme-text)] font-medium">
                       允许用来买食物的货币（默认只开金币）
                     </div>
                     <div class="grid gap-3 sm:grid-cols-3">
@@ -1195,16 +1195,16 @@ function cancel() {
                       </div>
                     </div>
 
-                    <div class="mt-2 rounded-lg bg-gray-50 p-2 text-xs space-y-3 dark:bg-gray-900/30">
+                    <div class="mt-2 rounded-lg bg-[var(--surface-2)] p-2 text-xs space-y-3">
                       <div>
                         <div class="mb-1">
                           已选邀请好友（{{ selectedInviteFriends.length }}）
                         </div>
                         <div class="flex flex-wrap gap-2">
-                          <button v-for="option in selectedInviteFriends" :key="option.value" type="button" class="border border-gray-200 rounded px-2 py-1 dark:border-gray-700" :title="`移除 ${option.label}`" @click="toggleTravelUid('invite', option.value, false)">
+                          <button v-for="option in selectedInviteFriends" :key="option.value" type="button" class="border border-[var(--surface-border)] rounded px-2 py-1" :title="`移除 ${option.label}`" @click="toggleTravelUid('invite', option.value, false)">
                             {{ option.label }} ×
                           </button>
-                          <span v-if="!selectedInviteFriends.length" class="text-gray-500">尚未选择邀请好友</span>
+                          <span v-if="!selectedInviteFriends.length" class="text-[var(--muted-text)]">尚未选择邀请好友</span>
                         </div>
                       </div>
                       <div>
@@ -1212,21 +1212,21 @@ function cancel() {
                           已选接受好友（{{ selectedAcceptFriends.length }}）
                         </div>
                         <div class="flex flex-wrap gap-2">
-                          <button v-for="option in selectedAcceptFriends" :key="option.value" type="button" class="border border-gray-200 rounded px-2 py-1 dark:border-gray-700" :title="`移除 ${option.label}`" @click="toggleTravelUid('accept', option.value, false)">
+                          <button v-for="option in selectedAcceptFriends" :key="option.value" type="button" class="border border-[var(--surface-border)] rounded px-2 py-1" :title="`移除 ${option.label}`" @click="toggleTravelUid('accept', option.value, false)">
                             {{ option.label }} ×
                           </button>
-                          <span v-if="!selectedAcceptFriends.length" class="text-gray-500">尚未选择接受好友</span>
+                          <span v-if="!selectedAcceptFriends.length" class="text-[var(--muted-text)]">尚未选择接受好友</span>
                         </div>
                       </div>
-                      <p class="text-gray-500">
+                      <p class="text-[var(--muted-text)]">
                         选择后点击底部“保存”或“保存并关闭”生效；搜索不会清除已选好友。
                       </p>
                     </div>
 
-                    <p v-if="friendsError" class="mt-2 text-xs text-rose-500 dark:text-rose-400">
+                    <p v-if="friendsError" class="mt-2 text-xs text-[var(--ui-danger)]">
                       {{ friendsError }}
                     </p>
-                    <p v-else-if="travelFriendChoices.length === 0" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    <p v-else-if="travelFriendChoices.length === 0" class="mt-2 text-xs text-[var(--muted-text)]">
                       没有读到好友列表。确认该账号已连接后点「刷新好友」。
                     </p>
 
@@ -1266,17 +1266,17 @@ function cancel() {
                             <span class="travel-whitelist__uid">{{ option.value }}</span>
                           </div>
                           <span class="travel-whitelist__col-act">
-                            <NCheckbox
-                              :checked="travelInviteUids.includes(option.value)"
+                            <BaseCheckbox
+                              :model-value="travelInviteUids.includes(option.value)"
                               :aria-label="`邀请 ${option.name} 同游`"
-                              @update:checked="(checked: boolean) => toggleTravelUid('invite', option.value, checked)"
+                              @update:model-value="value => toggleTravelUid('invite', option.value, Boolean(value))"
                             />
                           </span>
                           <span class="travel-whitelist__col-act">
-                            <NCheckbox
-                              :checked="travelAcceptUids.includes(option.value)"
+                            <BaseCheckbox
+                              :model-value="travelAcceptUids.includes(option.value)"
                               :aria-label="`接受 ${option.name} 的同游邀请`"
-                              @update:checked="(checked: boolean) => toggleTravelUid('accept', option.value, checked)"
+                              @update:model-value="value => toggleTravelUid('accept', option.value, Boolean(value))"
                             />
                           </span>
                         </div>
@@ -1309,20 +1309,20 @@ function cancel() {
                     </p>
                   </div>
 
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                  <p class="text-xs text-[var(--muted-text)]">
                     先按「旅行加快 +X%」从高到低选狗：旅行中、休息中、疲劳中、未解锁、守护中的都不出游；加点最高的狗正在看护时先收回它，出发成功后让另一条空闲狗接替看护。食物优先选已解锁的高等级，库存为 0 时按上面允许的货币买 1 份并重读状态确认；玩具只从有库存的里挑。领取 / 出发 / 购买串行执行，笔间隔 800ms，和其它自动任务共用同一把锁。
                   </p>
                 </div>
-                <p v-else class="text-xs text-gray-500 dark:text-gray-400">
+                <p v-else class="text-xs text-[var(--muted-text)]">
                   关闭后可在「宠物 → 宠物旅行」里手动出发与领取游历结算。
                 </p>
               </section>
 
-              <section class="border border-gray-100 rounded-lg bg-gray-50/70 p-4 space-y-3 dark:border-gray-700 dark:bg-gray-900/25">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   每日邮箱奖励
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[var(--muted-text)]">
                   每天到设定时刻检查一次邮箱并领取可领邮件；当天检查完（含无奖励、失败）就不再重复请求，次日同一时刻再来。
                 </p>
                 <HourInput
@@ -1333,26 +1333,26 @@ function cancel() {
                 />
               </section>
 
-              <section class="border border-gray-100 rounded-lg bg-gray-50/70 p-4 space-y-3 dark:border-gray-700 dark:bg-gray-900/25">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   宠物喂食
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
                   <BaseSwitch v-model="automation.automation.pet_feed_dog_food" label="自动喂狗粮" />
                   <BaseSwitch v-model="automation.automation.pet_feed_dog_food_auto_buy" label="狗粮不足自动购买礼包" />
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[var(--muted-text)]">
                   保持上场宠物的看护时长：不足一周时自动用背包狗粮补满；狗粮不足时自动从商城购买狗粮礼包（每次检查最多买 2 个）。每小时检查并喂食一次，上线时立即检查一次。
                 </p>
               </section>
 
               <!-- 宠物看护自动化（上游 2026-12-18 新增）：按目标看护天数补狗粮，与上面的「宠物喂食」是两条链路。 -->
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div>
-                  <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="text-sm text-[var(--theme-text)] font-medium">
                     宠物看护自动化
                   </div>
-                  <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <div class="mt-1 text-xs text-[var(--muted-text)]">
                     看护剩余时长不足时自动补狗粮：背包优先，不足时按允许的币种买 1 份；点券开关打开时组合包会一次全喂完。30 分钟一轮，一轮最多买 1 份。
                   </div>
                 </div>
@@ -1370,17 +1370,17 @@ function cancel() {
                     :step="1"
                   />
                 </div>
-                <p v-if="automation.automation.pet_auto_feed" class="text-xs text-gray-500 dark:text-gray-400">
+                <p v-if="automation.automation.pet_auto_feed" class="text-xs text-[var(--muted-text)]">
                   默认只使用金币购买狗粮。打开「允许用点券购买狗粮」后才会花点券（1002），同档次优先点券；点券买的是 1/3/5 天组合包（共 9 天），触发时会把背包里可用狗粮一次全部喂完（不按缺口截断，仍受 30 天上限约束）。钻石与币种未确认的商品一律不买，余额不足直接跳过。没有上场犬只时不喂食。
                 </p>
               </section>
 
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <div>
-                  <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="text-sm text-[var(--theme-text)] font-medium">
                     收藏图鉴
                   </div>
-                  <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <div class="mt-1 text-xs text-[var(--muted-text)]">
                     每天检查一次：自动领取可领的作物 / 超变图鉴奖励，并自动购买「未点亮 + 可下单 + 背包里没有」的种子（每种 1 个）。开关由关变开后保存会立即检查一次，自动购买会实际消耗金币。
                   </div>
                 </div>
@@ -1399,7 +1399,7 @@ function cancel() {
                   <BaseSwitch v-model="automation.automation.illustrated_auto_buy_missing_seeds" label="自动购买未点亮种子" />
                   <BaseSwitch v-model="automation.automation.illustrated_buy_skip_bag" label="一键购买跳过背包已有" />
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[var(--muted-text)]">
                   「每 5 分钟巡检」走高频通道，带发出前落盘与回读确认，领奖结果未确认时会自动暂停重试；「每日」那条每天只跑一次。两条链路互不替代，关掉其中一个不会影响另一个。
                 </p>
               </section>
@@ -1409,9 +1409,9 @@ function cancel() {
             <div v-else-if="activeModule && activeModule.startsWith('ranch_')" class="space-y-4">
               <section
                 v-if="activeModule === 'ranch_husbandry' || activeModule === 'ranch_feed'"
-                class="border border-gray-100 rounded-lg bg-gray-50/70 p-4 space-y-3 dark:border-gray-700 dark:bg-gray-900/25"
+                class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4 space-y-3"
               >
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   巡查与养殖策略
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -1425,16 +1425,16 @@ function cancel() {
                   <BaseSelect v-model="automation.automation.ranch_strategy" label="养殖策略" :options="RANCH_STRATEGY_OPTIONS" />
                   <BaseSelect v-model="automation.automation.ranch_bag_fallback" label="缺货回退" :options="RANCH_BAG_FALLBACK_OPTIONS" />
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[var(--muted-text)]">
                   牧场按上面的间隔巡查；除「牧场任务」「每日分享」外，其余动作默认关闭，开启后才会自动执行。
                 </p>
               </section>
 
-              <section class="border border-gray-100 rounded-lg bg-gray-50/70 p-4 space-y-3 dark:border-gray-700 dark:bg-gray-900/25">
-                <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+              <section class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4 space-y-3">
+                <div class="text-sm text-[var(--theme-text)] font-medium">
                   {{ activeInfo?.title }}开关
                 </div>
-                <p v-if="activeModule === 'ranch_daily'" class="text-xs text-gray-500 dark:text-gray-400">
+                <p v-if="activeModule === 'ranch_daily'" class="text-xs text-[var(--muted-text)]">
                   牧场任务、订单、每日福利与奖励：任务奖励与分享礼包按巡查间隔复查，每日福利与图鉴奖励每天各检查一次。
                 </p>
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -1450,18 +1450,18 @@ function cancel() {
 
             <!-- 活动：限时活动自动化开关。 -->
             <div v-else-if="activeModule === 'events'" class="space-y-4">
-              <section class="border border-orange-100 rounded-lg p-4 space-y-3 dark:border-orange-900/40">
+              <section class="border border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] rounded-lg p-4 space-y-3">
                 <div>
-                  <h3 class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <h3 class="text-sm text-[var(--theme-text)] font-medium">
                     川蜀纪行战令
                   </h3>
-                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <p class="mt-1 text-xs text-[var(--muted-text)]">
                     活动开放期间定期检查并领取已达成的战令档位；不购买进阶资格，不依赖宠物旅行自动化总开关。
                   </p>
                 </div>
                 <BaseSwitch v-model="automation.automation.chuanshu_auto_claim_pass" label="自动领取川蜀纪行战令" />
               </section>
-              <section class="border border-gray-100 rounded-lg p-4 space-y-3 dark:border-gray-700">
+              <section class="border border-[var(--surface-border)] rounded-lg p-4 space-y-3">
                 <h3 class="text-sm font-medium">
                   节令小札
                 </h3>
@@ -1471,12 +1471,12 @@ function cancel() {
                 </div>
               </section>
 
-              <section v-if="!mugeEnded" class="border border-emerald-100 rounded-lg p-4 space-y-3 dark:border-emerald-900/40">
+              <section v-if="!mugeEnded" class="border border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] rounded-lg p-4 space-y-3">
                 <div>
-                  <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="text-sm text-[var(--theme-text)] font-medium">
                     牧歌初启
                   </div>
-                  <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <div class="mt-1 text-xs text-[var(--muted-text)]">
                     开关可以提前设置，自动化仅在活动开放时运行。自动答题保留已保存的答案，未答题目默认选第一项，完整保存后再结算领取；不清空进度，已结算不重复提交。
                   </div>
                 </div>
@@ -1485,12 +1485,12 @@ function cancel() {
                 </div>
               </section>
 
-              <section v-if="!shareRewardEnded" class="border border-orange-100 rounded-lg p-4 space-y-3 dark:border-orange-900/40">
+              <section v-if="!shareRewardEnded" class="border border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] rounded-lg p-4 space-y-3">
                 <div>
-                  <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="text-sm text-[var(--theme-text)] font-medium">
                     快乐不独享
                   </div>
-                  <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <div class="mt-1 text-xs text-[var(--muted-text)]">
                     自动分享领取首次分享快乐值，无需好友点击；自动领取每日快乐值和已达成的档位奖励。
                   </div>
                 </div>
@@ -1506,12 +1506,12 @@ function cancel() {
               <YishuHuanfuActivityPanel v-if="!yishuEnded" v-model:automation="automation" />
 
               <!-- 琼酿换万金（上游 2026-12-18 新增活动）：黑布林种子 + 三轮酿造 + 分享出售。 -->
-              <section class="border border-emerald-100 rounded-lg p-4 space-y-3 dark:border-emerald-900/40">
+              <section class="border border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] rounded-lg p-4 space-y-3">
                 <div>
-                  <div class="text-sm text-gray-700 font-medium dark:text-gray-300">
+                  <div class="text-sm text-[var(--theme-text)] font-medium">
                     琼酿换万金
                   </div>
-                  <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <div class="mt-1 text-xs text-[var(--muted-text)]">
                     10 分钟检查一次；黑布林种子按天领取，领过不会重复发请求。有黑布林时自动全选投入，逐轮酿造至第 3 轮后执行分享并以 1.5 倍奖励出售；若上次中途中断，会从当前轮次继续完成。
                   </div>
                 </div>
@@ -1522,7 +1522,7 @@ function cancel() {
               </section>
             </div>
           </div>
-          <footer class="flex justify-end gap-2 border-t bg-gray-50/70 px-5 py-4 dark:border-gray-700 dark:bg-gray-900/20 sm:px-6">
+          <footer class="flex justify-end gap-2 border-t bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] px-5 py-4 sm:px-6">
             <BaseButton variant="secondary" size="sm" @click="cancel">
               取消
             </BaseButton>

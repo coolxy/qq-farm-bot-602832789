@@ -76,7 +76,7 @@ async function save() {
       @close="$emit('close')"
     >
       <div class="space-y-4">
-        <div v-if="errorMessage" class="rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400">
+        <div v-if="errorMessage" class="rounded-lg bg-[var(--ui-danger-soft)] p-3 text-sm text-[var(--ui-danger)]">
           {{ errorMessage }}
         </div>
         <BaseInput

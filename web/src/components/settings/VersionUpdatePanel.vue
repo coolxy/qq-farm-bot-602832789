@@ -15,10 +15,10 @@ import ProgramUpdateCard from '@/components/settings/ProgramUpdateCard.vue'
 
 <template>
   <div class="space-y-4">
-    <h3 class="text-lg text-gray-900 font-bold dark:text-gray-100">
+    <h3 class="text-lg text-[var(--theme-text)] font-bold">
       版本更新
     </h3>
-    <p class="text-xs text-gray-500 -mt-2 dark:text-gray-400">
+    <p class="text-xs text-[var(--muted-text)] -mt-2">
       查看当前版本，获取并安装可用更新。账号和设置会保留。
     </p>
 

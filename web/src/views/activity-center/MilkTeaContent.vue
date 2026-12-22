@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { useIntervalFn } from '@vueuse/core'
-import { NButton } from 'naive-ui/es/button'
-import { NCheckbox } from 'naive-ui/es/checkbox'
 import { NDropdown } from 'naive-ui/es/dropdown'
-import { NInput } from 'naive-ui/es/input'
-import { NSelect } from 'naive-ui/es/select'
-import { NSwitch } from 'naive-ui/es/switch'
 import { computed, onMounted, ref, watch } from 'vue'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
 import BookOverview from '@/components/illustrated/BookOverview.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseCheckbox from '@/components/ui/BaseCheckbox.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
+import BaseSwitch from '@/components/ui/BaseSwitch.vue'
+import DatePicker from '@/components/ui/DatePicker.vue'
 import { affordableCount } from '@/utils/purchase-count'
 import MilkTeaWork from './MilkTeaWork.vue'
 
@@ -24,6 +25,11 @@ const now = computed(() => Number(state?.serverTime || 0) + (tick.value - receiv
 const craftableFruits = computed<any[]>(() => (state?.fruits || []).filter((fruit: any) => !fruit.locked && Number(fruit.count) > 0 && state?.recipes?.some((recipe: any) => recipe.unlocked && recipe.fruitId === fruit.id)))
 const rankPage = ref(1)
 const logDate = ref('')
+/** 日志日期只能在「今天」之前选（后端也按上海时区的今天封顶）。 */
+const logDateMax = computed(() => {
+  const now = new Date(Date.now() + 8 * 3600 * 1000)
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`
+})
 const rulesOpen = ref(false)
 const selectedFruitUids = ref<string[]>([])
 const candidates = computed<any[]>(() => [...(state?.hire?.friends || []), ...(state?.hire?.robots || [])])
@@ -180,15 +186,15 @@ onMounted(() => {
         </div>
       </div>
       <div class="tea-open__form">
-        <NInput v-model:value="name" :maxlength="8" show-count placeholder="输入店名" aria-label="店名" :disabled="busy" />
+        <BaseInput v-model="name" :maxlength="8" show-count placeholder="输入店名" aria-label="店名" :disabled="busy" />
         <div v-if="state.recommendedNames?.length" class="tea-open__names" aria-label="推荐店名">
           <button v-for="suggestion in state.recommendedNames" :key="suggestion" type="button" class="tea-pick" :class="{ 'is-selected': name === suggestion }" :aria-pressed="name === suggestion" @click="name = suggestion">
             {{ suggestion }}
           </button>
         </div>
-        <NButton type="primary" size="large" :loading="busy" :disabled="busy || !canWork || !name" @click="select('create', '开始营业', { name })">
+        <BaseButton size="lg" :loading="busy" :disabled="busy || !canWork || !name" @click="select('create', '开始营业', { name })">
           开始营业
-        </NButton>
+        </BaseButton>
       </div>
     </section>
 
@@ -206,18 +212,18 @@ onMounted(() => {
         :hint="state.shop.next_level_revenue ? '升级所需营业额' : '店铺已满级'"
       >
         <template #actions>
-          <NButton :type="state.summary.can_upgrade ? 'primary' : 'default'" :secondary="!state.summary.can_upgrade" :disabled="busy" @click="switchPage('upgrade')">
+          <BaseButton :variant="state.summary.can_upgrade ? 'primary' : 'secondary'" :disabled="busy" @click="switchPage('upgrade')">
             {{ state.summary.can_upgrade ? '可以升级' : '店铺升级' }}
-          </NButton>
-          <NButton secondary :disabled="busy" @click="switchPage('fund')">
+          </BaseButton>
+          <BaseButton variant="secondary" :disabled="busy" @click="switchPage('fund')">
             成长基金
-          </NButton>
+          </BaseButton>
           <NDropdown trigger="click" placement="bottom-end" :options="moreOptions" :disabled="busy" @select="switchPage">
-            <NButton secondary circle class="tea-more" :disabled="busy" title="更多店铺功能" aria-label="更多店铺功能">
+            <BaseButton variant="secondary" class="tea-more" :disabled="busy" title="更多店铺功能" aria-label="更多店铺功能" circle>
               <template #icon>
                 <span class="i-carbon-overflow-menu-horizontal" />
               </template>
-            </NButton>
+            </BaseButton>
           </NDropdown>
         </template>
       </BookOverview>
@@ -252,24 +258,24 @@ onMounted(() => {
             </ul>
           </div>
           <div class="tea-cashier__actions">
-            <NButton secondary :disabled="busy || !canWork || !(state.balances[state.shop.sales_item_id] > 0)" @click="boost">
+            <BaseButton variant="secondary" :disabled="busy || !canWork || !(state.balances[state.shop.sales_item_id] > 0)" @click="boost">
               <template #icon>
                 <img class="tea-btn-icon" :src="itemImage(state.shop.sales_item_id)" alt="">
               </template>
               一键爆单
-            </NButton>
-            <NButton type="primary" :loading="busy" :disabled="busy || !state.shop.pending_rewards.some((v: any) => v.count > 0)" @click="request('claim')">
+            </BaseButton>
+            <BaseButton :loading="busy" :disabled="busy || !state.shop.pending_rewards.some((v: any) => v.count > 0)" @click="request('claim')">
               领取收益
-            </NButton>
+            </BaseButton>
           </div>
         </section>
 
-        <NButton type="primary" size="large" block class="tea-make" :disabled="busy" @click="switchPage('workshop')">
+        <BaseButton size="lg" block class="tea-make" :disabled="busy" @click="switchPage('workshop')">
           <template #icon>
             <span class="i-carbon-cafe" />
           </template>
           制作奶茶
-        </NButton>
+        </BaseButton>
       </aside>
 
       <section class="tea-card tea-staff tea-shop__staff" aria-labelledby="tea-staff-title">
@@ -277,9 +283,9 @@ onMounted(() => {
           <h3 id="tea-staff-title">
             员工<small>{{ staff.filter(v => v).length }} / {{ staff.length }}</small>
           </h3>
-          <NButton size="small" :type="freeSlot !== undefined ? 'primary' : 'default'" :secondary="freeSlot === undefined" :disabled="busy" @click="switchPage('hireList')">
+          <BaseButton :variant="freeSlot !== undefined ? 'primary' : 'secondary'" size="sm" :disabled="busy" @click="switchPage('hireList')">
             {{ freeSlot !== undefined ? '雇佣好友' : '查看' }}
-          </NButton>
+          </BaseButton>
         </header>
         <ul class="tea-staff__slots">
           <li v-for="(slot, index) in staff" :key="index" class="tea-staff__slot" :class="{ 'is-empty': !slot }">
@@ -332,14 +338,14 @@ onMounted(() => {
           </ul>
           <span v-if="goods.remaining !== null" class="tea-goods-card__meta">{{ limitLabel(goods.limitPeriod) }} {{ goods.remaining }}/{{ goods.purchaseLimit }}</span>
           <span v-for="condition in goods.conditions.filter((value: any) => !value.satisfied)" :key="condition.type" class="tea-goods-card__meta is-warning">需店铺等级 {{ condition.target }}（当前 {{ condition.current }}）</span>
-          <NButton class="tea-goods-card__buy" :type="goods.available ? 'primary' : 'default'" :secondary="!goods.available" block :disabled="busy || !canExchange || !goods.available" @click="select('exchange', goods.name || goods.rewards[0]?.name, { goodsId: goods.id }, goods.costs, goods.rewards, exchangeMax(goods))">
+          <BaseButton :variant="goods.available ? 'primary' : 'secondary'" class="tea-goods-card__buy" block :disabled="busy || !canExchange || !goods.available" @click="select('exchange', goods.name || goods.rewards[0]?.name, { goodsId: goods.id }, goods.costs, goods.rewards, exchangeMax(goods))">
             <template v-if="goods.remaining === 0">
               已售罄
             </template>
             <span v-else class="tea-price">
               <span v-for="cost in goods.costs" :key="cost.id"><img :src="cost.image" :alt="cost.name">{{ Number(cost.count).toLocaleString() }}</span>
             </span>
-          </NButton>
+          </BaseButton>
         </li>
       </ul>
     </section>
@@ -352,10 +358,10 @@ onMounted(() => {
       <section class="tea-field">
         <h4>店铺改名</h4>
         <div class="tea-field__row">
-          <NInput v-model:value="name" :maxlength="8" show-count aria-label="店铺改名" :disabled="busy" />
-          <NButton type="primary" :disabled="busy || !canWork || !name || name === state.summary.shop_name || Number(state.summary.rename_cd_until_at) > state.serverTime" @click="select('rename', '店铺改名', { name })">
+          <BaseInput v-model="name" :maxlength="8" show-count aria-label="店铺改名" :disabled="busy" />
+          <BaseButton :disabled="busy || !canWork || !name || name === state.summary.shop_name || Number(state.summary.rename_cd_until_at) > state.serverTime" @click="select('rename', '店铺改名', { name })">
             改名
-          </NButton>
+          </BaseButton>
         </div>
         <p v-if="Number(state.summary.rename_cd_until_at) > state.serverTime" class="tea-note">
           下次可改名：{{ date(state.summary.rename_cd_until_at) }}
@@ -370,13 +376,13 @@ onMounted(() => {
               开启后好友无法雇佣你
             </p>
           </div>
-          <NSwitch v-model:value="hireDisabled" :disabled="busy" aria-labelledby="milk-hire-mode-label" />
+          <BaseSwitch v-model="hireDisabled" :disabled="busy" aria-labelledby="milk-hire-mode-label" />
         </div>
       </section>
       <footer class="tea-panel__foot">
-        <NButton type="primary" :loading="busy" :disabled="busy || !state.active || hireDisabled === !!state.summary.hire_disabled" @click="request('hireSetting', { disabled: hireDisabled })">
+        <BaseButton :loading="busy" :disabled="busy || !state.active || hireDisabled === !!state.summary.hire_disabled" @click="request('hireSetting', { disabled: hireDisabled })">
           保存设置
-        </NButton>
+        </BaseButton>
       </footer>
     </div>
 
@@ -417,9 +423,9 @@ onMounted(() => {
         </article>
       </div>
       <footer v-if="nextLevel" class="tea-panel__foot">
-        <NButton type="primary" size="large" :loading="busy" :disabled="busy || !state.active || !state.summary.can_upgrade" @click="select('upgrade', '店铺升级', { expectedLevel: Number(state.summary.level) }, [], nextLevel.rewards)">
+        <BaseButton size="lg" :loading="busy" :disabled="busy || !state.active || !state.summary.can_upgrade" @click="select('upgrade', '店铺升级', { expectedLevel: Number(state.summary.level) }, [], nextLevel.rewards)">
           升级到 {{ nextLevel.level }} 级
-        </NButton>
+        </BaseButton>
       </footer>
     </div>
 
@@ -429,12 +435,12 @@ onMounted(() => {
         <p class="tea-note tea-panel__hint">
           勾选果实后确认制作，会消耗所选的整组果实。
         </p>
-        <NButton secondary :disabled="busy || !canCraft || !craftableFruits.length" @click="craft(true)">
+        <BaseButton variant="secondary" :disabled="busy || !canCraft || !craftableFruits.length" @click="craft(true)">
           全部制作
-        </NButton>
-        <NButton type="primary" :disabled="busy || !canCraft || !selectedFruitUids.length" @click="craft(false)">
+        </BaseButton>
+        <BaseButton :disabled="busy || !canCraft || !selectedFruitUids.length" @click="craft(false)">
           {{ selectedFruitUids.length ? `制作所选（${selectedFruitUids.length}）` : '制作所选' }}
-        </NButton>
+        </BaseButton>
       </div>
       <div class="tea-panel__list custom-scrollbar" role="region" aria-label="奶茶配方" tabindex="0">
         <article v-for="recipe in state.recipes" :key="recipe.recipe_id" class="tea-row tea-row--recipe" :class="{ 'is-done': !recipe.unlocked }">
@@ -450,14 +456,14 @@ onMounted(() => {
           </div>
           <ul v-if="fruitsOf(recipe).length" class="tea-fruits">
             <li v-for="fruit in fruitsOf(recipe)" :key="fruit.uid" class="tea-fruit" :class="{ 'is-checked': selectedFruitUids.includes(fruit.uid) }">
-              <NCheckbox :checked="selectedFruitUids.includes(fruit.uid)" :disabled="busy || fruit.locked || !canCraft" @update:checked="toggleFruit(fruit.uid, $event)">
+              <BaseCheckbox :model-value="selectedFruitUids.includes(fruit.uid)" :disabled="busy || fruit.locked || !canCraft" @update:model-value="value => toggleFruit(fruit.uid, Boolean(value))">
                 <span class="tea-fruit__label">
                   <CommerceItemImage :src="fruit.image" :alt="fruit.name" size="sm" />
                   <span>{{ fruit.name }} <b>×{{ fruit.count }}</b></span>
                   <span v-if="fruit.locked" class="tea-tag is-muted">已锁定</span>
                   <span v-if="fruit.mutations.length" class="tea-note">变异 {{ fruit.mutations.join('、') }}</span>
                 </span>
-              </NCheckbox>
+              </BaseCheckbox>
             </li>
           </ul>
         </article>
@@ -469,7 +475,7 @@ onMounted(() => {
       <div class="tea-panel__bar">
         <label class="tea-inline-field">
           <span>雇佣时长</span>
-          <NSelect :value="durationId" :options="durationOptions" :disabled="busy" size="small" class="tea-inline-field__select" @update:value="changeDuration" />
+          <BaseSelect :model-value="durationId" :options="durationOptions" :disabled="busy" class="tea-inline-field__select" @update:model-value="value => changeDuration(Number(value))" />
         </label>
         <span class="tea-cost"><img :src="itemImage(1041)" alt="奶茶券">工资 <b>{{ state.hire.wage_total }}</b></span>
       </div>
@@ -501,9 +507,9 @@ onMounted(() => {
             <div v-if="Number(candidate.state_until_at) > 0" class="tea-time">
               <b>{{ remaining(candidate.state_until_at) }}</b><time>{{ date(candidate.state_until_at) }}</time>
             </div>
-            <NButton size="small" type="primary" :disabled="busy || !canWork || Number(candidate.state || 0) !== 0 || Number(candidate.rehire_available_at || 0) > now || freeSlot === undefined" @click="hire(candidate)">
+            <BaseButton size="sm" :disabled="busy || !canWork || Number(candidate.state || 0) !== 0 || Number(candidate.rehire_available_at || 0) > now || freeSlot === undefined" @click="hire(candidate)">
               雇佣
-            </NButton>
+            </BaseButton>
           </li>
         </ul>
       </div>
@@ -515,12 +521,12 @@ onMounted(() => {
         <p class="tea-note tea-panel__hint">
           {{ state.fund.unlocked ? '店铺等级达标后即可领取对应档位。' : '解锁后，店铺每升到指定等级都能领取一档奖励。' }}
         </p>
-        <NButton v-if="!state.fund.unlocked" type="primary" :disabled="busy || !state.active" @click="select('unlock', '解锁成长基金', {}, state.fund.costs)">
+        <BaseButton v-if="!state.fund.unlocked" :disabled="busy || !state.active" @click="select('unlock', '解锁成长基金', {}, state.fund.costs)">
           {{ rewardsText(state.fund.costs) }} 解锁
-        </NButton>
-        <NButton v-else type="primary" :loading="busy" :disabled="busy || !state.active || !fundReady" @click="request('fundClaim')">
+        </BaseButton>
+        <BaseButton v-else :loading="busy" :disabled="busy || !state.active || !fundReady" @click="request('fundClaim')">
           领取奖励
-        </NButton>
+        </BaseButton>
       </div>
       <div ref="listElement" class="tea-panel__list custom-scrollbar" role="region" aria-label="成长基金奖励" tabindex="0">
         <article v-for="tier in state.fund.tiers" :key="tier.id" class="tea-row tea-row--fund" :class="{ 'is-next': state.fund.unlocked && tier.state === 2, 'is-done': tier.state === 3 }">
@@ -541,10 +547,10 @@ onMounted(() => {
     <!-- 营业记录 -->
     <div v-else-if="page === 'logs' && state.logs" class="tea-panel">
       <div class="tea-panel__bar">
-        <label class="tea-inline-field">
+        <div class="tea-inline-field">
           <span>日期</span>
-          <input v-model="logDate" class="tea-date" type="date" :disabled="busy" aria-label="选择日期" @change="request()">
-        </label>
+          <DatePicker v-model="logDate" :max="logDateMax" :disabled="busy" aria-label="选择日期" @change="request()" />
+        </div>
       </div>
       <div class="tea-panel__list custom-scrollbar" role="region" aria-label="营业记录" tabindex="0">
         <dl class="tea-stats">
@@ -587,13 +593,13 @@ onMounted(() => {
         </p>
       </div>
       <footer class="tea-panel__foot">
-        <NButton secondary :disabled="busy || rankPage <= 1" @click="changeRankPage(-1)">
+        <BaseButton variant="secondary" :disabled="busy || rankPage <= 1" @click="changeRankPage(-1)">
           上一页
-        </NButton>
+        </BaseButton>
         <span class="tea-note">第 {{ rankPage }} 页</span>
-        <NButton secondary :disabled="busy || !state.rank.has_more" @click="changeRankPage(1)">
+        <BaseButton variant="secondary" :disabled="busy || !state.rank.has_more" @click="changeRankPage(1)">
           下一页
-        </NButton>
+        </BaseButton>
       </footer>
     </div>
 
@@ -856,12 +862,6 @@ p {
 .tea-section__toggle:focus-visible,
 .tea-pick:focus-visible,
 .tea-panel__list:focus-visible,
-.tea-date:focus-visible {
-  outline: 2px solid var(--ui-primary);
-  outline-offset: 2px;
-  border-radius: 8px;
-}
-
 .tea-panel__list:focus-visible {
   outline-offset: -2px;
 }
@@ -1483,18 +1483,6 @@ p {
 
 .tea-inline-field__select {
   width: 120px;
-}
-
-.tea-date {
-  min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-control, 8px);
-  color: var(--ui-ink);
-  background: var(--ui-surface-solid);
-  font: inherit;
-  font-size: 13px;
-  color-scheme: light dark;
 }
 
 .tea-cost {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
-import { NCheckbox, NCheckboxGroup } from 'naive-ui/es/checkbox'
 import { computed, ref, watch } from 'vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseCheckbox from '@/components/ui/BaseCheckbox.vue'
+import BaseCheckboxGroup from '@/components/ui/BaseCheckboxGroup.vue'
 
 export interface BagSeedPriorityItemSeed {
   seedId: number
@@ -66,8 +67,8 @@ function handleLandTypesChange(value: (string | number)[]) {
 
 <template>
   <div
-    class="flex flex-col gap-2 border cartoon-card border-amber-200 rounded-xl bg-white px-3 py-2.5 dark:border-amber-700/50 dark:bg-gray-800"
-    :class="{ 'opacity-60 ring-2 ring-amber-400': dragging }"
+    class="flex flex-col gap-2 border cartoon-card border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] rounded-xl bg-[var(--surface-1)] px-3 py-2.5"
+    :class="{ 'opacity-60 ring-2 ring-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)]': dragging }"
     draggable="true"
     @dragstart="emit('dragStart', $event)"
     @dragend="emit('dragEnd')"
@@ -75,10 +76,10 @@ function handleLandTypesChange(value: (string | number)[]) {
     @drop="emit('drop', $event)"
   >
     <div class="flex items-center gap-2">
-      <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-amber-100 text-xs text-amber-700 font-bold dark:bg-amber-900/50 dark:text-amber-300">
+      <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[var(--ui-warning-soft)] text-xs text-[var(--ui-warning)] font-bold">
         {{ index + 1 }}
       </div>
-      <div class="h-9 w-9 flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-amber-50 dark:bg-gray-700">
+      <div class="h-9 w-9 flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--ui-warning-soft)]">
         <img
           v-if="seed.image && !imageFailed"
           :src="seed.image"
@@ -87,74 +88,57 @@ function handleLandTypesChange(value: (string | number)[]) {
           loading="lazy"
           @error="imageFailed = true"
         >
-        <span v-else class="i-carbon-sprout text-lg text-amber-500 dark:text-amber-300" />
+        <span v-else class="i-carbon-sprout text-lg text-[var(--ui-warning)]" />
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1.5">
-          <div class="truncate text-sm text-gray-800 font-semibold dark:text-gray-200">
+          <div class="truncate text-sm text-[var(--theme-text)] font-semibold">
             {{ seed.name }}
           </div>
-          <span class="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-700 font-semibold dark:bg-amber-900/50 dark:text-amber-300">
+          <span class="shrink-0 rounded bg-[var(--ui-warning-soft)] px-1.5 py-0.5 text-[10px] text-[var(--ui-warning)] font-semibold">
             {{ seed.plantSize }}x{{ seed.plantSize }}
           </span>
         </div>
-        <div class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+        <div class="mt-0.5 text-xs text-[var(--muted-text)]">
           库存 {{ seed.count }} · {{ seed.requiredLevel }} 级 · ID {{ seed.seedId }}
         </div>
       </div>
       <div class="flex shrink-0 flex-col gap-2">
-        <NButton
-          quaternary
-          circle
-          size="tiny"
-          :disabled="!canMoveUp"
-          title="上移"
-          aria-label="上移"
-          @click="emit('moveUp')"
-        >
+        <BaseButton variant="ghost" size="sm" :disabled="!canMoveUp" title="上移" aria-label="上移" circle @click="emit('moveUp')">
           <span :class="chevronUpIconClass" />
-        </NButton>
-        <NButton
-          quaternary
-          circle
-          size="tiny"
-          :disabled="!canMoveDown"
-          title="下移"
-          aria-label="下移"
-          @click="emit('moveDown')"
-        >
+        </BaseButton>
+        <BaseButton variant="ghost" size="sm" :disabled="!canMoveDown" title="下移" aria-label="下移" circle @click="emit('moveDown')">
           <span :class="chevronDownIconClass" />
-        </NButton>
+        </BaseButton>
       </div>
     </div>
 
-    <div class="border-t border-amber-100 pt-2 dark:border-amber-800/40" @mousedown.stop>
+    <div class="border-t border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] pt-2" @mousedown.stop>
       <button
         type="button"
         class="w-full flex items-center justify-between gap-2 rounded text-left text-xs"
-        :class="restricted ? 'text-amber-700 font-medium dark:text-amber-300' : 'text-gray-500 dark:text-gray-400'"
+        :class="restricted ? 'text-[var(--ui-warning)] font-medium' : 'text-[var(--muted-text)]'"
         @click="editing = !editing"
       >
         <span class="truncate">土地：{{ restrictionLabel }}</span>
         <span class="shrink-0" :class="editing ? chevronUpIconClass : chevronDownIconClass" />
       </button>
       <div v-if="editing" class="mt-2">
-        <NCheckboxGroup
-          :value="landTypes ?? []"
-          @update:value="handleLandTypesChange"
+        <BaseCheckboxGroup
+          :model-value="landTypes ?? []"
+          @update:model-value="value => handleLandTypesChange(value ?? [])"
         >
           <div class="grid grid-cols-2 gap-1.5">
-            <NCheckbox
+            <BaseCheckbox
               v-for="option in landTypeOptions"
               :key="option.value"
               :value="option.value"
-              size="small"
             >
               <span class="text-xs">{{ option.label }}</span>
-            </NCheckbox>
+            </BaseCheckbox>
           </div>
-        </NCheckboxGroup>
-        <p class="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
+        </BaseCheckboxGroup>
+        <p class="mt-1.5 text-[11px] text-[var(--muted-text)]">
           不勾或勾满即为不限制。
         </p>
       </div>

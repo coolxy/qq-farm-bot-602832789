@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { NTab, NTabs } from 'naive-ui/es/tabs'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import DailyOverview from '@/components/DailyOverview.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { useFarmAutoRefreshInterval } from '@/composables/useFarmAutoRefresh'
 import { useAccountStore } from '@/stores/account'
 import { useStatusStore } from '@/stores/status'
@@ -84,15 +84,15 @@ function formatTaskProgress(task: any) {
           成长任务
         </NTab>
       </NTabs>
-      <NButton circle quaternary size="small" title="刷新任务" aria-label="刷新任务" :loading="dailyGiftsLoading" :disabled="!currentAccountId || !isConnected" @click="refresh">
+      <BaseButton variant="ghost" size="sm" title="刷新任务" aria-label="刷新任务" :loading="dailyGiftsLoading" :disabled="!currentAccountId || !isConnected" circle @click="refresh">
         <template #icon>
           <span class="i-carbon-renew" />
         </template>
-      </NButton>
+      </BaseButton>
     </div>
     <div v-if="dailyGiftsError" class="flex shrink-0 items-center justify-between gap-3 farm-card rounded-xl p-4 text-sm" role="alert">
       <span>{{ dailyGiftsError }}</span>
-      <button class="shrink-0 text-green-600" :disabled="dailyGiftsLoading || !isConnected" @click="refresh">
+      <button class="shrink-0 text-[var(--ui-success)]" :disabled="dailyGiftsLoading || !isConnected" @click="refresh">
         重新加载
       </button>
     </div>
@@ -107,7 +107,7 @@ function formatTaskProgress(task: any) {
         </h3>
         <span
           v-if="growth"
-          class="rounded-lg bg-blue-50 px-2.5 py-0.5 text-xs text-blue-600 font-bold dark:bg-blue-900/20 dark:text-blue-400"
+          class="rounded-lg bg-[var(--ui-blue-soft)] px-2.5 py-0.5 text-xs text-[var(--ui-blue)] font-bold"
         >
           {{ growthCurrentTask ? `${growthCurrentTask.progress}/${growthCurrentTask.totalProgress}` : '暂无任务' }}
         </span>
@@ -123,7 +123,7 @@ function formatTaskProgress(task: any) {
             <div class="text-sm font-medium" style="color: var(--theme-text, #374151)">
               未登录账号
             </div>
-            <div class="mt-1 text-xs text-gray-400">
+            <div class="mt-1 text-xs text-[var(--muted-text)]">
               请先添加农场账号
             </div>
           </div>
@@ -138,7 +138,7 @@ function formatTaskProgress(task: any) {
             <div class="text-sm font-medium" style="color: var(--theme-text, #374151)">
               账号未登录
             </div>
-            <div class="mt-1 text-xs text-gray-400">
+            <div class="mt-1 text-xs text-[var(--muted-text)]">
               请先运行账号或检查网络连接
             </div>
           </div>
@@ -150,13 +150,13 @@ function formatTaskProgress(task: any) {
           <div
             v-for="(task, idx) in growth.tasks"
             :key="task.id || idx"
-            class="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm transition hover:bg-black/5 dark:hover:bg-white/5"
+            class="/5 flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm transition hover:bg-black/5"
           >
             <span class="min-w-0 break-words" style="color: var(--theme-text, #6b7280); opacity: 0.85">{{ task.desc || task.name }}</span>
-            <span class="shrink-0 text-xs text-gray-500">{{ formatTaskProgress(task) }}</span>
+            <span class="shrink-0 text-xs text-[var(--muted-text)]">{{ formatTaskProgress(task) }}</span>
           </div>
         </div>
-        <div v-else class="text-center text-sm text-gray-400">
+        <div v-else class="text-center text-sm text-[var(--muted-text)]">
           {{ taskEmptyText }}
         </div>
       </div>

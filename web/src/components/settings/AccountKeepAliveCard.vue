@@ -131,10 +131,10 @@ onMounted(load)
   <div class="space-y-3">
     <div class="flex items-center justify-between gap-3">
       <div>
-        <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+        <h4 class="text-base text-[var(--theme-text)] font-bold">
           账号登录与重连
         </h4>
-        <p class="mt-0.5 text-xs text-gray-500">
+        <p class="mt-0.5 text-xs text-[var(--muted-text)]">
           服务启动自动登录、掉线自动重登与微信授权到期前续期
         </p>
       </div>
@@ -152,12 +152,12 @@ onMounted(load)
         @configure="configure"
       >
         <template #extra>
-          <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3 md:flex-col md:items-start md:gap-2 dark:border-gray-700">
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--surface-border)] pt-3 md:flex-col md:items-start md:gap-2">
             <div class="min-w-0">
-              <h5 class="text-xs text-gray-900 font-semibold dark:text-gray-100">
+              <h5 class="text-xs text-[var(--theme-text)] font-semibold">
                 服务启动自动登录
               </h5>
-              <p class="mt-0.5 text-xs text-gray-500 leading-relaxed">
+              <p class="mt-0.5 text-xs text-[var(--muted-text)] leading-relaxed">
                 重启服务后自动拉起已保存账号；QQ 账号 Code 失效仍需重新扫码或填写新 Code
               </p>
             </div>
@@ -168,12 +168,12 @@ onMounted(load)
               @update:model-value="saveAutoStart"
             />
           </div>
-          <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3 md:flex-col md:items-start md:gap-2 dark:border-gray-700">
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--surface-border)] pt-3 md:flex-col md:items-start md:gap-2">
             <div class="min-w-0">
-              <h5 class="text-xs text-gray-900 font-semibold dark:text-gray-100">
+              <h5 class="text-xs text-[var(--theme-text)] font-semibold">
                 掉线自动重登
               </h5>
-              <p class="mt-0.5 text-xs text-gray-500 leading-relaxed">
+              <p class="mt-0.5 text-xs text-[var(--muted-text)] leading-relaxed">
                 账号断开或被踢下线后，自动续期微信授权并重新登录
               </p>
             </div>
@@ -208,7 +208,7 @@ onMounted(load)
           placeholder="60"
           :disabled="busy"
         />
-        <p class="text-xs text-gray-500">
+        <p class="text-xs text-[var(--muted-text)]">
           掉线重登会在账号停止后按等待时间自动续期并重新上线，重启期间该账号会短暂停止收菜；微信授权到期前的预防性续期由后端常开执行，无需开关、也不依赖是否打开网页。
         </p>
       </div>

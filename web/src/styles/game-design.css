@@ -1,0 +1,219 @@
+/* 游戏化设计层（Phase 1 底座）
+ *
+ * 在 evolution 令牌之上叠加「农场手账」语言：墨线描边、可按压按钮、材质底纹、
+ * 场景氛围色，以及宽松消费级的圆角与间距。
+ *
+ * 这里只放令牌与共享表面 / 控件 / 按钮的通用规则；页面专属样式仍写在各自的组件里。
+ * 必须在 evolution-design.css 之后导入，否则会被它的同名规则盖掉。
+ */
+
+:root {
+  /* 形状：卡片更圆，控件次之，页签保持药丸 */
+  --ui-radius-card: 22px;
+  --ui-radius-control: 14px;
+  --ui-radius-inner: 12px;
+
+  /* 描边：浅色主题是深墨线，深色主题自动变成浅墨线 */
+  --game-stroke-width: 2px;
+  --game-stroke: color-mix(in srgb, var(--theme-text) 78%, var(--theme-primary));
+  --game-stroke-soft: color-mix(in srgb, var(--theme-text) 34%, transparent);
+
+  /* 可按压：底部实心阴影，按下时位移并压扁 */
+  --game-press-shadow: 0 4px 0 var(--game-stroke);
+  --game-press-shadow-sm: 0 3px 0 var(--game-stroke);
+  --game-press-offset: 3px;
+
+  /* 材质底纹：纯 CSS 实现，八套主题都能换色 */
+  --mat-paper: linear-gradient(180deg, color-mix(in srgb, var(--surface-1) 88%, #ffffff) 0%, var(--surface-1) 100%);
+  --mat-plaque: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--theme-primary) 84%, #ffffff) 0%,
+    var(--theme-primary) 100%
+  );
+
+  /* 深色遮罩：弹窗与浮层的背景罩，不随主题变浅 */
+  --scrim-rgb: 9, 19, 31;
+  --scrim: rgb(9 19 31);
+
+  /* 场景氛围色：插画与页头场景用。只带一点主题色，避免草地变成粉色。 */
+  --scene-sky: color-mix(in srgb, var(--theme-primary) 10%, #d8efff);
+  --scene-cloud: color-mix(in srgb, #ffffff 88%, var(--scene-sky));
+  --scene-sun: #ffd166;
+  --scene-hill: color-mix(in srgb, var(--theme-primary) 8%, #9ad67f);
+  --scene-grass: color-mix(in srgb, var(--theme-primary) 8%, #74c365);
+  --scene-soil: color-mix(in srgb, var(--theme-primary) 6%, #b07a45);
+  --scene-wood: color-mix(in srgb, var(--theme-primary) 10%, #a8743c);
+
+  /* 宽松密度：页面与卡片的基础留白，页面层只引用不改写 */
+  --page-pad-x: 28px;
+  --page-pad-y: 24px;
+  --stack-gap: 20px;
+  --card-pad: 22px;
+
+  /* 标题字体：带一点手写感的衬线体，中文回落到系统衬线 */
+  --font-display: 'DM Serif Display', 'Noto Serif SC', 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif;
+
+  /* 动效 */
+  --motion-press: 120ms;
+  --motion-pop: 200ms;
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dark {
+  --scene-sky: color-mix(in srgb, var(--theme-primary) 14%, #17283c);
+  --scene-cloud: color-mix(in srgb, #ffffff 12%, var(--scene-sky));
+  --scene-hill: color-mix(in srgb, var(--theme-primary) 12%, #2f6144);
+  --scene-grass: color-mix(in srgb, var(--theme-primary) 12%, #2c5c3b);
+  --scene-soil: color-mix(in srgb, var(--theme-primary) 8%, #5a432e);
+  --scene-wood: color-mix(in srgb, var(--theme-primary) 10%, #64492f);
+}
+
+/* 卡片：纸面 + 墨线 + 轻按压阴影 */
+.ui-card,
+.farm-card,
+.farm-panel,
+.cartoon-card:not(.land-card),
+.n-card {
+  border: var(--game-stroke-width) solid var(--game-stroke) !important;
+  border-radius: var(--ui-radius-card) !important;
+  background: var(--mat-paper) !important;
+  box-shadow: var(--game-press-shadow-sm) !important;
+}
+
+/* 浮层：同样描边，但用投影而不是按压阴影 */
+.ui-card-elevated,
+.n-modal,
+.n-dialog,
+.n-drawer,
+.n-popover:not(.n-popover--raw):not(.n-tooltip),
+.n-dropdown-menu {
+  border: var(--game-stroke-width) solid var(--game-stroke) !important;
+  border-radius: var(--ui-radius-card) !important;
+  background: var(--surface-1) !important;
+  box-shadow: var(--surface-shadow), var(--game-press-shadow-sm) !important;
+}
+
+.ui-subtle-panel,
+.glass-panel {
+  border: var(--game-stroke-width) solid var(--game-stroke-soft);
+  border-radius: var(--ui-radius-card);
+}
+
+/* 原生输入类控件（基础组件自带描边，这里只统一 naive 系的） */
+.n-input,
+.n-input-number,
+.n-base-selection {
+  --n-border: var(--game-stroke-width) solid var(--game-stroke) !important;
+  --n-border-hover: var(--game-stroke-width) solid var(--theme-primary) !important;
+  --n-border-focus: var(--game-stroke-width) solid var(--theme-primary) !important;
+  --n-border-radius: var(--ui-radius-control) !important;
+  --n-box-shadow-focus: 0 0 0 4px color-mix(in srgb, var(--theme-primary) 20%, transparent) !important;
+}
+
+/* 按钮：墨线 + 按压。变体由 BaseButton 的 game-btn--* 类给出。 */
+.game-btn {
+  border: var(--game-stroke-width) solid var(--game-stroke);
+  border-radius: var(--ui-radius-control);
+  box-shadow: var(--game-press-shadow);
+  font-weight: 600;
+  transition:
+    transform var(--motion-press) ease,
+    box-shadow var(--motion-press) ease,
+    filter 150ms ease,
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.game-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.game-btn:active:not(:disabled) {
+  transform: translateY(var(--game-press-offset));
+  box-shadow: 0 1px 0 var(--game-stroke);
+}
+
+.game-btn:disabled,
+.game-btn[aria-disabled='true'] {
+  box-shadow: none;
+}
+
+.game-btn--primary {
+  color: var(--theme-on-primary);
+  background: var(--theme-gradient);
+}
+
+.game-btn--secondary {
+  color: var(--theme-text);
+  background: var(--surface-1);
+}
+
+.game-btn--outline {
+  color: var(--theme-text);
+  background: transparent;
+}
+
+.game-btn--success {
+  color: #ffffff;
+  background: #16a34a;
+}
+
+.game-btn--danger {
+  color: #ffffff;
+  background: #dc2626;
+}
+
+.game-btn--warning {
+  color: #ffffff;
+  background: var(--ui-warning-fill);
+}
+
+.game-btn--circle {
+  border-radius: 999px;
+}
+
+.game-btn--ghost {
+  border-color: transparent;
+  color: var(--muted-text);
+  background: transparent;
+  box-shadow: none;
+}
+
+.game-btn--ghost:hover:not(:disabled) {
+  color: var(--theme-text);
+  background: var(--surface-2);
+}
+
+.game-btn--text {
+  border-color: transparent;
+  color: var(--theme-primary);
+  background: transparent;
+  box-shadow: none;
+}
+
+.game-btn--text:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+/* 插画容器：SVG 用 currentColor 与场景变量着色，尺寸由外部给 */
+.game-illustration {
+  display: inline-block;
+  color: var(--theme-primary);
+  line-height: 0;
+}
+
+.game-illustration > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-btn {
+    transition: none;
+  }
+
+  .game-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

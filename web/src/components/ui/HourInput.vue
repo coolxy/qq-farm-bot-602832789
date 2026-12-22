@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { NInput } from 'naive-ui/es/input'
 import { computed, useId } from 'vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
 import { parseHourOfDay } from '@/utils/hour-of-day'
 
 const props = defineProps<{ label: string, help?: string, disabled?: boolean }>()
@@ -30,20 +30,18 @@ function handleKeydown(event: KeyboardEvent) {
 <template>
   <div class="base-field">
     <label class="base-field__label" :for="id" :title="help">{{ label }}</label>
-    <NInput
-      v-model:value="text"
+    <BaseInput
+      :id="id"
+      v-model="text"
       :disabled="disabled"
-      :status="invalid ? 'error' : undefined"
-      :input-props="{
-        id,
-        'inputmode': 'numeric',
-        'role': 'spinbutton',
-        'aria-valuemin': 0,
-        'aria-valuemax': 23,
-        'aria-valuenow': hour ?? undefined,
-        'aria-invalid': invalid,
-        'aria-describedby': invalid ? `${id}-error` : undefined,
-      }"
+      inputmode="numeric"
+      role="spinbutton"
+      :aria-valuemin="0"
+      :aria-valuemax="23"
+      :aria-valuenow="hour ?? undefined"
+      :aria-invalid="invalid"
+      :aria-describedby="invalid ? `${id}-error` : undefined"
+      :class="{ 'is-error': invalid }"
       @keydown="handleKeydown"
     >
       <template #suffix>
@@ -56,12 +54,16 @@ function handleKeydown(event: KeyboardEvent) {
           </button>
         </div>
       </template>
-    </NInput>
+    </BaseInput>
     <span v-if="invalid" :id="`${id}-error`" class="text-xs text-[var(--ui-danger)]" role="alert">请输入 0–23 的整数</span>
   </div>
 </template>
 
 <style scoped>
+.base-field :deep(.base-input.is-error) {
+  border-color: var(--ui-danger);
+}
+
 .hour-input__buttons {
   display: flex;
   align-items: center;

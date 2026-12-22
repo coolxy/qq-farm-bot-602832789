@@ -23,13 +23,13 @@ const basis = computed(() => ({
 <template>
   <div class="mt-2 text-xs space-y-1" aria-label="牧场升级预测">
     <div class="flex flex-wrap items-center justify-between gap-1">
-      <span class="text-gray-700 dark:text-gray-200">{{ timeText }}</span>
-      <span class="text-gray-400">{{ basis }}</span>
+      <span class="text-[var(--theme-text)]">{{ timeText }}</span>
+      <span class="text-[var(--muted-text)]">{{ basis }}</span>
     </div>
-    <div v-if="forecast?.animalCount" class="text-gray-500" title="按当前动物的生产与收获经验估算，不计未确认的随机加成；经验需生产或收获后获得。">
+    <div v-if="forecast?.animalCount" class="text-[var(--muted-text)]" title="按当前动物的生产与收获经验估算，不计未确认的随机加成；经验需生产或收获后获得。">
       在栏 {{ forecast.animalCount }} 只 · 预计 {{ forecast.scheduledExp.toLocaleString('zh-CN') }} 经验
     </div>
-    <div v-if="forecast?.animalCount && !forecast.automatic" class="text-amber-600 dark:text-amber-400">
+    <div v-if="forecast?.animalCount && !forecast.automatic" class="text-[var(--ui-warning)]">
       生产与收获时间取决于手动操作或开启自动牧场
     </div>
   </div>

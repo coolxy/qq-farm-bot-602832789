@@ -80,6 +80,10 @@ export const useStatusStore = defineStore('status', () => {
     return !owner || !current || owner === current
   })
 
+  // 请求守卫要在清理函数之前声明：切号清理会先作废在途请求。
+  const statusGuard = createRequestGuard()
+  const logsGuard = createRequestGuard()
+
   function clearAccountScopedData() {
     statusGuard.invalidate()
     logsGuard.invalidate()
@@ -114,9 +118,7 @@ export const useStatusStore = defineStore('status', () => {
   })
 
   let socket: Socket | null = null
-  const statusGuard = createRequestGuard()
   const diamondGuard = createRequestGuard()
-  const logsGuard = createRequestGuard()
   // 已订阅的账号房间：同一账号不重复 subscribe，
   // 服务端每次 subscribe 都会全量重推 status + logs 快照，重复订阅会让前端数据周期性整体重建。
   let lastSubscribedAccount: string | null = null

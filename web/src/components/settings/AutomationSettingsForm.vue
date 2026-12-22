@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { SettingsState } from '@/stores/setting'
-import { NCheckbox, NCheckboxGroup } from 'naive-ui/es/checkbox'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseCheckbox from '@/components/ui/BaseCheckbox.vue'
+import BaseCheckboxGroup from '@/components/ui/BaseCheckboxGroup.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
@@ -364,11 +365,11 @@ const ranchFeedStages = [
         <BaseSelect v-model="settings.automation.ranch_strategy" label="养殖策略" :options="ranchStrategies" />
         <BaseSelect v-if="settings.automation.ranch_strategy === 'bag_priority'" v-model="settings.automation.ranch_bag_fallback" label="同类幼崽用完后" :options="ranchStrategies.slice(0, 2)" />
         <template v-if="settings.automation.ranch_strategy === 'preferred' || settings.automation.ranch_strategy === 'bag_priority' && settings.automation.ranch_bag_fallback === 'preferred'">
-          <p v-if="ranchAnimalOptionsLoading" class="col-span-full text-sm text-gray-500 dark:text-gray-400" role="status">
+          <p v-if="ranchAnimalOptionsLoading" class="col-span-full text-sm text-[var(--muted-text)]" role="status">
             正在读取牧场动物选项…
           </p>
           <div v-else-if="ranchAnimalOptionsError" class="col-span-full flex flex-wrap items-center gap-2">
-            <p class="text-sm text-red-600 dark:text-red-400" role="alert">
+            <p class="text-sm text-[var(--ui-danger)]" role="alert">
               {{ ranchAnimalOptionsError }}
             </p>
             <BaseButton variant="secondary" size="sm" @click="emit('reloadAnimals')">
@@ -501,7 +502,7 @@ const ranchFeedStages = [
           <BaseSwitch v-model="settings.automation.fertilizer_gift" label="自动填充化肥" />
         </div>
       </div>
-      <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+      <p class="mt-2 text-xs text-[var(--muted-text)]">
         「自动领取图鉴奖励」每 5 分钟高频巡检；「每日自动领取图鉴奖励 / 自动购买未点亮种子」是每天一次的收藏图鉴任务，两条链路互不替代。
       </p>
       <!-- 时间输入框比开关高，单独一行，避免把整行开关拉成大方框。 -->
@@ -562,7 +563,7 @@ const ranchFeedStages = [
           max="3600"
         />
       </div>
-      <p v-if="ripeningEnabled" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+      <p v-if="ripeningEnabled" class="mt-2 text-xs text-[var(--muted-text)]">
         距成熟时间 ≤ {{ settings.automation.fertilizer_smart_seconds || 300 }} 秒时施{{ ripeningFertilizerLabel }}（默认 300 秒）。
         快成熟判定填的是固定秒数：模拟显示常规巡查负载下 60 秒与 300 秒的有机肥消耗相同，但巡查周期变长时 300 秒仍保持 100% 催熟命中、缩短成熟后等待收获的被偷窗口。旧账号若手动改过 60 秒，请改回 300 秒。
         <template v-if="ripeningOnly">
@@ -575,7 +576,7 @@ const ranchFeedStages = [
         class="automation-subpanel automation-subpanel--green"
       >
         <div v-if="settings.automation.fertilizer_buy_organic" class="space-y-2">
-          <div class="text-green-700 font-medium dark:text-green-400">
+          <div class="text-[var(--ui-success)] font-medium">
             有机化肥设置
           </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -584,7 +585,7 @@ const ranchFeedStages = [
           </div>
         </div>
         <div v-if="settings.automation.fertilizer_buy_normal" class="space-y-2">
-          <div class="text-green-700 font-medium dark:text-green-400">
+          <div class="text-[var(--ui-success)] font-medium">
             无机化肥设置
           </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -593,27 +594,27 @@ const ranchFeedStages = [
           </div>
         </div>
         <BaseInput v-model.number="settings.fertilizerBuyCheckIntervalMinutes" label="检测间隔 (分钟)" type="number" min="1" max="1440" />
-        <p class="text-xs text-gray-500 dark:text-gray-400">
+        <p class="text-xs text-[var(--muted-text)]">
           系统会按检测间隔检查化肥余量，低于阈值时自动购买。两种化肥同时开启时优先购买有机化肥。
         </p>
       </div>
 
-      <div class="mt-3 border border-amber-200 rounded-lg bg-amber-50/60 p-3 dark:border-amber-800/60 dark:bg-amber-900/10">
-        <div class="mb-2 text-sm text-amber-800 font-medium dark:text-amber-300">
+      <div class="mt-3 border border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] rounded-lg bg-[color-mix(in_srgb,var(--ui-warning-soft)_60%,transparent)] p-3">
+        <div class="mb-2 text-sm text-[var(--ui-warning)] font-medium">
           施肥范围
         </div>
-        <NCheckboxGroup v-model:value="settings.automation.fertilizer_land_types">
+        <BaseCheckboxGroup v-model="settings.automation.fertilizer_land_types">
           <div class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
-            <NCheckbox
+            <BaseCheckbox
               v-for="option in fertilizerLandTypeOptions"
               :key="option.value"
               :value="option.value"
             >
               {{ option.label }}
-            </NCheckbox>
+            </BaseCheckbox>
           </div>
-        </NCheckboxGroup>
-        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+        </BaseCheckboxGroup>
+        <p class="mt-2 text-xs text-[var(--muted-text)]">
           仅对选中土地类型的地块执行施肥策略。
         </p>
       </div>
@@ -659,7 +660,7 @@ const ranchFeedStages = [
             <BaseInput v-model.number="settings.autoAcceptFriendMinLevel" label="最低等级" type="number" min="0" max="200" />
             <BaseSwitch v-model="settings.autoAcceptRequireOwnLevel" label="不低于自己等级" />
           </div>
-          <p class="text-xs text-gray-500 dark:text-gray-400">
+          <p class="text-xs text-[var(--muted-text)]">
             最低等级设为 0 表示不限制固定等级；开启等级条件时需同时满足所有条件。
           </p>
           <div class="flex flex-wrap items-end gap-3">
@@ -673,7 +674,7 @@ const ranchFeedStages = [
               class="w-28"
               :disabled="!settings.autoAcceptHarvestStealEnabled"
             />
-            <span class="pb-2 text-xs text-gray-500 dark:text-gray-400">:</span>
+            <span class="pb-2 text-xs text-[var(--muted-text)]">:</span>
             <BaseInput
               v-model.number="settings.autoAcceptHarvestStealSteal"
               label="偷菜"
@@ -684,7 +685,7 @@ const ranchFeedStages = [
               :disabled="!settings.autoAcceptHarvestStealEnabled"
             />
           </div>
-          <p class="text-xs text-gray-500 dark:text-gray-400">
+          <p class="text-xs text-[var(--muted-text)]">
             默认按 8:1 比较收获/偷菜数量，不合格的申请会直接拒绝。
           </p>
         </template>
@@ -799,7 +800,7 @@ const ranchFeedStages = [
           </div>
         </div>
         <div v-if="settings.automation.travel_auto_buy_food">
-          <div class="mb-2 text-sm text-gray-800 font-medium dark:text-gray-200">
+          <div class="mb-2 text-sm text-[var(--theme-text)] font-medium">
             允许用来买食物的货币（默认只开金币）
           </div>
           <div class="automation-grid automation-grid--wide">
@@ -840,10 +841,10 @@ const ranchFeedStages = [
             </div>
           </div>
 
-          <p v-if="friendsError" class="mt-2 text-xs text-rose-500 dark:text-rose-400">
+          <p v-if="friendsError" class="mt-2 text-xs text-[var(--ui-danger)]">
             {{ friendsError }}
           </p>
-          <p v-else-if="friendChoices.length === 0" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          <p v-else-if="friendChoices.length === 0" class="mt-2 text-xs text-[var(--muted-text)]">
             没有读到好友列表。确认该账号已连接后点「刷新好友」。
           </p>
 
@@ -883,17 +884,17 @@ const ranchFeedStages = [
                   <span class="travel-whitelist__uid">{{ option.value }}</span>
                 </div>
                 <span class="travel-whitelist__col-act">
-                  <NCheckbox
-                    :checked="selectedInviteUids.includes(option.value)"
+                  <BaseCheckbox
+                    :model-value="selectedInviteUids.includes(option.value)"
                     :aria-label="`邀请 ${option.name} 同游`"
-                    @update:checked="(checked: boolean) => toggleWhitelistUid('invite', option.value, checked)"
+                    @update:model-value="value => toggleWhitelistUid('invite', option.value, Boolean(value))"
                   />
                 </span>
                 <span class="travel-whitelist__col-act">
-                  <NCheckbox
-                    :checked="selectedAcceptUids.includes(option.value)"
+                  <BaseCheckbox
+                    :model-value="selectedAcceptUids.includes(option.value)"
                     :aria-label="`接受 ${option.name} 的同游邀请`"
-                    @update:checked="(checked: boolean) => toggleWhitelistUid('accept', option.value, checked)"
+                    @update:model-value="value => toggleWhitelistUid('accept', option.value, Boolean(value))"
                   />
                 </span>
               </div>
@@ -938,7 +939,7 @@ const ranchFeedStages = [
           </p>
         </details>
       </div>
-      <p v-else class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+      <p v-else class="mt-3 text-xs text-[var(--muted-text)]">
         关闭后可在「个人 → 宠物 → 旅行」里手动出发与领取游历结算。
       </p>
     </SettingsSection>
@@ -972,7 +973,7 @@ const ranchFeedStages = [
             step="1"
           />
         </div>
-        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+        <p class="mt-2 text-xs text-[var(--muted-text)]">
           默认只使用金币购买狗粮。打开「允许用点券购买狗粮」后才会花点券(1002)，同档次优先点券；点券买的是 1/3/5 天组合包（共 9 天），触发时会把背包里可用狗粮一次全部喂完（不按缺口截断，仍受 30 天上限约束）。钻石与币种未确认的商品一律不买，余额不足直接跳过。没有上场犬只时不喂食。
         </p>
       </div>
@@ -1024,26 +1025,26 @@ const ranchFeedStages = [
 
         <div v-if="settings.automation.close_friend_auto_place_item" class="mt-4">
           <div class="mb-2 flex items-center justify-between">
-            <span class="text-sm text-gray-800 font-medium dark:text-gray-200">选定好友（只有勾选的才会放道具，普通好友即可）</span>
+            <span class="text-sm text-[var(--theme-text)] font-medium">选定好友（只有勾选的才会放道具，普通好友即可）</span>
             <BaseButton size="sm" variant="ghost" :loading="friendsLoading" @click="reloadFriends(true)">
               刷新好友
             </BaseButton>
           </div>
-          <NCheckboxGroup v-model:value="selectedFriendGids">
+          <BaseCheckboxGroup v-model="selectedFriendGids">
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              <NCheckbox
+              <BaseCheckbox
                 v-for="option in friendChoices"
                 :key="option.value"
                 :value="option.value"
               >
                 {{ option.label }}
-              </NCheckbox>
+              </BaseCheckbox>
             </div>
-          </NCheckboxGroup>
-          <p v-if="friendsError" class="mt-2 text-xs text-rose-500 dark:text-rose-400">
+          </BaseCheckboxGroup>
+          <p v-if="friendsError" class="mt-2 text-xs text-[var(--ui-danger)]">
             {{ friendsError }}
           </p>
-          <p v-else-if="friendChoices.length === 0" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          <p v-else-if="friendChoices.length === 0" class="mt-2 text-xs text-[var(--muted-text)]">
             没有读到好友列表。确认该账号已连接后点「刷新好友」。
           </p>
         </div>
@@ -1070,7 +1071,7 @@ const ranchFeedStages = [
       icon="i-carbon-store"
       tone="violet"
     >
-      <div class="text-sm text-gray-800 font-medium dark:text-gray-200">
+      <div class="text-sm text-[var(--theme-text)] font-medium">
         消息与外部推送
       </div>
       <div class="automation-grid">
@@ -1088,12 +1089,12 @@ const ranchFeedStages = [
           />
         </div>
       </div>
-      <p class="text-xs text-gray-500 dark:text-gray-400">
+      <p class="text-xs text-[var(--muted-text)]">
         神秘商人到货、自动购买成功都会记入顶栏「消息」，无需配置任何推送渠道。下面两个开关控制是否额外推送到外部渠道（渠道在「设置 → 下线提醒」配置）：到货提醒单独开启也会启动每 10 分钟巡查；购买提醒需配合自动购买，仅在买成功后推送。
       </p>
 
       <div v-if="settings.automation.mystery_shop_auto_buy" class="automation-subpanel">
-        <div class="text-sm text-gray-800 font-medium dark:text-gray-200">
+        <div class="text-sm text-[var(--theme-text)] font-medium">
           允许使用的货币
         </div>
         <div class="automation-grid">
@@ -1110,14 +1111,14 @@ const ranchFeedStages = [
             <BaseSwitch v-model="settings.automation.mystery_shop_allow_diamond" label="钻石" />
           </div>
         </div>
-        <p class="text-xs text-gray-500 dark:text-gray-400">
+        <p class="text-xs text-[var(--muted-text)]">
           已允许：{{ mysteryShopEnabledCurrencies.length > 0 ? mysteryShopEnabledCurrencies.join('、') : '暂无，自动购买不会执行' }}
         </p>
-        <p class="text-xs text-gray-500 dark:text-gray-400">
+        <p class="text-xs text-[var(--muted-text)]">
           自动购买会先按标价币种筛选，再检查余额是否足够。提醒使用「系统设置 → 通知设置」中启用的类型和渠道。
         </p>
       </div>
-      <p v-else class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+      <p v-else class="mt-3 text-xs text-[var(--muted-text)]">
         到货提醒可单独开启；购买提醒需先打开自动购买。
       </p>
     </SettingsSection>

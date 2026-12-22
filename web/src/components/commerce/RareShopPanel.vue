@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { RareShopSlotDto } from '@/stores/commerce'
-import { NButton } from 'naive-ui/es/button'
 import { NCard } from 'naive-ui/es/card'
 import { NModal } from 'naive-ui/es/modal'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
 import CommerceShopBar from '@/components/commerce/CommerceShopBar.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import QuantityStepper from '@/components/ui/QuantityStepper.vue'
 import { useAccountStore } from '@/stores/account'
 import { useCommerceStore } from '@/stores/commerce'
 import { useToastStore } from '@/stores/toast'
@@ -16,7 +17,7 @@ const accountStore = useAccountStore()
 const commerceStore = useCommerceStore()
 const toast = useToastStore()
 const { currentAccountId } = storeToRefs(accountStore)
-const { rare, rareLoading, rarePurchasingIndex, error, notice } = storeToRefs(commerceStore)
+const { rare, rareLoading, rareRefreshing, rarePurchasingIndex, error, notice } = storeToRefs(commerceStore)
 
 const selected = ref<RareShopSlotDto | null>(null)
 const count = ref(1)
@@ -108,6 +109,17 @@ function choose(slot: RareShopSlotDto) {
   count.value = maxCount.value
 }
 
+async function refreshByAd() {
+  const id = String(currentAccountId.value || '')
+  if (!id || rareRefreshing.value)
+    return
+  const ok = await commerceStore.refreshRare(id)
+  if (ok)
+    toast.success(notice.value || '稀有货架已刷新')
+  else
+    toast.error(error.value || '看广告刷新失败')
+}
+
 async function confirmPurchase() {
   const slot = selected.value
   if (!slot)
@@ -164,36 +176,18 @@ onBeforeUnmount(() => {
           服务端广告刷新次数：{{ adRemaining }}
         </p>
       </div>
-      <span
-        class="rare-ad-locked"
-        title="看广告刷新暂不可用：服务端只认手机端真实播放的广告回执，本工具无法代看广告；请在游戏内看完广告换架后点「重新读取」。"
-      >
-        <NButton
-          type="primary"
-          secondary
-          size="small"
-          disabled
-        >
-          <template #icon>
-            <span class="i-carbon-video" />
-          </template>
-          看广告刷新
-        </NButton>
-      </span>
-    </div>
-
-    <div class="rare-ad-notice" role="status">
-      <span class="i-carbon-warning-alt" />
-      <span>
-        看广告刷新<strong>暂不可用</strong>：服务端只认手机端真实播放的广告回执，本工具无法代看。
-        需要换架时请在<strong>游戏内看完广告</strong>，回来点上方「重新读取」即可同步最新货架；自动购买不受影响。
-      </span>
+      <BaseButton variant="secondary" size="sm" :loading="rareRefreshing" :disabled="!currentAccountId || !rare || rareRefreshing || adRemaining <= 0" :title="adRemaining <= 0 ? '本周期看广告刷新次数已用完' : '看广告刷新稀有货架，每轮货架仅一次'" @click="refreshByAd">
+        <template #icon>
+          <span class="i-carbon-video" />
+        </template>
+        看广告刷新
+      </BaseButton>
     </div>
 
     <ul class="rare-notes">
       <li>
-        <span class="i-carbon-mobile" />
-        <span>换架只能在<strong>手机游戏内看广告</strong>完成：服务端按广告平台回执判定，重试或等待都不会换架。</span>
+        <span class="i-carbon-video" />
+        <span>看广告刷新每轮货架<strong>仅一次</strong>，成功后货架重新补满，可直接购买新刷出的稀有种子。</span>
       </li>
       <li>
         <span class="i-carbon-information" />
@@ -201,7 +195,7 @@ onBeforeUnmount(() => {
       </li>
       <li>
         <span class="i-carbon-repeat" />
-        <span>自动流程的<strong>自动购买</strong>照常执行；广告刷新失败当日不再重试，不会刷屏日志。</span>
+        <span>自动流程到点后会先买当前货架，再看广告刷新并购买新货架；本周期次数用完不再重试。</span>
       </li>
     </ul>
 
@@ -217,11 +211,11 @@ onBeforeUnmount(() => {
       <span class="i-svg-spinners-90-ring-with-bg" />
     </div>
     <EmptyState v-else-if="!rare && error" tone="error" title="稀有商店读取失败" :description="error" icon="i-carbon-warning-alt">
-      <NButton secondary @click="load">
+      <BaseButton variant="secondary" @click="load">
         重新读取
-      </NButton>
+      </BaseButton>
     </EmptyState>
-    <EmptyState v-else-if="!rare?.goods.length" title="当前没有稀有种子" description="可在游戏内看广告换架后再来购买" icon="i-carbon-flash" />
+    <EmptyState v-else-if="!rare?.goods.length" title="当前没有稀有种子" description="可点击上方「看广告刷新」换架后再来购买" icon="i-carbon-flash" />
     <section v-else class="rare-grid" aria-live="polite">
       <article
         v-for="slot in rare.goods"
@@ -251,16 +245,9 @@ onBeforeUnmount(() => {
             <CommerceItemImage :src="slot.price.image" :alt="slot.price.name" size="sm" />
             <strong>{{ slotTotal(slot).toLocaleString() }}</strong>
           </div>
-          <NButton
-            size="small"
-            :type="canBuy(slot) ? 'primary' : 'default'"
-            :secondary="!canBuy(slot)"
-            :disabled="!canBuy(slot)"
-            :loading="rarePurchasingIndex === slot.index"
-            @click="choose(slot)"
-          >
+          <BaseButton :variant="canBuy(slot) ? 'primary' : 'secondary'" size="sm" :disabled="!canBuy(slot)" :loading="rarePurchasingIndex === slot.index" @click="choose(slot)">
             {{ soldOut(slot) ? '已售罄' : '购买' }}
-          </NButton>
+          </BaseButton>
         </div>
       </article>
     </section>
@@ -291,13 +278,7 @@ onBeforeUnmount(() => {
           <div class="rare-dialog__count">
             <span>购买数量</span>
             <div class="rare-stepper">
-              <button type="button" aria-label="减少数量" :disabled="count <= 1" @click="count = Math.max(1, count - 1)">
-                −
-              </button>
-              <input v-model.number="count" type="number" min="1" :max="maxCount" aria-label="购买数量">
-              <button type="button" aria-label="增加数量" :disabled="count >= maxCount" @click="count = Math.min(maxCount, count + 1)">
-                +
-              </button>
+              <QuantityStepper v-model="count" :min="1" :max="maxCount" aria-label="购买数量" unit="份" />
               <button type="button" class="rare-stepper__max" :disabled="count >= maxCount" @click="count = maxCount">
                 最大
               </button>
@@ -310,12 +291,12 @@ onBeforeUnmount(() => {
         </template>
         <template #footer>
           <div class="rare-dialog__actions">
-            <NButton secondary @click="selected = null">
+            <BaseButton variant="secondary" @click="selected = null">
               取消
-            </NButton>
-            <NButton type="primary" :loading="rarePurchasingIndex !== null" @click="confirmPurchase">
+            </BaseButton>
+            <BaseButton :loading="rarePurchasingIndex !== null" @click="confirmPurchase">
               确定购买
-            </NButton>
+            </BaseButton>
           </div>
         </template>
       </NCard>

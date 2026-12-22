@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg?v=farmhouse-1" />
     <link rel="alternate icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#438d63" />
+    <meta name="theme-color" content="#f4f7fb" />
     <meta name="color-scheme" content="light dark" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
@@ -19,16 +19,39 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <title>QQ农场智能助手</title>
     <script>
-      // 首屏前应用主题，避免先白后黑的闪烁；与 stores/app.ts 使用同一个 theme_mode。
+      // 首屏前应用 evolution 主题，避免先蓝后黑或先旧后新的闪烁。
       ;(function () {
         try {
-          var raw = localStorage.getItem('theme_mode') || 'system'
-          var mode = raw.replace(/"/g, '')
-          var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          if (dark) document.documentElement.classList.add('dark')
-          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+          var themes = {
+      'light-blue': { bg: '#f4f7fb', text: '#182b42', primary: '#1d4ed8', secondary: '#1e40af', gradient: '#1d4ed8', dark: false },
+      'light-green': { bg: '#f2f7f3', text: '#193329', primary: '#166534', secondary: '#14532d', gradient: '#166534', dark: false },
+      'light-pink': { bg: '#fbf4f7', text: '#382631', primary: '#be185d', secondary: '#9d174d', gradient: '#be185d', dark: false },
+      'dark-blue': { bg: '#101b2b', text: '#edf3fc', primary: '#93c5fd', secondary: '#bfdbfe', gradient: '#2563eb', dark: true },
+      'dark-purple': { bg: '#1a1728', text: '#f2eefa', primary: '#d8b4fe', secondary: '#e9d5ff', gradient: '#7e22ce', dark: true },
+      'dark-teal': { bg: '#102323', text: '#e1f3ef', primary: '#5eead4', secondary: '#99f6e4', gradient: '#0f766e', dark: true },
+      'dark-orange': { bg: '#241e19', text: '#fff3e2', primary: '#fcd34d', secondary: '#fde68a', gradient: '#b45309', dark: true },
+      'dark-red': { bg: '#271b20', text: '#fff0f2', primary: '#fda4af', secondary: '#fecdd3', gradient: '#e11d48', dark: true }
+          }
+          var key = localStorage.getItem('ui_theme')
+          if (!themes[key]) {
+            var legacy = String(localStorage.getItem('theme_mode') || '').replace(/"/g, '')
+            key = legacy === 'dark' || (legacy === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+              ? 'dark-blue'
+              : 'light-blue'
+          }
+          var theme = themes[key]
+          var root = document.documentElement
+          root.style.setProperty('--theme-bg', theme.bg)
+          root.style.setProperty('--theme-text', theme.text)
+          root.style.setProperty('--theme-primary', theme.primary)
+          root.style.setProperty('--theme-secondary', theme.secondary)
+          root.style.setProperty('--theme-gradient', theme.gradient)
+          root.style.setProperty('--theme-on-primary', theme.dark ? theme.bg : '#ffffff')
+          root.style.setProperty('--theme-on-gradient', '#ffffff')
+          root.style.colorScheme = theme.dark ? 'dark' : 'light'
+          if (theme.dark) root.classList.add('dark')
           var meta = document.querySelector('meta[name="theme-color"]')
-          if (meta) meta.setAttribute('content', dark ? '#5bbd88' : '#438d63')
+          if (meta) meta.setAttribute('content', theme.bg)
         } catch (e) {}
       })()
     </script>

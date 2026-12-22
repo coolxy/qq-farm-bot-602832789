@@ -23,10 +23,10 @@ const store = useOperationLedgerStore()
 const CHIP_LIMIT = 10
 
 const TONE_CLASSES: Record<LedgerTone, string> = {
-  income: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300',
-  expense: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300',
-  exp: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300',
-  none: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
+  income: 'bg-[var(--ui-success-soft)] text-[var(--ui-success)]',
+  expense: 'bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]',
+  exp: 'bg-[var(--ui-blue-soft)] text-[var(--ui-blue)]',
+  none: 'bg-[var(--surface-2)] text-[var(--muted-text)]',
 }
 
 interface Line {
@@ -77,16 +77,16 @@ const kpis = computed(() => {
   const { exp, income, expense, times } = data.total
   const net = income - expense
   return [
-    { key: 'exp', label: expLabel.value, dot: 'bg-blue-500', value: signedGain(exp), unit: '', valueClass: exp > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400', sub: sourceText('exp', '+') },
-    { key: 'income', label: `${currencyName.value}收入`, dot: 'bg-emerald-500', value: signedGain(income), unit: '', valueClass: income > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400', sub: sourceText('income', '+') },
-    { key: 'expense', label: `${currencyName.value}支出`, dot: 'bg-red-500', value: expense > 0 ? `-${formatWanAmount(expense)}` : '0', unit: '', valueClass: expense > 0 ? 'text-red-500 dark:text-red-400' : 'text-gray-400', sub: sourceText('expense', '-') },
+    { key: 'exp', label: expLabel.value, dot: 'bg-[var(--ui-blue)]', value: signedGain(exp), unit: '', valueClass: exp > 0 ? 'text-[var(--ui-blue)]' : 'text-[var(--muted-text)]', sub: sourceText('exp', '+') },
+    { key: 'income', label: `${currencyName.value}收入`, dot: 'bg-[var(--ui-success)]', value: signedGain(income), unit: '', valueClass: income > 0 ? 'text-[var(--ui-success)]' : 'text-[var(--muted-text)]', sub: sourceText('income', '+') },
+    { key: 'expense', label: `${currencyName.value}支出`, dot: 'bg-[var(--ui-danger)]', value: expense > 0 ? `-${formatWanAmount(expense)}` : '0', unit: '', valueClass: expense > 0 ? 'text-[var(--ui-danger)]' : 'text-[var(--muted-text)]', sub: sourceText('expense', '-') },
     {
       key: 'net',
       label: '净收益',
-      dot: 'bg-gray-400',
+      dot: 'bg-[var(--surface-3)]',
       value: net > 0 ? `+${formatWanAmount(net)}` : formatWanAmount(net),
       unit: currencyName.value,
-      valueClass: net > 0 ? 'text-emerald-600 dark:text-emerald-400' : net < 0 ? 'text-red-500 dark:text-red-400' : 'text-gray-400',
+      valueClass: net > 0 ? 'text-[var(--ui-success)]' : net < 0 ? 'text-[var(--ui-danger)]' : 'text-[var(--muted-text)]',
       sub: `共 ${times} 次操作`,
     },
   ]
@@ -182,16 +182,16 @@ const dayBlocks = computed(() => {
         <div
           v-for="card in kpis"
           :key="card.key"
-          class="min-w-0 border border-gray-200 rounded-xl bg-white px-3 py-2.5 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+          class="min-w-0 border border-[var(--surface-border)] rounded-xl bg-[var(--surface-1)] px-3 py-2.5 shadow-sm"
         >
-          <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+          <div class="flex items-center gap-1.5 text-xs text-[var(--muted-text)]">
             <span class="h-2 w-2 shrink-0 rounded-full" :class="card.dot" />
             <span class="truncate">{{ card.label }}</span>
           </div>
           <div class="mt-1 truncate text-lg tabular-nums font-bold" :class="card.valueClass">
-            {{ card.value }}<span v-if="card.unit" class="ml-1 text-xs text-gray-400 font-normal">{{ card.unit }}</span>
+            {{ card.value }}<span v-if="card.unit" class="ml-1 text-xs text-[var(--muted-text)] font-normal">{{ card.unit }}</span>
           </div>
-          <div class="truncate text-xs text-gray-400 dark:text-gray-500">
+          <div class="truncate text-xs text-[var(--muted-text)]">
             {{ card.sub }}
           </div>
         </div>
@@ -201,28 +201,28 @@ const dayBlocks = computed(() => {
       <div class="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         <button
           class="h-8 flex shrink-0 items-center gap-1 rounded-full px-3 text-xs transition font-medium"
-          :class="store.op === '' ? 'text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'"
+          :class="store.op === '' ? 'text-[var(--theme-on-primary)]' : 'bg-[var(--surface-2)] text-[var(--muted-text)] hover:bg-[var(--surface-3)]'"
           :style="store.op === '' ? { backgroundColor: 'var(--theme-primary)' } : {}"
           @click="selectOp('')"
         >
-          全部 <span :class="store.op === '' ? 'text-white/80' : 'text-gray-400'">{{ summary.total.times }}</span>
+          全部 <span :class="store.op === '' ? 'text-[color-mix(in_srgb,var(--theme-on-primary)_80%,transparent)]' : 'text-[var(--muted-text)]'">{{ summary.total.times }}</span>
         </button>
         <button
           v-for="(action, index) in actions"
           :key="action.key"
           class="h-8 flex shrink-0 items-center gap-1 rounded-full px-3 text-xs transition font-medium"
           :class="[
-            store.op === action.key ? 'text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600',
+            store.op === action.key ? 'text-[var(--theme-on-primary)]' : 'bg-[var(--surface-2)] text-[var(--muted-text)] hover:bg-[var(--surface-3)]',
             chipHiddenOnDesktop(index, action.key) ? 'sm:hidden' : '',
           ]"
           :style="store.op === action.key ? { backgroundColor: 'var(--theme-primary)' } : {}"
           @click="selectOp(action.key)"
         >
-          {{ action.label }} <span :class="store.op === action.key ? 'text-white/80' : 'text-gray-400'">{{ action.times }}</span>
+          {{ action.label }} <span :class="store.op === action.key ? 'text-[color-mix(in_srgb,var(--theme-on-primary)_80%,transparent)]' : 'text-[var(--muted-text)]'">{{ action.times }}</span>
         </button>
         <button
           v-if="actions.length > CHIP_LIMIT"
-          class="hidden h-8 shrink-0 items-center border border-gray-300 rounded-full border-dashed px-3 text-xs text-gray-500 sm:inline-flex dark:border-gray-600 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-700"
+          class="hidden h-8 shrink-0 items-center border border-[var(--surface-border)] rounded-full border-dashed px-3 text-xs text-[var(--muted-text)] sm:inline-flex hover:bg-[var(--surface-2)]"
           @click="chipsExpanded = !chipsExpanded"
         >
           {{ chipsExpanded ? '收起 ▴' : `更多 ${hiddenChipCount} ▾` }}
@@ -232,23 +232,23 @@ const dayBlocks = computed(() => {
 
     <!-- 状态 -->
     <div v-if="store.loading && store.entries.length === 0" class="flex justify-center py-12">
-      <div class="i-svg-spinners-90-ring-with-bg text-4xl text-blue-500" />
+      <div class="i-svg-spinners-90-ring-with-bg text-4xl text-[var(--ui-blue)]" />
     </div>
-    <div v-else-if="store.error" class="rounded-lg bg-red-50 p-8 text-center text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400">
+    <div v-else-if="store.error" class="rounded-lg bg-[var(--ui-danger-soft)] p-8 text-center text-sm text-[var(--ui-danger)]">
       {{ store.error }}
       <button class="ml-2 underline" @click="store.fetch()">
         重试
       </button>
     </div>
-    <div v-else-if="store.isEmpty" class="border border-gray-200 rounded-lg border-dashed bg-white px-6 py-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900/30 dark:text-gray-400">
+    <div v-else-if="store.isEmpty" class="border border-[var(--surface-border)] rounded-lg border-dashed bg-[var(--surface-1)] px-6 py-10 text-center text-sm text-[var(--muted-text)]">
       {{ emptyText }}
     </div>
 
     <!-- 明细：按天分组，一条一行；连续同类记录合并，可展开 -->
     <div v-else class="space-y-2">
-      <div class="overflow-hidden border border-gray-200 rounded-xl bg-white dark:border-gray-700 dark:bg-gray-800">
+      <div class="overflow-hidden border border-[var(--surface-border)] rounded-xl bg-[var(--surface-1)]">
         <template v-for="day in dayBlocks" :key="day.day">
-          <div class="flex items-center justify-between bg-gray-50 px-3 py-1 text-xs text-gray-400 dark:bg-gray-900/40 dark:text-gray-500">
+          <div class="flex items-center justify-between bg-[var(--surface-2)] px-3 py-1 text-xs text-[var(--muted-text)]">
             <span>{{ day.label }}</span>
             <span>{{ day.count }} 条</span>
           </div>
@@ -257,14 +257,14 @@ const dayBlocks = computed(() => {
             v-for="line in day.lines"
             :key="line.id"
             :type="line.group ? 'button' : undefined"
-            class="grid grid-cols-[minmax(0,1fr)_auto] w-full items-center gap-x-3 gap-y-0.5 border-t border-gray-100 px-3 py-2 text-left sm:grid-cols-[6rem_4.5rem_minmax(0,1fr)_auto] dark:border-gray-700/60"
+            class="grid grid-cols-[minmax(0,1fr)_auto] w-full items-center gap-x-3 gap-y-0.5 border-t border-[var(--surface-border)] px-3 py-2 text-left sm:grid-cols-[6rem_4.5rem_minmax(0,1fr)_auto]"
             :class="[
-              line.nested ? 'bg-gray-50/70 pl-6 dark:bg-gray-900/30' : '',
-              line.group ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40' : '',
+              line.nested ? 'bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] pl-6' : '',
+              line.group ? 'cursor-pointer hover:bg-[var(--surface-2)]' : '',
             ]"
             @click="line.group && toggleGroup(line.id)"
           >
-            <span class="hidden text-xs text-gray-400 tabular-nums sm:block">{{ line.time }}</span>
+            <span class="hidden text-xs text-[var(--muted-text)] tabular-nums sm:block">{{ line.time }}</span>
             <span class="hidden sm:block">
               <span class="whitespace-nowrap rounded px-1.5 py-0.5 text-xs" :class="TONE_CLASSES[line.tone]">{{ line.label }}</span>
             </span>
@@ -272,16 +272,16 @@ const dayBlocks = computed(() => {
               <span class="shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-xs sm:hidden" :class="TONE_CLASSES[line.tone]">{{ line.label }}</span>
               <span class="min-w-0 truncate text-sm">
                 {{ line.title }}
-                <span v-if="line.count" class="ml-1 border border-gray-200 rounded-full px-1.5 text-xs text-gray-500 dark:border-gray-600 dark:text-gray-400">×{{ line.count }} {{ line.expanded ? '▴' : '▾' }}</span>
-                <span v-if="line.detail" class="hidden text-xs text-gray-400 sm:inline"> · {{ line.detail }}</span>
+                <span v-if="line.count" class="ml-1 border border-[var(--surface-border)] rounded-full px-1.5 text-xs text-[var(--muted-text)]">×{{ line.count }} {{ line.expanded ? '▴' : '▾' }}</span>
+                <span v-if="line.detail" class="hidden text-xs text-[var(--muted-text)] sm:inline"> · {{ line.detail }}</span>
               </span>
             </div>
             <div class="row-span-2 flex flex-col items-end gap-0.5 whitespace-nowrap text-right tabular-nums sm:row-span-1 sm:flex-row sm:items-center sm:gap-2">
-              <span v-if="line.metrics.income > 0" class="text-sm text-emerald-600 font-semibold dark:text-emerald-400">+{{ formatWanAmount(line.metrics.income) }} {{ currencyName }}</span>
-              <span v-if="line.metrics.expense > 0" class="text-sm text-red-500 font-semibold dark:text-red-400">-{{ formatWanAmount(line.metrics.expense) }} {{ currencyName }}</span>
-              <span v-if="line.metrics.exp > 0" class="text-xs text-blue-600 dark:text-blue-400">+{{ formatWanAmount(line.metrics.exp) }} 经验</span>
+              <span v-if="line.metrics.income > 0" class="text-sm text-[var(--ui-success)] font-semibold">+{{ formatWanAmount(line.metrics.income) }} {{ currencyName }}</span>
+              <span v-if="line.metrics.expense > 0" class="text-sm text-[var(--ui-danger)] font-semibold">-{{ formatWanAmount(line.metrics.expense) }} {{ currencyName }}</span>
+              <span v-if="line.metrics.exp > 0" class="text-xs text-[var(--ui-blue)]">+{{ formatWanAmount(line.metrics.exp) }} 经验</span>
             </div>
-            <div class="min-w-0 truncate text-xs text-gray-400 tabular-nums sm:hidden">
+            <div class="min-w-0 truncate text-xs text-[var(--muted-text)] tabular-nums sm:hidden">
               {{ line.time }}<template v-if="line.detail">
                 · {{ line.detail }}
               </template>
@@ -292,7 +292,7 @@ const dayBlocks = computed(() => {
 
       <div v-if="store.hasMore" class="flex justify-center pt-1">
         <button
-          class="flex items-center gap-1.5 border border-gray-200 rounded-lg bg-white px-4 py-2 text-sm text-gray-600 dark:border-gray-700 hover:border-blue-400 dark:bg-gray-800 dark:text-gray-300 hover:text-blue-600 disabled:opacity-50"
+          class="flex items-center gap-1.5 border border-[var(--surface-border)] rounded-lg bg-[var(--surface-1)] px-4 py-2 text-sm text-[var(--muted-text)] hover:border-[color-mix(in_srgb,var(--ui-blue)_40%,transparent)] hover:text-[var(--ui-blue)] disabled:opacity-50"
           :disabled="store.loadingMore"
           @click="store.fetchMore()"
         >
@@ -300,7 +300,7 @@ const dayBlocks = computed(() => {
           {{ store.loadingMore ? '加载中…' : '加载更多' }}
         </button>
       </div>
-      <p v-if="store.loadMoreError" class="text-center text-xs text-red-500">
+      <p v-if="store.loadMoreError" class="text-center text-xs text-[var(--ui-danger)]">
         {{ store.loadMoreError }}
       </p>
     </div>

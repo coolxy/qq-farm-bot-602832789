@@ -16,7 +16,11 @@
   width: 100%;
   min-width: 0;
   border: 1px solid var(--tea-border);
+  border-radius: var(--ui-radius-card);
   background: var(--tea-surface);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   overflow-y: auto;
 }
 .milk-workbench :where(h2, h3, h4, p),
@@ -72,7 +76,7 @@
   min-height: 36px;
   padding: 7px 13px;
   border: 1px solid var(--tea-border);
-  border-radius: 6px;
+  border-radius: 999px;
   background: var(--tea-surface);
   font-size: 12px !important;
   color: var(--tea-text);
@@ -95,7 +99,7 @@
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 999px;
   color: var(--tea-muted);
   background: transparent;
   font-size: 17px !important;
@@ -141,7 +145,7 @@
   font-size: 11px;
   line-height: 1.5;
   font-weight: 500;
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--tea-soft);
   color: var(--tea-muted);
 }
@@ -199,7 +203,7 @@
   margin: 14px 24px;
   padding: 12px 14px;
   border: 1px solid #edc9c4;
-  border-radius: 5px;
+  border-radius: var(--ui-radius-inner);
   background: #fff5f2;
   color: #ad4137;
   font-size: 12px;
@@ -313,10 +317,10 @@
 }
 .tea-tabs {
   display: flex;
-  gap: 27px;
+  gap: 6px;
   overflow-x: auto;
-  padding: 0 26px;
-  border-bottom: 1px solid var(--tea-border);
+  padding: 10px 26px;
+  border-bottom: 0;
 }
 .tea-tabs button {
   display: inline-flex;
@@ -325,17 +329,17 @@
   flex-shrink: 0;
   gap: 7px;
   position: relative;
-  min-height: 48px;
-  padding: 12px 1px;
+  min-height: 38px;
+  padding: 8px 16px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 999px;
   background: transparent;
   color: var(--tea-muted);
   font-size: 13px;
 }
 .tea-tabs button[aria-selected='true'] {
   color: var(--tea-primary);
-  border-color: var(--tea-primary);
+  background: var(--tea-soft);
   font-weight: 600;
 }
 .tea-tabs .tea-reward-dot {
@@ -1447,7 +1451,6 @@
 .tea-purchase-range {
   display: block;
   width: 100%;
-  accent-color: var(--tea-primary);
   margin: 20px 0;
 }
 .tea-purchase-costs {

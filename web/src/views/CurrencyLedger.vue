@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import CurrencyLedgerPanel from '@/components/ledger/CurrencyLedgerPanel.vue'
 import OperationLedgerPanel from '@/components/ledger/OperationLedgerPanel.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import FarmPageHeader from '@/components/ui/FarmPageHeader.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import { useAccountStore } from '@/stores/account'
 import { useCurrencyLedgerStore } from '@/stores/currency-ledger'
@@ -97,6 +98,7 @@ onUnmounted(() => {
 
 <template>
   <section class="space-y-4">
+    <FarmPageHeader title="流水账本" description="货币与农作物的收支明细。" icon="i-carbon-data-view-alt" />
     <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
       <SegmentedTabs v-model="activeTabModel" :options="tabOptions" aria-label="流水类型" />
 

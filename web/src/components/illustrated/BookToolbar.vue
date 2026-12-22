@@ -1,6 +1,5 @@
+import BaseButton from '@/components/ui/BaseButton.vue'
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
-
 /** 图鉴筛选条：左侧状态分段（带数量），右侧搜索；桌面端吸附在页签下方。 */
 defineProps<{
   filters: Array<{ value: string, label: string, count?: number }>
@@ -15,17 +14,9 @@ const query = defineModel<string>('query', { default: '' })
 <template>
   <section class="book-toolbar" :aria-label="label">
     <div class="book-toolbar__chips" role="group" :aria-label="`${label}状态`">
-      <NButton
-        v-for="entry in filters"
-        :key="entry.value"
-        size="small"
-        :type="filter === entry.value ? 'primary' : 'default'"
-        :secondary="filter !== entry.value"
-        :aria-pressed="filter === entry.value"
-        @click="filter = entry.value"
-      >
+      <BaseButton v-for="entry in filters" :key="entry.value" :variant="filter === entry.value ? 'primary' : 'secondary'" size="sm" :aria-pressed="filter === entry.value" @click="filter = entry.value">
         {{ entry.label }}<span v-if="entry.count !== undefined" class="book-toolbar__count">{{ entry.count }}</span>
-      </NButton>
+      </BaseButton>
     </div>
     <slot />
     <label class="book-toolbar__search">

@@ -18,7 +18,7 @@ watch(() => props.src, () => failed.value = false)
 <template>
   <div class="item-image" :class="`item-image--${size}`">
     <img v-if="src && !failed" :src="src" :alt="alt" @error="failed = true">
-    <div v-else class="i-carbon-image text-gray-400" aria-hidden="true" />
+    <div v-else class="i-carbon-image text-[var(--muted-text)]" aria-hidden="true" />
   </div>
 </template>
 

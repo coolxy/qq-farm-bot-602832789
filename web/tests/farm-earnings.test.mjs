@@ -38,7 +38,7 @@ test('后端 farmDailyEarnings：四项同源、只累加观测到的增加额�
   assert.match(stats, /function observeEarnings\(values: Record<EarningsKey, number>\): void/, '增量在服务端观测')
   assert.match(stats, /farmDailyEarnings: currentDateKey \? earningsSnapshot\(\) : null/, 'getStats 下发 farmDailyEarnings')
   assert.match(stats, /function restoreEarnings\(record: any, day: string\): void/, '隔天把存档的今天转为昨天')
-  assert.match(stats, /earnings: \{ \.\.\.daily \},\s*\n\s*yesterday,/, '存档字段 earnings / yesterday')
+  assert.match(stats, /earnings: \{ \.\.\.daily \},\r?\n\s*yesterday,/, '存档字段 earnings / yesterday')
   assert.match(stats, /restoreEarnings\(\{ date: currentDateKey, earnings: daily \}, todayKey\)/, '跨天把今天转为昨天')
 })
 

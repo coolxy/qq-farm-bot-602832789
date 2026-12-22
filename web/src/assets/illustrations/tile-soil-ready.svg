@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect x="6" y="6" width="108" height="108" rx="18" fill="var(--scene-soil)" stroke="var(--theme-primary)" stroke-width="5" />
+  <path d="M22 40h76M22 60h76M22 80h76" stroke="var(--game-stroke)" stroke-width="3" stroke-linecap="round" opacity=".35" />
+  <path d="M30 22l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="var(--scene-sun)" stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M92 78l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="var(--scene-sun)" stroke="var(--game-stroke)" stroke-width="2.5" stroke-linejoin="round" />
+</svg>

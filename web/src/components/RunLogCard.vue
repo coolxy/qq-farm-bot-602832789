@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{
 
 <template>
   <div class="dash-logs flex flex-1 flex-col gap-6 md:w-3/4" :style="{ '--dash-logs-min-height': `${props.minHeight}px` }">
-    <div class="dash-logs__card flex flex-1 flex-col farm-card rounded-2xl bg-white p-5 shadow-md md:overflow-hidden dark:bg-gray-800">
+    <div class="dash-logs__card flex flex-1 flex-col farm-card rounded-2xl bg-[var(--surface-1)] p-5 shadow-md md:overflow-hidden">
       <RunLogPanel
         :default-module="props.defaultModule"
         :max-logs="props.maxLogs"

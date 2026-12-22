@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import CommerceItemImage from '@/components/commerce/CommerceItemImage.vue'
 import CommerceShopBar from '@/components/commerce/CommerceShopBar.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useCommerceStore } from '@/stores/commerce'
@@ -136,9 +136,9 @@ onUnmounted(() => {
       <span class="i-svg-spinners-90-ring-with-bg" />
     </div>
     <EmptyState v-else-if="error && !mystery" tone="error" title="神秘商人读取失败" :description="error" icon="i-carbon-warning-alt">
-      <NButton secondary @click="load">
+      <BaseButton variant="secondary" @click="load">
         重新读取
-      </NButton>
+      </BaseButton>
     </EmptyState>
     <EmptyState v-else-if="!mystery?.active || !mystery.npc" title="神秘商人暂未来访" description="商人出现后会在这里显示本轮货品" icon="i-carbon-store" />
 
@@ -171,9 +171,9 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="merchant-offer__buy">
-          <NButton type="primary" :loading="mysteryPurchasing" :disabled="!canPurchase || mysteryPurchasing" @click="purchase">
+          <BaseButton :loading="mysteryPurchasing" :disabled="!canPurchase || mysteryPurchasing" @click="purchase">
             {{ buttonLabel }}
-          </NButton>
+          </BaseButton>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NTab } from 'naive-ui/es/tabs'
+import type { PageTabOption } from '@/components/PageTabs.vue'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -7,6 +7,7 @@ import PageTabs from '@/components/PageTabs.vue'
 import { provideRanchActions, useRanchUnmountReset } from '@/components/ranch/ranch-shared'
 import RanchQuoteModal from '@/components/ranch/RanchQuoteModal.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import FarmPageHeader from '@/components/ui/FarmPageHeader.vue'
 import { useAccountStore } from '@/stores/account'
 import { useRanchStore } from '@/stores/ranch'
 
@@ -17,6 +18,7 @@ interface Tab { key: string, label: string, icon: string, panel: any, props?: Re
 const RanchAnimalsPanel = defineAsyncComponent(() => import('@/components/ranch/RanchAnimalsPanel.vue'))
 const RanchFacilitiesPanel = defineAsyncComponent(() => import('@/components/ranch/RanchFacilitiesPanel.vue'))
 const RanchLabPanel = defineAsyncComponent(() => import('@/components/ranch/RanchLabPanel.vue'))
+const RanchDecorPanel = defineAsyncComponent(() => import('@/components/ranch/RanchDecorPanel.vue'))
 const RanchBagPanel = defineAsyncComponent(() => import('@/components/ranch/RanchBagPanel.vue'))
 const RanchTaskPanel = defineAsyncComponent(() => import('@/components/ranch/RanchTaskPanel.vue'))
 const RanchBookPanel = defineAsyncComponent(() => import('@/components/ranch/RanchBookPanel.vue'))
@@ -30,12 +32,14 @@ const SECTIONS: Record<Section, Tab[]> = {
     { key: 'animals', label: '我的牧场', icon: 'i-carbon-pet-image-o', panel: RanchAnimalsPanel },
     { key: 'facilities', label: '牧场设施', icon: 'i-carbon-building', panel: RanchFacilitiesPanel },
     { key: 'lab', label: '动物培育所', icon: 'i-carbon-chemistry', panel: RanchLabPanel },
+    { key: 'decor', label: '装扮', icon: 'i-carbon-star', panel: RanchDecorPanel },
     { key: 'bag', label: '我的背包', icon: 'i-carbon-box', panel: RanchBagPanel },
     { key: 'tasks', label: '我的任务', icon: 'i-carbon-task', panel: RanchTaskPanel },
   ],
   illustrated: [
     { key: 'normal', label: '动物图鉴', icon: 'i-carbon-book', panel: RanchBookPanel, props: { kind: 'normal' }, instance: 'book' },
     { key: 'giant', label: '巨大图鉴', icon: 'i-carbon-gem', panel: RanchBookPanel, props: { kind: 'giant' }, instance: 'book' },
+    { key: 'shiny', label: '闪耀图鉴', icon: 'i-carbon-star', panel: RanchBookPanel, props: { kind: 'shiny' }, instance: 'book' },
   ],
   mall: [
     { key: 'shop', label: '牧场商店', icon: 'i-carbon-shopping-bag', panel: RanchMallPanel, props: { tab: 'shop' } },
@@ -58,6 +62,12 @@ useRanchUnmountReset()
 const section = computed<Section>(() => (route.meta.ranchSection as Section) || 'personal')
 const tabs = computed(() => SECTIONS[section.value] || SECTIONS.personal)
 const current = computed(() => tabs.value.find(tab => tab.key === route.query.tab) || tabs.value[0]!)
+const pageTabs = computed<PageTabOption<string>[]>(() => tabs.value.map(tab => ({
+  value: tab.key,
+  label: tab.label,
+  icon: tab.icon,
+  disabled: locked.value && tab.key !== current.value.key,
+})))
 
 function selectTab(key: string) {
   if (key === current.value.key || locked.value)
@@ -68,11 +78,8 @@ function selectTab(key: string) {
 
 <template>
   <div class="page-stack ranch-page">
-    <PageTabs v-if="tabs.length > 1" :value="current.key" @update:value="selectTab">
-      <NTab v-for="tab in tabs" :key="tab.key" :name="tab.key" :disabled="locked && tab.key !== current.key">
-        <span class="inline-flex items-center gap-2"><span :class="tab.icon" />{{ tab.label }}</span>
-      </NTab>
-    </PageTabs>
+    <FarmPageHeader title="我的牧场" description="动物、设施、图鉴与商店，都在这里。" icon="i-carbon-wheat" />
+    <PageTabs v-if="tabs.length > 1" :value="current.key" :tabs="pageTabs" @update:value="selectTab" />
 
     <EmptyState v-if="!currentAccountId" title="请先选择账号" description="在左侧选择账号后查看牧场" icon="i-carbon-user-avatar" />
     <component :is="current.panel" v-else :key="`${currentAccountId}:${current.instance || current.key}`" v-bind="current.props" />

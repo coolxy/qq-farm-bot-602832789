@@ -298,7 +298,7 @@ const ariaLabel = computed(() => {
 
 <style scoped>
 .plot {
-  /* 土地类型色：卡面淡底、描边、类型标签共用这一组变量 */
+  /* 土地类型色：类型标签与角标共用这一组变量，卡面本身走玻璃 */
   --soil-bg: #fbf8f1;
   --soil-line: #e6dbc2;
   --soil-ink: #86642e;
@@ -310,11 +310,13 @@ const ariaLabel = computed(() => {
   flex-direction: column;
   align-items: center;
   padding: 8px 10px 9px;
-  border: 1px solid var(--soil-line);
-  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--ui-radius-inner);
   color: var(--ui-ink);
-  background: var(--soil-bg);
-  box-shadow: 0 1px 2px rgba(45, 66, 52, 0.05);
+  background: var(--surface-1);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease,
@@ -351,10 +353,9 @@ const ariaLabel = computed(() => {
   user-select: none;
 }
 .plot--interactive:hover {
-  border-color: var(--soil-line);
-
-  border-color: color-mix(in srgb, var(--soil-ink) 45%, var(--soil-line));
-  box-shadow: 0 4px 14px rgba(45, 66, 52, 0.1);
+  border-color: var(--theme-primary);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  transform: translateY(-1px);
 }
 .plot--interactive:focus-visible {
   outline: 2px solid var(--ui-primary);
@@ -363,13 +364,9 @@ const ariaLabel = computed(() => {
   outline-offset: 2px;
 }
 .plot--ripe {
-  border-color: var(--ui-primary);
-
   border-color: color-mix(in srgb, var(--ui-primary) 55%, var(--soil-line));
 }
 .plot--steal {
-  border-color: var(--ui-violet);
-
   border-color: color-mix(in srgb, var(--ui-violet) 55%, var(--soil-line));
 }
 .plot--dead {
@@ -386,12 +383,9 @@ const ariaLabel = computed(() => {
 .plot--selected,
 .plot--selected:hover {
   border-color: var(--ui-primary);
-  box-shadow: 0 0 0 2px var(--ui-primary-soft),
-    inset 0 0 0 1px var(--ui-primary);
-
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--ui-primary) 22%, transparent),
-    inset 0 0 0 1px var(--ui-primary);
+    var(--glass-edge),
+    0 0 0 2px color-mix(in srgb, var(--ui-primary) 22%, transparent);
 }
 .plot--disabled {
   cursor: not-allowed;
@@ -704,13 +698,10 @@ const ariaLabel = computed(() => {
 /* 深色：深灰卡面，类型色只在顶部渐变、描边和类型标签上 */
 .dark .plot {
   --soil-tint: #9aa3ad;
-  border-color: var(--ui-surface-soft);
-
-  border-color: color-mix(in srgb, var(--soil-tint) 28%, transparent);
+  border-color: var(--game-stroke);
   background: linear-gradient(180deg, rgb(29, 34, 40) 0%, #1a1f25 70%);
 
   background: linear-gradient(180deg, color-mix(in srgb, var(--soil-tint) 12%, #1d2228) 0%, #1a1f25 70%);
-  box-shadow: none;
 }
 .dark .plot--lv1,
 .dark .plot--lv0 {

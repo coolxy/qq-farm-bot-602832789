@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getApiErrorMessage } from '@/api'
 import { checkProgramUpdate, fetchProgramUpdateState, installProgramUpdate } from '@/api/program-update'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import ProgressActionButton from '@/components/ui/ProgressActionButton.vue'
 import { useAppUpdateStore } from '@/stores/app-update'
 
 /**
@@ -96,6 +97,33 @@ const canInstall = computed(() => Boolean(
   && update.value?.updateAvailable
   && !busy.value,
 ))
+
+/**
+ * 安装按钮的进度（Lucian #004）。
+ *
+ * 后端没有真实的下载百分比，所以按阶段给一个区间：准备 8%、下载 35%、校验 62%、
+ * 准备覆盖 78%、正在应用 92% —— 到「正在应用」就停住等结果，不假装跑满。
+ * 只有阶段真正变成 applied 才算完成，失败则退回可点状态。
+ */
+const INSTALL_PROGRESS: Record<string, number> = {
+  queued: 0.08,
+  fetching: 0.35,
+  dependencies: 0.5,
+  validating: 0.62,
+  overlay: 0.78,
+  preparing: 0.85,
+  applying: 0.92,
+}
+const installProgress = computed(() => {
+  const phase = update.value?.phase || ''
+  if (phase === 'applied')
+    return 1
+  if (phase === 'failed' || phase === 'interrupted')
+    return 0
+  return INSTALL_PROGRESS[phase] ?? (pending.value ? 0.06 : 0)
+})
+const installDone = computed(() => update.value?.phase === 'applied')
+const installPhaseText = computed(() => (pending.value && !update.value?.phase ? '正在提交' : phaseLabel.value))
 
 function scheduleRefresh() {
   clearTimeout(timer)
@@ -215,7 +243,7 @@ onUnmounted(() => {
           查看当前版本，获取并安装可用更新。账号和设置会保留。
         </p>
       </div>
-      <span class="rounded-full bg-gray-100 px-3 py-1 text-xs dark:bg-gray-800" role="status" aria-live="polite">{{ phaseLabel }}</span>
+      <span class="rounded-full bg-[var(--surface-2)] px-3 py-1 text-xs" role="status" aria-live="polite">{{ phaseLabel }}</span>
     </div>
 
     <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -249,7 +277,7 @@ onUnmounted(() => {
       服务正在重启，连接断开是正常现象，正在等待它回来…
     </p>
 
-    <p v-if="error" class="text-sm text-red-600" role="alert">
+    <p v-if="error" class="text-sm text-[var(--ui-danger)]" role="alert">
       {{ error }}
     </p>
 
@@ -263,9 +291,16 @@ onUnmounted(() => {
       <a v-if="update?.releasePage" class="self-center underline" :href="update.releasePage" target="_blank" rel="noopener noreferrer">
         官方发布页
       </a>
-      <BaseButton v-if="canInstall" :disabled="pending || busy" @click="run('install')">
-        更新到 {{ update?.latestVersion ? `v${update.latestVersion}` : '最新版本' }}
-      </BaseButton>
+      <ProgressActionButton
+        v-if="canInstall || installDone"
+        :label="`更新到 ${update?.latestVersion ? `v${update.latestVersion}` : '最新版本'}`"
+        :progress="installProgress"
+        :done="installDone"
+        :phase-text="installPhaseText"
+        :disabled="pending || (busy && !installDone)"
+        :aria-label="`更新到 ${update?.latestVersion ? `v${update.latestVersion}` : '最新版本'}`"
+        @click="run('install')"
+      />
     </div>
 
     <p class="text-xs opacity-65">

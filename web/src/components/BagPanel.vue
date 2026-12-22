@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { NDropdown } from 'naive-ui/es/dropdown'
-import { NInputNumber } from 'naive-ui/es/input-number'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import { getApiErrorMessage } from '@/api'
 import ConfirmModal from '@/components/ConfirmModal.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useBagStore } from '@/stores/bag'
@@ -207,10 +207,10 @@ function mutantTypeLabel(item: any) {
 function getPriceClass(item: any) {
   const priceId = Number(item?.priceId || 0)
   if (priceId === 1005)
-    return 'text-amber-400 dark:text-amber-300'
+    return 'text-[var(--ui-warning)]'
   if (priceId === 1002)
-    return 'text-sky-400 dark:text-sky-300'
-  return 'text-gray-400'
+    return 'text-[var(--ui-blue)]'
+  return 'text-[var(--muted-text)]'
 }
 
 function canSell(item: any) {
@@ -654,22 +654,14 @@ watch(selectedCategory, () => {
         <span class="i-carbon-box" /> 背包
       </h2>
       <div class="flex items-center gap-2">
-        <div v-if="items.length" class="text-sm text-gray-500">
+        <div v-if="items.length" class="text-sm text-[var(--muted-text)]">
           共 {{ items.length }} 种物品
         </div>
-        <NButton
-          circle
-          quaternary
-          size="small"
-          title="刷新背包"
-          :loading="bagLoading"
-          :disabled="!currentAccountId || !status?.connection?.connected"
-          @click="loadBag"
-        >
+        <BaseButton variant="ghost" size="sm" title="刷新背包" :loading="bagLoading" :disabled="!currentAccountId || !status?.connection?.connected" circle @click="loadBag">
           <template #icon>
             <span class="i-carbon-renew" />
           </template>
-        </NButton>
+        </BaseButton>
       </div>
     </div>
 
@@ -677,11 +669,11 @@ watch(selectedCategory, () => {
       <span class="i-carbon-circle-dash animate-spin text-4xl" />
     </div>
 
-    <div v-else-if="!currentAccountId" class="farm-card rounded-xl p-8 text-center text-gray-500">
+    <div v-else-if="!currentAccountId" class="farm-card rounded-xl p-8 text-center text-[var(--muted-text)]">
       请选择账号后查看背包
     </div>
 
-    <div v-else-if="statusError" class="rounded-xl bg-red-50 p-8 text-center text-red-500 dark:bg-red-900/20" style="border: 2px solid rgba(239, 68, 68, 0.2)">
+    <div v-else-if="statusError" class="rounded-xl bg-[var(--ui-danger-soft)] p-8 text-center text-[var(--ui-danger)]" style="border: 2px solid rgba(239, 68, 68, 0.2)">
       <div class="mb-2 text-lg font-bold">
         获取数据失败
       </div>
@@ -693,21 +685,14 @@ watch(selectedCategory, () => {
     <EmptyState v-else-if="!status?.connection?.connected" title="账号未运行" description="启动账号后读取背包物品" icon="i-carbon-connection-signal-off" />
 
     <div v-else class="personal-panel__card bag-panel-card farm-card rounded-2xl">
-      <div v-if="items.length === 0" class="farm-card rounded-xl p-8 text-center text-gray-500">
+      <div v-if="items.length === 0" class="farm-card rounded-xl p-8 text-center text-[var(--muted-text)]">
         无可展示物品
       </div>
 
       <template v-else>
         <div class="bag-toolbar panel-sticky shrink-0">
           <div class="bag-categories custom-scrollbar" role="group" aria-label="背包分类">
-            <NButton
-              v-for="cat in CATEGORY_OPTIONS"
-              :key="cat.value"
-              :type="selectedCategory === cat.value ? 'primary' : 'default'"
-              :secondary="selectedCategory !== cat.value"
-              size="small"
-              @click="selectedCategory = cat.value"
-            >
+            <BaseButton v-for="cat in CATEGORY_OPTIONS" :key="cat.value" :variant="selectedCategory === cat.value ? 'primary' : 'secondary'" size="sm" @click="selectedCategory = cat.value">
               <span v-if="cat.value === 'fruit'" class="i-carbon-apple mr-1.5" />
               <span v-else-if="cat.value === 'mutant'" class="i-carbon-flash mr-1.5" />
               <span v-else-if="cat.value === 'seed'" class="i-carbon-tree mr-1.5" />
@@ -715,62 +700,39 @@ watch(selectedCategory, () => {
               <span v-else class="i-carbon-list-boxes mr-1.5" />
               {{ cat.label }}
               <span class="ml-1 text-xs opacity-70">({{ categoryCounts[cat.value] || 0 }})</span>
-            </NButton>
+            </BaseButton>
           </div>
           <div v-if="sellModeAvailable || lockModeAvailable" class="bag-actions flex flex-wrap items-center gap-2">
-            <NButton
-              v-if="sellModeAvailable"
-              :type="batchAction === 'sell' ? 'warning' : 'default'"
-              :secondary="batchAction !== 'sell'"
-              size="small"
-              @click="toggleBatchMode('sell')"
-            >
+            <BaseButton v-if="sellModeAvailable" :variant="batchAction === 'sell' ? 'warning' : 'secondary'" size="sm" @click="toggleBatchMode('sell')">
               <span v-if="batchAction === 'sell'" class="i-carbon-close mr-1" />
               <span v-else class="i-carbon-shopping-cart-arrow-down mr-1" />
               {{ batchAction === 'sell' ? '取消出售' : '批量出售' }}
-            </NButton>
-            <NButton
-              v-if="lockModeAvailable"
-              :type="batchAction === 'lock' ? 'primary' : 'default'"
-              :secondary="batchAction !== 'lock'"
-              size="small"
-              @click="toggleBatchMode('lock')"
-            >
+            </BaseButton>
+            <BaseButton v-if="lockModeAvailable" :variant="batchAction === 'lock' ? 'primary' : 'secondary'" size="sm" @click="toggleBatchMode('lock')">
               <span v-if="batchAction === 'lock'" class="i-carbon-close mr-1" />
               <span v-else class="i-carbon-locked mr-1" />
               {{ batchAction === 'lock' ? '取消锁定' : '批量锁定' }}
-            </NButton>
-            <NButton
-              v-if="lockModeAvailable"
-              :type="batchAction === 'unlock' ? 'primary' : 'default'"
-              :secondary="batchAction !== 'unlock'"
-              size="small"
-              @click="toggleBatchMode('unlock')"
-            >
+            </BaseButton>
+            <BaseButton v-if="lockModeAvailable" :variant="batchAction === 'unlock' ? 'primary' : 'secondary'" size="sm" @click="toggleBatchMode('unlock')">
               <span v-if="batchAction === 'unlock'" class="i-carbon-close mr-1" />
               <span v-else class="i-carbon-unlocked mr-1" />
               {{ batchAction === 'unlock' ? '取消解锁' : '批量解锁' }}
-            </NButton>
+            </BaseButton>
             <template v-if="batchMode">
               <span class="bag-batch-hint" role="status">
                 <template v-if="batchEligibleCount">已选 <b>{{ selectedBatchCount }}</b> / 可选 {{ batchEligibleCount }}</template>
                 <template v-else>当前分类没有可{{ batchActionLabel }}的物品</template>
               </span>
-              <NButton type="primary" secondary size="small" :disabled="!batchEligibleCount" @click="selectAllEligible">
+              <BaseButton variant="secondary" size="sm" :disabled="!batchEligibleCount" @click="selectAllEligible">
                 <span class="i-carbon-checkmark-outline mr-1" />
                 全选可{{ batchActionLabel }}项
-              </NButton>
-              <NButton
-                :type="batchAction === 'sell' ? 'error' : 'primary'"
-                size="small"
-                :disabled="selectedBatchCount === 0"
-                @click="handleBatchActionClick"
-              >
+              </BaseButton>
+              <BaseButton :variant="batchAction === 'sell' ? 'danger' : 'primary'" size="sm" :disabled="selectedBatchCount === 0" @click="handleBatchActionClick">
                 <span v-if="batchAction === 'sell'" class="i-carbon-shopping-cart-arrow-down mr-1" />
                 <span v-else-if="batchAction === 'lock'" class="i-carbon-locked mr-1" />
                 <span v-else class="i-carbon-unlocked mr-1" />
                 {{ batchActionLabel }} ({{ selectedBatchCount }})
-              </NButton>
+              </BaseButton>
             </template>
           </div>
         </div>
@@ -850,15 +812,9 @@ watch(selectedCategory, () => {
                   <template v-else><small>×</small>{{ formatItemCount(item.count) }}</template>
                 </span>
                 <span v-if="!batchMode && itemActions(item).length" class="bag-item__ops" @click.stop>
-                  <NButton
-                    size="tiny"
-                    :type="itemActions(item)[0]!.key === 'use' ? 'primary' : 'default'"
-                    secondary
-                    :title="itemActions(item)[0]!.title"
-                    @click="runItemAction(itemActions(item)[0]!.key, item)"
-                  >
+                  <BaseButton :variant="itemActions(item)[0]!.key === 'use' ? 'primary' : 'secondary'" size="sm" :title="itemActions(item)[0]!.title" @click="runItemAction(itemActions(item)[0]!.key, item)">
                     {{ itemActions(item)[0]!.label }}
-                  </NButton>
+                  </BaseButton>
                   <NDropdown
                     v-if="itemActions(item).length > 1"
                     trigger="click"
@@ -866,11 +822,11 @@ watch(selectedCategory, () => {
                     :options="itemActions(item).slice(1).map(action => ({ key: action.key, label: action.label }))"
                     @select="(key: ItemActionKey) => runItemAction(key, item)"
                   >
-                    <NButton size="tiny" quaternary circle title="更多操作" aria-label="更多操作">
+                    <BaseButton variant="ghost" size="sm" title="更多操作" aria-label="更多操作" circle>
                       <template #icon>
                         <span class="i-carbon-overflow-menu-horizontal" />
                       </template>
-                    </NButton>
+                    </BaseButton>
                   </NDropdown>
                 </span>
               </footer>
@@ -905,16 +861,17 @@ watch(selectedCategory, () => {
       <div v-if="confirmModal.action === 'use' && confirmModal.item" class="use-quantity">
         <span>使用数量</span>
         <div class="use-stepper">
-          <NInputNumber
-            :value="confirmModal.useCount"
+          <BaseInput
+            type="number"
+            :model-value="confirmModal.useCount"
             :min="1"
             :max="maxUseCount"
             :disabled="confirmModal.loading"
-            @update:value="value => setUseCount(value ?? 1)"
+            @update:model-value="value => setUseCount(Number(value) || 1)"
           />
-          <NButton size="small" :disabled="confirmModal.loading || confirmModal.useCount >= maxUseCount" @click="setUseCount(maxUseCount)">
+          <BaseButton variant="secondary" size="sm" :disabled="confirmModal.loading || confirmModal.useCount >= maxUseCount" @click="setUseCount(maxUseCount)">
             全部
-          </NButton>
+          </BaseButton>
         </div>
       </div>
     </ConfirmModal>

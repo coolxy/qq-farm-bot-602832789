@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { RanchItem } from '@/stores/ranch'
-import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { formatCount, formatDuration, useRanchActions, useRanchLoader } from '@/components/ranch/ranch-shared'
 import RanchAmountDialog from '@/components/ranch/RanchAmountDialog.vue'
 import RanchGate from '@/components/ranch/RanchGate.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
@@ -150,12 +150,12 @@ watch(currentAccountId, () => {
         <span class="i-carbon-box" /> 牧场背包
       </h2>
       <div class="flex items-center gap-2">
-        <span v-if="items.length" class="text-sm text-gray-500">共 {{ items.length }} 种物品</span>
-        <NButton circle quaternary size="small" title="刷新背包" aria-label="刷新背包" :loading="loading" @click="refresh">
+        <span v-if="items.length" class="text-sm text-[var(--muted-text)]">共 {{ items.length }} 种物品</span>
+        <BaseButton variant="ghost" size="sm" title="刷新背包" aria-label="刷新背包" :loading="loading" circle @click="refresh">
           <template #icon>
             <span class="i-carbon-renew" />
           </template>
-        </NButton>
+        </BaseButton>
       </div>
     </div>
 
@@ -165,44 +165,28 @@ watch(currentAccountId, () => {
       <div v-else class="personal-panel__card bag-card farm-card rounded-2xl">
         <div class="bag-toolbar panel-sticky">
           <div class="bag-categories" role="group" aria-label="背包分类">
-            <NButton
-              v-for="cat in CATEGORIES"
-              :key="cat.value"
-              size="small"
-              :type="category === cat.value ? 'primary' : 'default'"
-              :secondary="category !== cat.value"
-              :aria-pressed="category === cat.value"
-              @click="category = cat.value"
-            >
+            <BaseButton v-for="cat in CATEGORIES" :key="cat.value" :variant="category === cat.value ? 'primary' : 'secondary'" size="sm" :aria-pressed="category === cat.value" @click="category = cat.value">
               <span :class="cat.icon" class="mr-1.5" />{{ cat.label }}<span class="ml-1 text-xs opacity-70">({{ counts[cat.value] }})</span>
-            </NButton>
+            </BaseButton>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <NButton
-              v-if="batchLockMode || items.some(item => item.lockable)"
-              attr-type="button"
-              size="small"
-              secondary
-              :aria-pressed="batchLockMode"
-              :disabled="disabled"
-              @click="toggleBatchLockMode"
-            >
+            <BaseButton v-if="batchLockMode || items.some(item => item.lockable)" variant="secondary" type="button" size="sm" :aria-pressed="batchLockMode" :disabled="disabled" @click="toggleBatchLockMode">
               {{ batchLockMode ? '退出批量' : '批量锁定' }}
-            </NButton>
-            <NButton v-if="!batchLockMode" size="small" type="warning" secondary :disabled="disabled || !canSellProducts" @click="request('sell', { all: true })">
+            </BaseButton>
+            <BaseButton v-if="!batchLockMode" variant="warning" size="sm" :disabled="disabled || !canSellProducts" @click="request('sell', { all: true })">
               <span class="i-carbon-shopping-cart-arrow-down mr-1" />{{ canSellProducts ? '出售全部产物' : '暂无可售动物产物' }}
-            </NButton>
+            </BaseButton>
           </div>
         </div>
 
         <div v-if="batchLockMode" class="flex flex-wrap items-center gap-2 pb-3" role="group" aria-label="批量锁定操作">
-          <span class="text-sm text-gray-500">已选 {{ selectedItems.length }} 格</span>
-          <NButton attr-type="button" size="small" secondary :disabled="disabled || !selectedItems.some(item => !item.locked)" @click="submitBatchLock(true)">
+          <span class="text-sm text-[var(--muted-text)]">已选 {{ selectedItems.length }} 格</span>
+          <BaseButton variant="secondary" type="button" size="sm" :disabled="disabled || !selectedItems.some(item => !item.locked)" @click="submitBatchLock(true)">
             批量上锁
-          </NButton>
-          <NButton attr-type="button" size="small" secondary :disabled="disabled || !selectedItems.some(item => item.locked)" @click="submitBatchLock(false)">
+          </BaseButton>
+          <BaseButton variant="secondary" type="button" size="sm" :disabled="disabled || !selectedItems.some(item => item.locked)" @click="submitBatchLock(false)">
             批量解锁
-          </NButton>
+          </BaseButton>
         </div>
 
         <EmptyState v-if="!filtered.length" bare title="这个分类暂无物品" icon="i-carbon-box" />
@@ -233,31 +217,12 @@ watch(currentAccountId, () => {
                 class="h-4 w-4"
               >
               <div v-if="!batchLockMode" class="bag-item__actions">
-                <NButton
-                  v-if="item.lockable"
-                  attr-type="button"
-                  size="tiny"
-                  secondary
-                  :disabled="disabled"
-                  :aria-label="`${item.locked ? '解锁' : '上锁'}${item.name}`"
-                  @click="request('setItemLock', { uid: item.uid, locked: !item.locked })"
-                >
+                <BaseButton v-if="item.lockable" variant="secondary" type="button" size="sm" :disabled="disabled" :aria-label="`${item.locked ? '解锁' : '上锁'}${item.name}`" @click="request('setItemLock', { uid: item.uid, locked: !item.locked })">
                   {{ item.locked ? '解锁' : '上锁' }}
-                </NButton>
-                <NButton
-                  v-for="action in actionsFor(item)"
-                  :key="action.key"
-                  attr-type="button"
-                  size="tiny"
-                  :type="action.key === 'sell' ? 'default' : 'primary'"
-                  secondary
-                  :disabled="disabled"
-                  :aria-label="action.title"
-                  :title="action.title"
-                  @click="open(item, action)"
-                >
+                </BaseButton>
+                <BaseButton v-for="action in actionsFor(item)" :key="action.key" :variant="action.key === 'sell' ? 'secondary' : 'primary'" type="button" size="sm" :disabled="disabled" :aria-label="action.title" :title="action.title" @click="open(item, action)">
                   {{ action.label }}
-                </NButton>
+                </BaseButton>
               </div>
             </footer>
           </article>

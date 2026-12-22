@@ -39,25 +39,25 @@ const ranchMetrics = computed(() => [
   {
     label: '累计产物',
     value: harvest.value.toLocaleString('zh-CN'),
-    icon: 'i-carbon-wheat text-amber-500',
+    icon: 'i-carbon-wheat text-[var(--ui-warning)]',
     title: '牧场生涯累计收获产物',
   },
   {
     label: '累计成熟',
     value: mature.value.toLocaleString('zh-CN'),
-    icon: 'i-carbon-growth text-emerald-500',
+    icon: 'i-carbon-growth text-[var(--ui-success)]',
     title: '牧场生涯累计成熟次数',
   },
   {
     label: '收取好友产物',
     value: steal.value.toLocaleString('zh-CN'),
-    icon: 'i-carbon-shopping-bag text-orange-500',
+    icon: 'i-carbon-shopping-bag text-[var(--ui-warning)]',
     title: '牧场生涯收取好友产物',
   },
   {
     label: '收偷比',
     value: ratioText.value,
-    icon: 'i-carbon-chart-relationship text-sky-500',
+    icon: 'i-carbon-chart-relationship text-[var(--ui-blue)]',
     title: '收取好友产物 / 累计产物',
   },
 ])
@@ -87,31 +87,31 @@ const ranchMetrics = computed(() => [
   <template v-else-if="career">
     <template v-if="compact">
       <span class="career-stat" title="生涯收获">
-        <span class="i-carbon-wheat text-green-600 dark:text-green-400" aria-hidden="true" />
+        <span class="i-carbon-wheat text-[var(--ui-success)]" aria-hidden="true" />
         <span class="career-stat__label">生涯收获</span>
         <b>{{ harvestText }}</b>
       </span>
       <span class="career-stat" title="生涯偷菜">
-        <span class="i-carbon-run text-orange-600 dark:text-orange-400" aria-hidden="true" />
+        <span class="i-carbon-run text-[var(--ui-warning)]" aria-hidden="true" />
         <span class="career-stat__label">生涯偷菜</span>
         <b>{{ stealText }}</b>
       </span>
       <span class="career-stat" title="生涯偷菜 / 生涯收获">
-        <span class="i-carbon-chart-relationship text-sky-600 dark:text-sky-400" aria-hidden="true" />
+        <span class="i-carbon-chart-relationship text-[var(--ui-blue)]" aria-hidden="true" />
         <span class="career-stat__label">收偷比</span>
         <b>{{ ratioText }}</b>
       </span>
     </template>
     <template v-else>
-      <div class="flex items-center gap-1.5 text-green-700 dark:text-green-300">
+      <div class="flex items-center gap-1.5 text-[var(--ui-success)]">
         <div class="i-carbon-wheat" />
         <span class="font-body font-semibold">生涯收获: {{ harvestText }}</span>
       </div>
-      <div class="flex items-center gap-1.5 text-orange-700 dark:text-orange-300">
+      <div class="flex items-center gap-1.5 text-[var(--ui-warning)]">
         <div class="i-carbon-run" />
         <span class="font-body font-semibold">生涯偷菜: {{ stealText }}</span>
       </div>
-      <div class="flex items-center gap-1.5 text-sky-700 dark:text-sky-300">
+      <div class="flex items-center gap-1.5 text-[var(--ui-blue)]">
         <div class="i-carbon-chart-relationship" />
         <span class="font-body font-semibold">收偷比: {{ ratioText }}</span>
       </div>

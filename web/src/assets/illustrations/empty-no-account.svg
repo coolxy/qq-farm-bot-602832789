@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none">
+  <ellipse cx="80" cy="102" rx="62" ry="10" fill="var(--scene-grass)" opacity=".5" />
+  <rect x="24" y="52" width="12" height="46" rx="4" fill="var(--scene-wood)" stroke="var(--game-stroke)" stroke-width="3" />
+  <rect x="56" y="52" width="12" height="46" rx="4" fill="var(--scene-wood)" stroke="var(--game-stroke)" stroke-width="3" />
+  <rect x="88" y="52" width="12" height="46" rx="4" fill="var(--scene-wood)" stroke="var(--game-stroke)" stroke-width="3" />
+  <rect x="120" y="52" width="12" height="46" rx="4" fill="var(--scene-wood)" stroke="var(--game-stroke)" stroke-width="3" />
+  <rect x="16" y="62" width="124" height="10" rx="5" fill="var(--scene-wood)" stroke="var(--game-stroke)" stroke-width="3" />
+  <rect x="16" y="80" width="124" height="10" rx="5" fill="var(--scene-wood)" stroke="var(--game-stroke)" stroke-width="3" />
+  <path d="M80 46c-2-9 5-17 16-15-1 10-7 17-16 15z" fill="var(--scene-grass)" stroke="var(--game-stroke)" stroke-width="3" stroke-linejoin="round" />
+  <path d="M80 46c-8-6-18-4-21 4 8 4 17 3 21-4z" fill="var(--scene-hill)" stroke="var(--game-stroke)" stroke-width="3" stroke-linejoin="round" />
+</svg>

@@ -2,11 +2,11 @@
 import type { OfflineChannelConfig, OfflineConfig, PushChannelChange } from '@/stores/setting'
 import { NCard } from 'naive-ui/es/card'
 import { NModal } from 'naive-ui/es/modal'
-import { NSwitch } from 'naive-ui/es/switch'
 import { computed, ref } from 'vue'
 import api, { getApiErrorMessage } from '@/api'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import {
   getPushChannelDocUrl,
   getPushChannelLabel,
@@ -333,13 +333,12 @@ function handleClearChannel() {
           >
             配置
           </button>
-          <NSwitch
+          <BaseSwitch
             v-if="supportsChannels"
             :aria-label="`启用 ${getPushChannelLabel(item.channel)}`"
-            :value="item.enabled"
+            :model-value="item.enabled"
             :disabled="saving"
-            size="small"
-            @update:value="val => handleToggle(item.channel, val)"
+            @update:model-value="val => handleToggle(item.channel, Boolean(val))"
           />
         </div>
       </div>
@@ -410,12 +409,11 @@ function handleClearChannel() {
                 class="inline-flex items-center"
                 @click="!item.configured && handleDisabledSwitchTap(item)"
               >
-                <NSwitch
-                  :value="item.enabled"
+                <BaseSwitch
+                  :model-value="item.enabled"
                   :disabled="!item.configured || saving"
                   :aria-label="`启用 ${item.label}`"
-                  size="small"
-                  @update:value="val => handleToggle(item.value, val)"
+                  @update:model-value="val => handleToggle(item.value, Boolean(val))"
                 />
               </div>
             </div>
@@ -500,7 +498,7 @@ function handleClearChannel() {
           </p>
         </template>
 
-        <p v-if="dingTalkInlineError" class="text-xs text-red-600 dark:text-red-400">
+        <p v-if="dingTalkInlineError" class="text-xs text-[var(--ui-danger)]">
           {{ dingTalkInlineError }}
         </p>
 
@@ -513,16 +511,15 @@ function handleClearChannel() {
               {{ canEnableDraft ? '开启后将在触发所选通知类型时向该渠道发送消息' : '需先填写有效配置后才允许启用' }}
             </div>
           </div>
-          <NSwitch
-            size="small"
+          <BaseSwitch
             :aria-label="`启用 ${editingLabel}`"
-            :value="effectiveDraftEnabled"
+            :model-value="effectiveDraftEnabled"
             :disabled="!canEnableDraft || modalBusy"
-            @update:value="handleDraftEnabledChange"
+            @update:model-value="handleDraftEnabledChange"
           />
         </div>
 
-        <p v-if="channelActionError" role="alert" class="text-xs text-red-600 dark:text-red-400">
+        <p v-if="channelActionError" role="alert" class="text-xs text-[var(--ui-danger)]">
           {{ channelActionError }}
         </p>
       </div>

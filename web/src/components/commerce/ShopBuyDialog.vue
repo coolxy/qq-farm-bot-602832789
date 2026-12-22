@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
-import { NInputNumber } from 'naive-ui/es/input-number'
 import { NModal } from 'naive-ui/es/modal'
 // 商店购买确认弹窗（本地补丁）：显示商品图标/品质/货币图标+价格/数量。
 import { computed, ref, watch } from 'vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import QuantityStepper from '@/components/ui/QuantityStepper.vue'
 import CommerceItemImage from './CommerceItemImage.vue'
 import RarityStars from './RarityStars.vue'
 
@@ -106,7 +106,7 @@ function confirm() {
       </div>
       <div v-if="!item.singleOnly" class="buy-line">
         <span>数量</span>
-        <NInputNumber v-model:value="count" :min="1" :max="maxCount" size="small" :disabled="pending" />
+        <QuantityStepper v-model="count" :min="1" :max="maxCount" :disabled="pending" aria-label="购买数量" unit="件" />
       </div>
       <div class="buy-line buy-line--total">
         <span>{{ item.singleOnly ? '价格' : '合计' }}</span>
@@ -122,12 +122,12 @@ function confirm() {
     </div>
     <template #footer>
       <div class="buy-foot">
-        <NButton :disabled="pending" @click="close">
+        <BaseButton variant="secondary" :disabled="pending" @click="close">
           取消
-        </NButton>
-        <NButton type="primary" :loading="pending" :disabled="pending" @click="confirm">
+        </BaseButton>
+        <BaseButton :loading="pending" :disabled="pending" @click="confirm">
           确认购买
-        </NButton>
+        </BaseButton>
       </div>
     </template>
   </NModal>
@@ -175,7 +175,7 @@ function confirm() {
 }
 .buy-item__owned {
   font-size: 11px;
-  color: #2a9d4b;
+  color: var(--theme-primary);
 }
 .buy-line {
   display: flex;

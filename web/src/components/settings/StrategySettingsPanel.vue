@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { Ref } from 'vue'
-import { NButton } from 'naive-ui/es/button'
 import { NTimePicker } from 'naive-ui/es/time-picker'
 import { computed } from 'vue'
 import BagSeedPriorityItem from '@/components/settings/BagSeedPriorityItem.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
@@ -71,12 +71,12 @@ const isBagPriority = computed(() => settings.value.plantingStrategy === 'bag_pr
         @change="handlePreferredSeedChange"
       />
       <div v-else class="flex flex-col gap-1.5">
-        <label class="text-sm text-gray-700 font-medium dark:text-gray-300">
+        <label class="text-sm text-[var(--theme-text)] font-medium">
           {{ isBagPriority ? '第二优先策略预览' : '策略选种预览' }}
         </label>
-        <div class="min-h-11 w-full flex items-center justify-between border border-gray-200 rounded-lg border-dashed bg-gray-50 px-3 py-2 text-gray-500 dark:border-gray-600 dark:bg-gray-800/50 dark:text-gray-400">
+        <div class="min-h-11 w-full flex items-center justify-between border border-[var(--surface-border)] rounded-lg border-dashed bg-[var(--surface-2)] px-3 py-2 text-[var(--muted-text)]">
           <span class="truncate">{{ strategyPreviewLabel ?? '加载中...' }}</span>
-          <span class="i-carbon-information shrink-0 text-base text-gray-400" />
+          <span class="i-carbon-information shrink-0 text-base text-[var(--muted-text)]" />
         </div>
       </div>
     </div>
@@ -88,40 +88,40 @@ const isBagPriority = computed(() => settings.value.plantingStrategy === 'bag_pr
         :options="bagFallbackStrategyOptions"
         @change="handleBagFallbackStrategyChange"
       />
-      <div class="border border-gray-200 rounded-lg bg-gray-50/70 p-3 dark:border-gray-700 dark:bg-gray-800/40">
+      <div class="border border-[var(--surface-border)] rounded-lg bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-3">
         <BaseSwitch
           v-model="settings.bagSeedMultiLandReservationEnabled"
           label="为高优先级多格种子预留土地"
         />
-        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        <p class="mt-1 text-xs text-[var(--muted-text)]">
           开启后可能暂时留空部分土地，直到明确排在前面的多格种子凑齐连续布局。默认关闭。
         </p>
       </div>
-      <div class="border border-amber-200 rounded-lg bg-amber-50/70 p-3 space-y-3 dark:border-amber-800/50 dark:bg-amber-900/20">
+      <div class="border border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] rounded-lg bg-[color-mix(in_srgb,var(--ui-warning-soft)_70%,transparent)] p-3 space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div class="text-sm text-amber-900 font-semibold dark:text-amber-200">
+            <div class="text-sm text-[var(--ui-warning)] font-semibold">
               背包种子优先顺序
             </div>
-            <p class="mt-1 text-xs text-amber-700/90 dark:text-amber-300/90">
+            <p class="mt-1 text-xs text-[color-mix(in_srgb,var(--ui-warning)_90%,transparent)]">
               先按下方顺序消耗背包中的 1x1 / 2x2 种子；背包种子不足时，再按“第二优先策略”补种。切换第二优先策略或重置时会据此重新排序。
             </p>
-            <p class="mt-1 text-xs text-amber-700/90 dark:text-amber-300/90">
+            <p class="mt-1 text-xs text-[color-mix(in_srgb,var(--ui-warning)_90%,transparent)]">
               配了土地限制的种子会先占用它能种的地块，再由不限制的种子使用剩余空地。
             </p>
           </div>
-          <NButton size="tiny" type="warning" secondary @click="resetBagSeedPriority">
+          <BaseButton variant="warning" size="sm" @click="resetBagSeedPriority">
             重置顺序
-          </NButton>
+          </BaseButton>
         </div>
         <!-- 首次无数据时才显示加载中；有缓存回填时后台静默刷新，列表不闪。 -->
-        <div v-if="bagSeedsLoading && bagSeeds.length === 0" class="py-4 text-center text-sm text-amber-700 dark:text-amber-300">
+        <div v-if="bagSeedsLoading && bagSeeds.length === 0" class="py-4 text-center text-sm text-[var(--ui-warning)]">
           加载中...
         </div>
-        <div v-else-if="bagSeedsError" class="py-4 text-center text-sm text-red-600 dark:text-red-400">
+        <div v-else-if="bagSeedsError" class="py-4 text-center text-sm text-[var(--ui-danger)]">
           {{ bagSeedsError }}
         </div>
-        <div v-else-if="bagSeeds.length === 0" class="py-4 text-center text-sm text-amber-700 dark:text-amber-300">
+        <div v-else-if="bagSeeds.length === 0" class="py-4 text-center text-sm text-[var(--ui-warning)]">
           背包中暂无 1x1 / 2x2 种子
         </div>
         <div v-else class="grid gap-2 sm:grid-cols-2">
@@ -144,23 +144,23 @@ const isBagPriority = computed(() => settings.value.plantingStrategy === 'bag_pr
             @drop="dropBagSeed(seed.seedId, $event)"
           />
         </div>
-        <div v-if="orphanRestrictedSeeds.length > 0" class="border-t border-amber-200 pt-2 dark:border-amber-800/50">
-          <div class="text-xs text-amber-800 dark:text-amber-300">
+        <div v-if="orphanRestrictedSeeds.length > 0" class="border-t border-[color-mix(in_srgb,var(--ui-warning-fill)_40%,transparent)] pt-2">
+          <div class="text-xs text-[var(--ui-warning)]">
             未持有但已配限制
           </div>
-          <p class="mt-1 text-[11px] text-amber-700/80 dark:text-amber-300/80">
+          <p class="mt-1 text-[11px] text-[color-mix(in_srgb,var(--ui-warning)_80%,transparent)]">
             这些种子当前不在背包中，限制已保留，重新入库后仍生效。
           </p>
           <div class="mt-2 flex flex-wrap gap-1.5">
             <span
               v-for="item in orphanRestrictedSeeds"
               :key="item.seedId"
-              class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[11px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+              class="inline-flex items-center gap-1 rounded-full bg-[var(--ui-warning-soft)] px-2 py-1 text-[11px] text-[var(--ui-warning)]"
             >
               {{ item.name }} · {{ item.scope }}
               <button
                 type="button"
-                class="i-carbon-close text-amber-600 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100"
+                class="i-carbon-close text-[var(--ui-warning)] hover:text-[var(--ui-warning)]"
                 :title="`清除 ${item.name} 的土地限制`"
                 :aria-label="`清除 ${item.name} 的土地限制`"
                 @click="setBagSeedLandTypes(item.seedId, [])"
@@ -202,7 +202,7 @@ const isBagPriority = computed(() => settings.value.plantingStrategy === 'bag_pr
       />
     </div>
 
-    <div class="flex flex-wrap items-center gap-4 border-t pt-3 dark:border-gray-700">
+    <div class="flex flex-wrap items-center gap-4 border-t pt-3">
       <BaseSwitch
         v-model="settings.friendQuietHours.enabled"
         label="启用静默时段"
@@ -217,7 +217,7 @@ const isBagPriority = computed(() => settings.value.plantingStrategy === 'bag_pr
           :disabled="!settings.friendQuietHours.enabled"
           size="small"
         />
-        <span class="text-xs text-gray-500">-</span>
+        <span class="text-xs text-[var(--muted-text)]">-</span>
         <NTimePicker
           v-model:formatted-value="settings.friendQuietHours.end"
           class="w-28"
@@ -240,8 +240,8 @@ const isBagPriority = computed(() => settings.value.plantingStrategy === 'bag_pr
       />
     </div>
 
-    <div class="border-t pt-3 space-y-3 dark:border-gray-700">
-      <h4 class="text-sm text-gray-700 font-medium dark:text-gray-300">
+    <div class="border-t pt-3 space-y-3">
+      <h4 class="text-sm text-[var(--theme-text)] font-medium">
         种植与偷菜延迟设置
       </h4>
       <div class="grid grid-cols-1 gap-3 md:grid-cols-3">

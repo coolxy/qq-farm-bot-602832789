@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 import { formatCount, formatDuration, RANCH_IMAGE, sortFacilities, useRanchActions, useRanchClock, useRanchLoader } from '@/components/ranch/ranch-shared'
 import RanchAmountDialog from '@/components/ranch/RanchAmountDialog.vue'
 import RanchGate from '@/components/ranch/RanchGate.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { useRanchStore } from '@/stores/ranch'
 
 const { state, loading } = storeToRefs(useRanchStore())
@@ -57,11 +57,11 @@ function submitGrass(count: number) {
             <img :src="RANCH_IMAGE(1006)" alt="">沙漏 <b>{{ formatDuration(hourglass) }}</b>
           </span>
         </div>
-        <NButton circle quaternary size="small" title="刷新设施" aria-label="刷新设施" :loading="loading" @click="refresh">
+        <BaseButton variant="ghost" size="sm" title="刷新设施" aria-label="刷新设施" :loading="loading" circle @click="refresh">
           <template #icon>
             <span class="i-carbon-renew" />
           </template>
-        </NButton>
+        </BaseButton>
       </div>
 
       <div class="facility-grid">
@@ -109,23 +109,23 @@ function submitGrass(count: number) {
           </p>
 
           <footer v-if="f.canActivate" class="facility__foot">
-            <NButton size="small" type="primary" :disabled="disabled" @click="request(Number(f.moduleType) === 10 ? 'activateFacility' : 'activateShed', { facilityId: f.id })">
+            <BaseButton size="sm" :disabled="disabled" @click="request(Number(f.moduleType) === 10 ? 'activateFacility' : 'activateShed', { facilityId: f.id })">
               解锁
-            </NButton>
+            </BaseButton>
           </footer>
           <footer v-else-if="f.active" class="facility__foot">
-            <NButton v-if="f.feed" size="small" secondary :disabled="disabled || f.feed.count >= f.capacity || grass < 1" @click="grassTarget = f">
+            <BaseButton v-if="f.feed" variant="secondary" size="sm" :disabled="disabled || f.feed.count >= f.capacity || grass < 1" @click="grassTarget = f">
               <span class="i-carbon-add mr-0.5" aria-hidden="true" />补充牧草
-            </NButton>
-            <NButton v-if="f.upgradeState && !upgradeDone(f)" size="small" secondary :disabled="disabled || hourglass < 1" @click="accelerate(f)">
+            </BaseButton>
+            <BaseButton v-if="f.upgradeState && !upgradeDone(f)" variant="secondary" size="sm" :disabled="disabled || hourglass < 1" @click="accelerate(f)">
               沙漏加速
-            </NButton>
-            <NButton v-else-if="f.upgradeState" size="small" type="primary" :disabled="disabled" @click="request('completeUpgrade', { facilityId: f.id })">
+            </BaseButton>
+            <BaseButton v-else-if="f.upgradeState" size="sm" :disabled="disabled" @click="request('completeUpgrade', { facilityId: f.id })">
               完成升级
-            </NButton>
-            <NButton v-else-if="f.next" size="small" :type="f.next.available ? 'primary' : 'default'" :secondary="!f.next.available" :disabled="disabled || !f.next.available" @click="request('upgrade', { facilityId: f.id })">
+            </BaseButton>
+            <BaseButton v-else-if="f.next" :variant="f.next.available ? 'primary' : 'secondary'" size="sm" :disabled="disabled || !f.next.available" @click="request('upgrade', { facilityId: f.id })">
               <span class="i-carbon-upgrade mr-0.5" aria-hidden="true" />升级
-            </NButton>
+            </BaseButton>
           </footer>
         </article>
       </div>

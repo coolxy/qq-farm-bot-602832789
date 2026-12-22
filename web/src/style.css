@@ -26,103 +26,8 @@ textarea * {
 
 :root {
   color-scheme: light;
-  /* 配色回到老版农场主题：浅黄绿底 + 纯白卡片 + 深墨绿主色。 */
-  --ui-bg: #edf3e5;
-  --ui-bg-soft: #e9f0e0;
-  --ui-surface: #ffffff;
-  --ui-surface-strong: #ffffff;
-  --ui-surface-solid: #ffffff;
-  --ui-surface-soft: #f4f7f5;
-  --ui-border: #dfe7e2;
-  --ui-border-strong: #c9d7ce;
-  --ui-ink: #203d31;
-  --ui-muted: #586b62;
-  --ui-subtle: #8a9a91;
-  --ui-primary: #238452;
-  --ui-primary-soft: #e6f2e8;
-  /* 主色作为填充（上面放白字）时使用；深色模式下比文字用的主色更深。 */
-  --ui-primary-fill: var(--ui-primary);
-  --ui-warning-fill: var(--ui-warning);
-  --ui-danger-fill: var(--ui-danger);
-  --ui-teal: #216c43;
-  --ui-warning: #c58b3f;
-  --ui-warning-soft: #fbf2e3;
-  --ui-danger: #c95f66;
-  --ui-danger-soft: #fae9ea;
-  --ui-violet: #8f79bc;
-  --ui-violet-soft: #f0edf8;
-  --ui-blue: #5c8fa8;
-  --ui-blue-soft: #eaf2f5;
-  --ui-bg-glow: rgba(207, 231, 190, 0.7);
-  --ui-bg-glow-2: rgba(216, 234, 214, 0.55);
-  --chrome-bg: var(--ui-bg);
-
-  --chrome-bg: color-mix(in srgb, var(--ui-bg) 96%, transparent);
-  --ui-table-head: #eef4e8;
-  --ui-radius-control: 8px;
-  --ui-radius-card: 8px;
-  /* 以薯换福活动的主价格色：浅色为暖橙红，深色提亮一档，保证深底可读。 */
-  --yshf-accent: #d1542a;
-  --yshf-accent-soft: #c26a3a;
-  --ui-dialog-scroll-gap: 12px;
-  --ui-dialog-scroll-inset: 8px;
-  --ui-shadow-sm: 0 4px 18px rgb(45 70 31 / 4%);
-  --ui-shadow-md: 0 12px 32px rgb(45 70 31 / 7%);
-  --ui-shadow-lg: 0 18px 44px rgb(45 70 31 / 12%);
-
-  /* Compatibility aliases for existing business components. */
-  --theme-bg: var(--ui-bg);
-  --theme-text: var(--ui-ink);
-  --theme-primary: var(--ui-primary);
-  --theme-secondary: var(--ui-teal);
-  --theme-gradient: linear-gradient(135deg, #40975c, #238452);
-  --theme-primary-rgb: 35, 132, 82;
-  --theme-radius-sm: 6px;
-  --theme-radius-md: 10px;
-  --theme-radius-lg: var(--ui-radius-card);
-  --theme-radius-xl: var(--ui-radius-card);
-  /* 老版组件仍在用的变量名，统一指向新令牌，避免样式落空。 */
-  --app-bg: var(--ui-bg);
-  --surface-1: var(--ui-surface);
-  --surface-2: var(--ui-surface-soft);
-  --surface-3: #e8efea;
-  --surface-border: var(--ui-border);
-  --surface-border-strong: var(--ui-border-strong);
-  --surface-shadow: var(--ui-shadow-md);
-  --surface-shadow-soft: var(--ui-shadow-sm);
-  --muted-text: var(--ui-muted);
-  --input-bg: var(--ui-surface-solid);
-  --farm-radius: var(--ui-radius-card);
-  --farm-accent: #f9c75a;
-  --farm-sidebar: #fffef8;
-  --farm-header: rgb(255 254 248 / 95%);
-  --theme-shadow-sm: var(--ui-shadow-sm);
-  --theme-shadow-md: var(--ui-shadow-md);
-  --theme-shadow-lg: var(--ui-shadow-lg);
-  --theme-shadow-3d: var(--ui-shadow-md);
-  --theme-soil: #8b6914;
-  --theme-soil-dark: #6b4f0e;
-  --theme-grass: #4a8c3f;
-  --theme-grass-light: #6dbf5b;
-  --theme-sky: #87ceeb;
-  --theme-sky-light: #b8e4f7;
-  --theme-wood: #a16207;
-  --theme-wood-dark: #7a4a05;
-  --theme-leaf: #4a8c3f;
-  --theme-flower: #f472b6;
-  --theme-water: #5bb8f5;
-  --theme-sun: #f0c040;
-  --theme-gold: #f0c040;
-  --theme-wheat: #deb887;
-  --glass-panel: rgba(255, 254, 248, 0.92);
-  --glass-card: var(--ui-surface);
-  --glass-elevated: var(--ui-surface-strong);
-  --glass-input: rgba(255, 255, 255, 0.7);
-  --glass-border: var(--ui-border);
-  --glass-highlight: rgba(255, 255, 255, 0.9);
-  --glass-muted: var(--ui-muted);
-  --glass-shadow: var(--ui-shadow-lg);
-
+  /* 配色令牌全部由 evolution-design.css 与 game-design.css 提供；
+     这里只留字重与动效等与配色无关的令牌。 */
   /* 字重令牌：组件统一写 var(--fw-600) 这类形式，深色主题整体减 40。 */
   --fw-300: 300;
   --fw-400: 400;
@@ -238,50 +143,6 @@ textarea * {
   --fw-900: 860;
 
   color-scheme: dark;
-  /* 中性偏冷的深灰底，绿色只作为品牌点缀；层级靠明度区分，不靠饱和度。 */
-  --ui-bg: #111418;
-  --ui-bg-soft: #15191e;
-  --ui-surface: #1a1f25;
-  --ui-surface-strong: #20262d;
-  --ui-surface-solid: #1a1f25;
-  --ui-surface-soft: #242a32;
-  --ui-border: rgba(255, 255, 255, 0.07);
-  --ui-border-strong: rgba(255, 255, 255, 0.12);
-  --ui-ink: #e4e8ec;
-  --ui-muted: #a3acb6;
-  --ui-subtle: #78818c;
-  /* 主色与状态色提亮、降饱和，深底上可读；淡色背景改为半透明叠加，避免发闷。 */
-  --ui-primary: #5bbd88;
-  --ui-primary-soft: rgba(91, 189, 136, 0.14);
-  --ui-primary-fill: #3f9c6b;
-  --ui-warning-fill: #b9813a;
-  --ui-danger-fill: #c4545c;
-  --ui-teal: #6cc2b2;
-  --ui-warning: #e2ab5f;
-  --ui-warning-soft: rgba(226, 171, 95, 0.14);
-  --ui-danger: #ee858b;
-  --ui-danger-soft: rgba(238, 133, 139, 0.14);
-  --ui-violet: #b7a2ea;
-  --ui-violet-soft: rgba(183, 162, 234, 0.14);
-  --ui-blue: #82b6d6;
-  --ui-blue-soft: rgba(130, 182, 214, 0.14);
-  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
-  --ui-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
-  --ui-shadow-lg: 0 20px 56px rgba(0, 0, 0, 0.48);
-  --theme-primary-rgb: 91, 189, 136;
-  --glass-panel: #15191e;
-  --glass-card: var(--ui-surface);
-  --glass-elevated: #20262d;
-  --glass-input: #161a20;
-  --glass-highlight: rgba(255, 255, 255, 0.03);
-  --ui-bg-glow: rgba(91, 189, 136, 0.045);
-  --ui-bg-glow-2: rgba(130, 182, 214, 0.035);
-  --chrome-bg: var(--ui-bg);
-
-  --chrome-bg: color-mix(in srgb, var(--ui-bg) 94%, transparent);
-  --ui-table-head: #242a32;
-  --yshf-accent: #f09062;
-  --yshf-accent-soft: #e0a373;
 }
 
 .dark :is(.n-input, .n-input-number, .n-base-selection) {
@@ -430,46 +291,6 @@ th {
   background: transparent;
 }
 
-/* 老版移植：全局农场背景图（farm-day.webp）+ 浅色渐变遮罩。 */
-:root {
-  --farm-scene: url('/backgrounds/farm-day.webp');
-  --farm-scene-overlay: linear-gradient(180deg, rgb(237 246 232 / 66%), rgb(237 246 232 / 92%));
-}
-
-.dark {
-  --farm-scene-overlay: linear-gradient(180deg, rgb(14 24 18 / 74%), rgb(14 24 18 / 90%));
-}
-
-.app-shell::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    var(--farm-scene-overlay),
-    var(--farm-scene) center / cover;
-}
-
-@media (max-width: 639px) {
-  :root {
-    --farm-scene: url('/backgrounds/farm-day-mobile.webp');
-  }
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .app-shell::before {
-    background:
-      linear-gradient(rgb(237 246 232 / 94%), rgb(237 246 232 / 94%)),
-      var(--farm-scene) center / cover;
-  }
-}
-
-.liquid-layout,
-.app-content {
-  background: transparent;
-}
-
 /* Uno's Tailwind reset has the same specificity as Naive UI's button rule. */
 .n-button {
   background-color: var(--n-color);
@@ -581,8 +402,6 @@ th {
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     var(--glass-shadow) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
 }
 
 .n-input,
@@ -779,20 +598,8 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 3px solid rgba(67, 141, 99, 0.2);
+  outline: 3px solid color-mix(in srgb, var(--theme-primary) 22%, transparent);
   outline-offset: 2px;
-}
-
-/* Farm background gradient — 天空+草地渐变 */
-.farm-bg {
-  background: linear-gradient(
-    180deg,
-    var(--theme-sky-light, #b8e4f7) 0%,
-    var(--theme-sky, #87ceeb) 35%,
-    var(--theme-grass-light, #6dbf5b) 35%,
-    var(--theme-grass, #4a8c3f) 60%,
-    var(--theme-soil-dark, #6b4f0e) 100%
-  );
 }
 
 /* Soil texture background — 泥土纹理 */
@@ -801,15 +608,7 @@ select:focus-visible {
     radial-gradient(circle at 15% 85%, rgba(240, 192, 64, 0.15) 0%, transparent 40%),
     radial-gradient(circle at 85% 15%, rgba(139, 105, 20, 0.2) 0%, transparent 40%),
     radial-gradient(circle at 50% 50%, rgba(107, 79, 14, 0.1) 0%, transparent 60%),
-    linear-gradient(180deg, var(--theme-soil, #8b6914) 0%, #6b4f0e 100%);
-}
-
-/* Grass background — 草地纹理 */
-.grass-bg {
-  background:
-    radial-gradient(circle at 25% 75%, rgba(109, 191, 91, 0.3) 0%, transparent 45%),
-    radial-gradient(circle at 75% 25%, rgba(74, 140, 63, 0.2) 0%, transparent 45%),
-    linear-gradient(180deg, var(--theme-grass-light, #6dbf5b) 0%, var(--theme-grass, #4a8c3f) 100%);
+    linear-gradient(180deg, #8b6914 0%, #6b4f0e 100%);
 }
 
 /* Cartoon animations — QQ农场风格弹性动画 */
@@ -981,12 +780,7 @@ select:focus-visible {
   letter-spacing: 0;
 }
 
-/* 标题和页面导航共用一个固定区域；内容只在 .page-scroll 中滚动。
-   面板操作留在内容层，手机上随列表滚动，避免多层吸顶占用阅读空间。 */
-.page-tabs {
-  min-width: 0;
-  margin: 8px 0 0 !important;
-}
+/* 面板操作留在内容层，手机上随列表滚动，避免多层吸顶占用阅读空间。 */
 
 @media (min-width: 1024px) {
   .panel-sticky {
@@ -1111,19 +905,6 @@ select:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-@media (max-width: 767px) {
-  .glass-app-header,
-  .app-sidebar,
-  .n-modal,
-  .n-dialog,
-  .n-drawer,
-  .n-popover:not(.n-popover--raw):not(.n-tooltip),
-  .n-dropdown-menu {
-    -webkit-backdrop-filter: blur(12px) saturate(125%);
-    backdrop-filter: blur(12px) saturate(125%);
   }
 }
 
@@ -1402,8 +1183,6 @@ select:focus-visible {
 }
 
 .dark .dark\:bg-gray-600 {
-  background-color: var(--ui-surface-soft) !important;
-
   background-color: color-mix(in srgb, var(--ui-surface-soft) 70%, #ffffff 8%) !important;
 }
 

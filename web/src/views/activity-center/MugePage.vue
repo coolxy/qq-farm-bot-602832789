@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { MugeAction, MugeTier } from '@/stores/muge'
-import { NButton } from 'naive-ui/es/button'
 import { NTab, NTabs } from 'naive-ui/es/tabs'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import ActivityRulesDialog from '@/components/activity/ActivityRulesDialog.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useMugeStore } from '@/stores/muge'
@@ -164,11 +164,11 @@ watch(currentAccountId, () => {
     <!-- 标题行：与全站页头同一字号与位置，返回、标题、活动时间；右侧说明与刷新。 -->
     <header class="muge-head">
       <div class="muge-head__lead">
-        <NButton quaternary circle title="返回活动列表" aria-label="返回活动列表" @click="$emit('back')">
+        <BaseButton variant="ghost" title="返回活动列表" aria-label="返回活动列表" circle @click="$emit('back')">
           <template #icon>
             <span class="i-carbon-arrow-left" />
           </template>
-        </NButton>
+        </BaseButton>
         <img src="/activity-assets/muge/icon.png" alt="" width="32" height="32" class="muge-head__icon">
         <div class="muge-head__text min-w-0">
           <h1>牧歌初启</h1>
@@ -179,17 +179,17 @@ watch(currentAccountId, () => {
         </div>
       </div>
       <div class="muge-head__actions">
-        <NButton quaternary :disabled="!state" title="活动说明" aria-label="活动说明" @click="rulesOpen = true">
+        <BaseButton variant="ghost" :disabled="!state" title="活动说明" aria-label="活动说明" @click="rulesOpen = true">
           <template #icon>
             <span class="i-carbon-information" />
           </template>
           <span class="muge-head__rules-label">活动说明</span>
-        </NButton>
-        <NButton quaternary circle :loading="busy" title="刷新活动" aria-label="刷新活动" @click="store.request()">
+        </BaseButton>
+        <BaseButton variant="ghost" :loading="busy" title="刷新活动" aria-label="刷新活动" circle @click="store.request()">
           <template #icon>
             <span class="i-carbon-renew" />
           </template>
-        </NButton>
+        </BaseButton>
       </div>
     </header>
 
@@ -206,9 +206,9 @@ watch(currentAccountId, () => {
 
       <EmptyState v-if="!currentAccountId" title="请先选择账号" icon="i-carbon-user-avatar" />
       <EmptyState v-else-if="!state" :title="busy ? '正在读取活动进度' : '暂未获取到活动数据'" :icon="busy ? 'i-svg-spinners-90-ring-with-bg' : 'i-carbon-calendar'">
-        <NButton v-if="!busy" secondary @click="store.request()">
+        <BaseButton v-if="!busy" variant="secondary" @click="store.request()">
           重新读取
-        </NButton>
+        </BaseButton>
       </EmptyState>
 
       <template v-else>
@@ -229,9 +229,9 @@ watch(currentAccountId, () => {
               </div>
               <span>{{ progressTo(tierSection.value, tierSection.tiers, tierSection.unit).text }}<em> · {{ tierSection.note }}</em></span>
             </div>
-            <NButton type="primary" :secondary="!claimable(tierSection.tiers)" :disabled="disabled || !claimable(tierSection.tiers)" :loading="busy" @click="store.request(tierSection.action)">
+            <BaseButton :variant="!claimable(tierSection.tiers) ? 'secondary' : 'primary'" :disabled="disabled || !claimable(tierSection.tiers)" :loading="busy" @click="store.request(tierSection.action)">
               {{ claimable(tierSection.tiers) ? `领取 ${claimable(tierSection.tiers)} 档奖励` : '暂无可领取' }}
-            </NButton>
+            </BaseButton>
           </section>
 
           <div class="muge-grid">
@@ -264,12 +264,12 @@ watch(currentAccountId, () => {
                 <span>{{ progressTo(handbook.points, handbook.tiers, ' 积分').text }}</span>
               </div>
               <div class="muge-bar__actions">
-                <NButton :disabled="disabled || !handbook.tasks.some(task => task.status === 2)" @click="store.request('claimTask')">
+                <BaseButton variant="secondary" :disabled="disabled || !handbook.tasks.some(task => task.status === 2)" @click="store.request('claimTask')">
                   领取任务奖励
-                </NButton>
-                <NButton type="primary" :secondary="!claimable(handbook.tiers)" :disabled="disabled || !claimable(handbook.tiers)" @click="store.request('claimHandbook')">
+                </BaseButton>
+                <BaseButton :variant="!claimable(handbook.tiers) ? 'secondary' : 'primary'" :disabled="disabled || !claimable(handbook.tiers)" @click="store.request('claimHandbook')">
                   领取积分奖励
-                </NButton>
+                </BaseButton>
               </div>
             </section>
 
@@ -320,9 +320,9 @@ watch(currentAccountId, () => {
           <section v-else-if="answering && question" class="muge-card muge-quiz" aria-label="牧场人格测试">
             <header class="muge-quiz__head">
               <span>第 <b>{{ questionIndex + 1 }}</b> / {{ questions.length }} 题</span>
-              <NButton text :disabled="busy" @click="answering = false">
+              <BaseButton variant="text" :disabled="busy" @click="answering = false">
                 退出测试
-              </NButton>
+              </BaseButton>
             </header>
             <div class="muge-track" aria-hidden="true">
               <i :style="{ width: `${(questionIndex + 1) / questions.length * 100}%` }" />
@@ -347,15 +347,15 @@ watch(currentAccountId, () => {
               </button>
             </div>
             <footer class="muge-quiz__foot">
-              <NButton secondary :disabled="busy || questionIndex === 0" @click="questionIndex--">
+              <BaseButton variant="secondary" :disabled="busy || questionIndex === 0" @click="questionIndex--">
                 上一题
-              </NButton>
-              <NButton v-if="isLast" type="primary" :loading="busy" :disabled="disabled || !allAnswered" @click="settle">
+              </BaseButton>
+              <BaseButton v-if="isLast" :loading="busy" :disabled="disabled || !allAnswered" @click="settle">
                 查看人格结果
-              </NButton>
-              <NButton v-else secondary :disabled="busy || !answers[question.id]" @click="questionIndex++">
+              </BaseButton>
+              <BaseButton v-else variant="secondary" :disabled="busy || !answers[question.id]" @click="questionIndex++">
                 下一题
-              </NButton>
+              </BaseButton>
             </footer>
           </section>
 
@@ -386,12 +386,12 @@ watch(currentAccountId, () => {
                 </li>
               </ul>
               <div class="muge-result__actions">
-                <NButton :type="state.personality.personalityId ? 'default' : 'primary'" :secondary="!!state.personality.personalityId" :disabled="disabled" @click="startSurvey">
+                <BaseButton :variant="state.personality.personalityId ? 'secondary' : 'primary'" :disabled="disabled" @click="startSurvey">
                   {{ state.personality.personalityId ? '重新测试' : '开始测试' }}
-                </NButton>
-                <NButton v-if="state.personality.personalityId && !state.personality.shareRewardClaimed" type="primary" :disabled="disabled" @click="store.request('claimShare')">
+                </BaseButton>
+                <BaseButton v-if="state.personality.personalityId && !state.personality.shareRewardClaimed" :disabled="disabled" @click="store.request('claimShare')">
                   领取首次分享奖励
-                </NButton>
+                </BaseButton>
               </div>
             </div>
           </section>

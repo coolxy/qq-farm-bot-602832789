@@ -44,8 +44,8 @@ test('意图通知三态徽章齐全：已生效 / 待应用 / 待运行', () =>
   assert.match(friendsView, /'已保存，等待运行中的账号应用'/, '缺少「待应用」态')
   assert.match(friendsView, /'已保存（账号未运行，启动后自动应用）'/, '缺少「待运行」态')
   // 徽章配色：已生效走绿色，其余走琥珀色。
-  assert.match(friendsView, /watchlistNotifyText === '已生效'[\s\S]{0,200}bg-green-100/, '「已生效」态应为绿色徽章')
-  assert.match(friendsView, /watchlistNotifyText === '已生效'[\s\S]{0,320}bg-amber-100/, '非「已生效」态应为琥珀色徽章')
+  assert.match(friendsView, /watchlistNotifyText === '已生效'[\s\S]{0,200}bg-\[var\(--ui-success-soft\)\]/, '「已生效」态应为成功色徽章')
+  assert.match(friendsView, /watchlistNotifyText === '已生效'[\s\S]{0,320}bg-\[var\(--ui-warning-soft\)\]/, '非「已生效」态应为警示色徽章')
 })
 
 test('通知三态的判据是「Worker 已消费」而不是「已尝试广播」', () => {
@@ -122,7 +122,7 @@ test('动态绑定的图标必须进 safelist，否则构建后渲染空白方�
 
 test('Dashboard 的重点监控成熟观察卡片与 evolution 一致', () => {
   assert.match(dashboardView, /watchlistRipe/, '缺少重点监控成熟观察卡片')
-  assert.match(dashboardView, /i-carbon-star-filled text-yellow-500/, '卡片标题图标应为黄色实心星')
+  assert.match(dashboardView, /i-carbon-star-filled text-\[var\(--ui-warning\)\]/, '卡片标题图标应为警示色实心星')
   assert.match(dashboardView, /在线时敏捷监控；其余按已知成熟时间执行/, '缺少卡片副标题')
   assert.match(dashboardView, /成熟观察/, '缺少「成熟观察」徽标')
 })

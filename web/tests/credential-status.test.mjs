@@ -18,10 +18,10 @@ const { getCredentialStatus, getWxPreflightSummary } = module.exports
 
 const HOUR = 3600_000
 const MINUTE = 60_000
-const GREEN = 'text-green-600 dark:text-green-400'
-const AMBER = 'text-amber-600 dark:text-amber-400'
-const RED = 'text-red-600 dark:text-red-400'
-const GRAY = 'text-gray-500'
+const GREEN = 'text-[var(--ui-success)]'
+const AMBER = 'text-[var(--ui-warning)]'
+const RED = 'text-[var(--ui-danger)]'
+const GRAY = 'text-[var(--muted-text)]'
 const NOW = 1_800_000_000_000
 
 function account(patch = {}) {

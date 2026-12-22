@@ -8,6 +8,7 @@ const mall = read('../src/views/GameMall.vue')
 const banner = read('../src/components/commerce/MysteryArrivalBanner.vue')
 const panel = read('../src/components/commerce/MysteryShopPanel.vue')
 const layout = read('../src/layouts/DefaultLayout.vue')
+const mobileTabBar = read('../src/components/ui/NotchedTabBar.vue')
 const menu = read('../src/router/menu.ts')
 const sidebar = read('../src/components/Sidebar.vue')
 const routerIndex = read('../src/router/index.ts')
@@ -18,7 +19,9 @@ test('侧栏「农场商城」入口默认打开神秘商人，直接打开商�
   assert.match(menu, /query: \{ tab: item\.defaultTab \}/)
   // 侧栏与手机底部导航都通过 menuLink 生成链接，默认页签才会带进 query。
   assert.match(sidebar, /to: menuLink\(item\)/)
-  assert.match(layout, /to: menuLink\(item\)/)
+  // 手机底部导航已收进 NotchedTabBar（Lucian #041），链接生成方式不变。
+  assert.match(mobileTabBar, /to: menuLink\(item\)/)
+  assert.match(layout, /<NotchedTabBar \/>/)
   assert.match(sidebar, /isMenuActive\(item, route\.path\)/, '菜单高亮仍用纯路径比对')
   assert.match(routerIndex, /tab: 'mystery'/, '旧 /mystery-shop 入口仍指向神秘商人')
   assert.match(mall, /const DEFAULT_TAB: MallTab = 'mall'/)

@@ -5,7 +5,8 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '@/api'
-import ThemeSwitcher from '@/components/ThemeSwitcher.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
+import SceneSwitch from '@/components/ui/SceneSwitch.vue'
 import { isMenuActive, menuLink, visibleMenuRoutes } from '@/router/menu'
 import { isRanchMenuActive, ranchMenu } from '@/router/ranch-menu'
 import { useAccountStore } from '@/stores/account'
@@ -93,7 +94,7 @@ const connectionStatus = computed(() => {
   if (!systemConnected.value) {
     return {
       text: '系统离线',
-      color: 'bg-red-500',
+      color: 'bg-[var(--ui-danger)]',
       pulse: false,
     }
   }
@@ -101,7 +102,7 @@ const connectionStatus = computed(() => {
   if (!currentAccount.value?.id) {
     return {
       text: '请添加账号',
-      color: 'bg-gray-400',
+      color: 'bg-[var(--surface-3)]',
       pulse: false,
     }
   }
@@ -110,14 +111,14 @@ const connectionStatus = computed(() => {
   if (isConnected) {
     return {
       text: '运行中',
-      color: 'bg-green-500',
+      color: 'bg-[var(--ui-success)]',
       pulse: true,
     }
   }
 
   return {
     text: '未连接',
-    color: 'bg-gray-400',
+    color: 'bg-[var(--surface-3)]',
     pulse: false,
   }
 })
@@ -168,6 +169,37 @@ function switchScene(option: GameScene) {
 
 const desktop = useMediaQuery('(min-width: 1024px)')
 const sidebarElement = ref<HTMLElement | null>(null)
+
+/** 侧栏折叠成图标栏（导航项换成 Lucian #417 样式后新增）。 */
+const rail = ref(false)
+const navElement = ref<HTMLElement | null>(null)
+
+/** 把药丸对到当前选中项：读选中项的 offsetTop，滑动交给 CSS。 */
+function syncPill() {
+  const nav = navElement.value
+  const pill = nav?.querySelector<HTMLElement>('.farm-nav-pill')
+  const active = nav?.querySelector<HTMLElement>('.farm-nav-item.is-active')
+  if (!pill || !active)
+    return
+  pill.style.setProperty('--py', `${active.offsetTop}px`)
+}
+
+function toggleRail() {
+  rail.value = !rail.value
+}
+
+onMounted(() => {
+  void nextTick(syncPill)
+})
+watch(() => route.path, () => {
+  void nextTick(syncPill)
+})
+watch(navItems, () => {
+  void nextTick(syncPill)
+})
+watch(rail, () => {
+  void nextTick(syncPill)
+})
 
 function onDrawerKeydown(event: KeyboardEvent) {
   if (desktop.value || !sidebarOpen.value || event.key !== 'Tab')
@@ -233,7 +265,7 @@ watch(
     id="farm-sidebar"
     ref="sidebarElement"
     class="farm-sidebar"
-    :class="{ 'is-open': sidebarOpen }"
+    :class="{ 'is-open': sidebarOpen, 'is-rail': rail }"
     :inert="!desktop && !sidebarOpen"
     :aria-hidden="!desktop && !sidebarOpen ? true : undefined"
     :role="!desktop && sidebarOpen ? 'dialog' : undefined"
@@ -259,22 +291,12 @@ watch(
     <div class="farm-brand-divider" aria-hidden="true" />
 
     <!-- 场景开关：农场 / 牧场各有一套侧栏与页面，这里切的是整个应用的浏览场景。 -->
-    <div class="farm-scene-switch" role="group" aria-label="农牧场切换">
-      <button
-        v-for="option in SCENE_OPTIONS"
-        :key="option.key"
-        type="button"
-        class="farm-scene-option"
-        :class="{ 'is-active': scene === option.key }"
-        :aria-pressed="scene === option.key"
-        @click="switchScene(option.key)"
-      >
-        <span :class="option.icon" aria-hidden="true" />
-        <span>{{ option.label }}</span>
-      </button>
+    <div class="farm-scene-slot">
+      <SceneSwitch :model-value="scene" :options="SCENE_OPTIONS" :vertical="rail" @update:model-value="switchScene" />
     </div>
 
-    <nav class="farm-navigation" aria-label="主导航">
+    <nav ref="navElement" class="farm-navigation" aria-label="主导航">
+      <span class="farm-nav-pill" aria-hidden="true" />
       <RouterLink
         v-for="item in navItems"
         :key="item.key"
@@ -282,12 +304,25 @@ watch(
         class="farm-nav-item"
         :class="{ 'is-active': item.active }"
         :aria-current="item.active ? 'page' : undefined"
+        :title="rail ? item.label : undefined"
         @click="appStore.closeSidebar"
       >
         <span :class="item.icon" class="farm-nav-icon" aria-hidden="true" />
-        <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+        <span class="farm-nav-label min-w-0 flex-1 truncate">{{ item.label }}</span>
       </RouterLink>
     </nav>
+
+    <button
+      v-glide-tooltip="rail ? '展开侧栏' : '折叠侧栏'"
+      type="button"
+      class="farm-nav-toggle"
+      :aria-expanded="!rail"
+      aria-controls="farm-sidebar"
+      :aria-label="rail ? '展开侧栏' : '折叠侧栏'"
+      @click="toggleRail"
+    >
+      <span class="i-carbon-chevron-left" aria-hidden="true" />
+    </button>
 
     <div class="farm-sidebar-footer">
       <div class="flex items-center justify-between gap-2 text-xs">
@@ -299,7 +334,7 @@ watch(
       </div>
       <div class="mt-3 flex items-center justify-between gap-1">
         <span class="text-[11px] text-[var(--muted-text)] tabular-nums">{{ formattedTime }}</span>
-        <ThemeSwitcher />
+        <ThemeToggle />
       </div>
       <div class="mt-2 flex items-center justify-between text-[11px] text-[var(--muted-text)]">
         <span>{{ versionLabel }}</span>
@@ -312,15 +347,19 @@ watch(
 <style scoped>
 .farm-sidebar {
   position: fixed;
-  inset: 0 auto 0 0;
+  inset: 12px auto 12px 12px;
   z-index: 50;
   display: flex;
   flex-direction: column;
-  width: min(300px, 88vw);
-  height: 100dvh;
-  padding: 18px 14px 14px;
-  border-right: 1px solid var(--surface-border);
-  background: var(--farm-sidebar);
+  width: min(272px, 90vw);
+  height: calc(100dvh - 24px);
+  padding: 16px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--surface-1);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   transform: translateX(-100%);
   transition: transform 180ms ease;
 }
@@ -332,21 +371,18 @@ watch(
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: 2px 4px 10px;
+  padding: 4px 4px 12px;
 }
 .farm-brand-logo {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   flex: none;
   overflow: hidden;
-  border-radius: 999px;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
-  border: 1px solid var(--surface-border);
+  border-radius: 14px;
 }
 .farm-brand-logo img {
   width: 100%;
   height: 100%;
-  transform: scale(1.25);
   object-fit: cover;
 }
 .farm-brand-title {
@@ -360,9 +396,9 @@ watch(
 .farm-brand-caption {
   margin-top: 2px;
   color: var(--muted-text);
-  font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  opacity: 0.65;
   /* 场景英文副标题必须单行：QQ RANCH ASSISTANT 比 FARM 长，
      换行会把品牌区撑高，导致农场/牧场左上角高度不一致。 */
   white-space: nowrap;
@@ -371,105 +407,121 @@ watch(
   height: 1px;
   flex: none;
   margin: 0 4px 8px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--theme-primary) 45%, transparent), transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--theme-primary) 30%, transparent), transparent);
 }
-.farm-scene-switch {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0 4px 10px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--surface-2);
-}
-.farm-scene-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  border-radius: 9px;
-  color: var(--muted-text);
-  font-size: 13px;
-  font-weight: 650;
-  transition:
-    background 150ms,
-    color 150ms;
-}
-.farm-scene-option:hover {
-  color: var(--theme-text);
-}
-.farm-scene-option.is-active {
-  background: var(--theme-gradient);
-  color: #fff;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--theme-primary) 24%, transparent);
+.farm-scene-slot {
+  margin: 0 4px 12px;
 }
 .farm-navigation {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px 2px 4px;
 }
+/* 选中态药丸：绝对定位在导航里，靠 --py 滑到当前项（#417 的做法）。 */
+.farm-nav-pill {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 0;
+  height: 44px;
+  border-radius: 11px;
+  /* 浅强调底，不再叠内描边与高光 */
+  background: color-mix(in srgb, var(--theme-primary) 11%, transparent);
+  box-shadow: none;
+  transform: translateY(var(--py, 0px));
+  transition: transform 0.55s cubic-bezier(0.3, 1.45, 0.5, 1);
+  pointer-events: none;
+}
 .farm-nav-item {
   position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 40px;
+  height: 44px;
   margin-bottom: 2px;
-  padding: 6px 8px;
-  border-radius: 12px;
-  color: var(--theme-text);
-  font-size: 14px;
+  padding: 0 10px 0 13px;
+  border: 0;
+  border-radius: 11px;
+  color: var(--ui-subtle);
+  font-size: 15px;
   font-weight: 500;
-  opacity: 1;
   transition:
-    background 150ms ease,
-    color 150ms ease;
+    color 0.2s,
+    background-color 0.2s;
 }
 .farm-nav-item:hover {
-  background: var(--surface-2);
+  color: var(--theme-text);
+  background: color-mix(in srgb, var(--theme-text) 5%, transparent);
 }
 .farm-nav-icon {
   display: inline-grid;
-  /* 尺寸跟随文字字号：容器 1.55em ≈ 文字行高，图标 1em 与文字同高，避免图标比文字显大。 */
-  width: 1.55em;
-  height: 1.55em;
-  flex: none;
   place-items: center;
-  border-radius: 6px;
-  color: color-mix(in srgb, var(--theme-text) 58%, transparent);
-  font-size: 1em;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  font-size: 18px;
   transition:
-    background 150ms ease,
-    color 150ms ease;
+    color 0.2s,
+    transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
 }
-.farm-nav-item:hover .farm-nav-icon {
-  background: color-mix(in srgb, var(--theme-text) 7%, transparent);
-  color: var(--theme-text);
+.farm-nav-item:active .farm-nav-icon {
+  transform: scale(0.85);
 }
 .farm-nav-item.is-active {
-  background: color-mix(in srgb, var(--theme-primary) 9%, transparent);
-  color: var(--theme-primary);
-  font-weight: 650;
-  opacity: 1;
+  color: var(--theme-text);
+  /* 底色由 .farm-nav-pill 统一画，这里只加字重，避免双重叠色 */
+  font-weight: 600;
 }
 .farm-nav-item.is-active .farm-nav-icon {
-  background: var(--theme-gradient);
-  color: #fff;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--theme-primary) 28%, transparent);
+  color: var(--theme-primary);
 }
-.farm-nav-item.is-active::before {
-  content: '';
+.farm-nav-toggle {
   position: absolute;
-  top: 50%;
-  left: -4px;
-  width: 3px;
-  height: 56%;
-  transform: translateY(-50%);
-  border-radius: 0 4px 4px 0;
-  background: var(--theme-gradient);
+  right: -12px;
+  top: 96px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-1);
+  box-shadow:
+    0 0 0 1px var(--surface-border-strong),
+    0 2px 6px -2px rgba(31, 45, 90, 0.3);
+  color: var(--muted-text);
+  transition:
+    transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1),
+    color 0.2s;
+}
+.farm-nav-toggle:hover {
+  color: var(--theme-text);
+  transform: scale(1.12);
+}
+.farm-nav-toggle > span {
+  transition: transform 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+/* 折叠成图标栏：只留图标，宽度收到 64px。 */
+.farm-sidebar.is-rail {
+  width: 64px;
+  padding: 16px 8px;
+}
+.farm-sidebar.is-rail .farm-brand > div:not(.farm-brand-logo),
+.farm-sidebar.is-rail .farm-brand-divider,
+.farm-sidebar.is-rail .farm-nav-label,
+.farm-sidebar.is-rail .farm-sidebar-footer {
+  display: none;
+}
+.farm-sidebar.is-rail .farm-nav-item {
+  justify-content: center;
+  padding: 0;
+}
+.farm-sidebar.is-rail .farm-nav-toggle > span {
+  transform: rotate(180deg);
 }
 .farm-sidebar-footer {
   position: relative;
@@ -483,8 +535,9 @@ watch(
     position: relative;
     z-index: 35;
     flex-shrink: 0;
-    width: 236px;
-    height: 100%;
+    width: 240px;
+    height: calc(100% - 24px);
+    margin: 12px 0 12px 12px;
     transform: none;
   }
 }

@@ -136,7 +136,8 @@ test('活动阶段集合与后端一致', () => {
 test('更新源不可信时不给可安装按钮，并如实说明原因', () => {
   assert.match(card, /originTrusted/, '卡片要判断更新源是否可信')
   assert.match(card, /originReason/, '卡片要显示不可信的原因')
-  assert.match(card, /v-if="canInstall"/, '安装按钮要由 canInstall 控制')
+  // 安装按钮已换成 ProgressActionButton（Lucian #004），仍须由 canInstall 把关。
+  assert.match(card, /v-if="canInstall \|\| installDone"/, '安装按钮要由 canInstall 控制')
   // canInstall 必须把可信性算进去。
   const block = card.match(/const canInstall = computed\(\(\) => Boolean\(([\s\S]*?)\n\)\)/)
   assert.ok(block, '要有 canInstall')

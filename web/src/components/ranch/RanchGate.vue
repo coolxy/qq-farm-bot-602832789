@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { ref, watch } from 'vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useRanchStore } from '@/stores/ranch'
@@ -35,9 +35,9 @@ async function acknowledge() {
     <span class="i-svg-spinners-90-ring-with-bg" />
   </div>
   <EmptyState v-else-if="!state" tone="error" title="牧场读取失败" :description="error" icon="i-carbon-warning-alt">
-    <NButton secondary @click="$emit('retry')">
+    <BaseButton variant="secondary" @click="$emit('retry')">
       重新读取
-    </NButton>
+    </BaseButton>
   </EmptyState>
   <EmptyState v-else-if="!state.unlocked" title="牧场尚未开放" :description="state.reason" icon="i-carbon-locked" />
   <template v-else>
@@ -47,9 +47,9 @@ async function acknowledge() {
         <span v-for="cost in operation.costs" :key="cost.resourceKey" class="ml-2">{{ cost.name }} ×{{ cost.amount }}</span>
         <span class="mt-1 block">{{ operation.message }}</span>
       </span>
-      <NButton size="small" :disabled="busy" @click="pending = operation">
+      <BaseButton variant="secondary" size="sm" :disabled="busy" @click="pending = operation">
         核对结果
-      </NButton>
+      </BaseButton>
     </div>
     <slot />
     <ConfirmModal

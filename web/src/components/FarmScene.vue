@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useIntervalFn } from '@vueuse/core'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useAppStore } from '@/stores/app'
 
 /**
  * 场景视图：等距农场画面。
@@ -27,6 +28,12 @@ const MERGED_W = LAND_W + STEP_X * 2
 const MERGED_H = LAND_H + STEP_Y * 2
 
 const imageCache = new Map<string, HTMLImageElement>()
+
+/**
+ * 场景底图：false 用主题色现画的草地（游戏化重绘，随八套主题换色），
+ * true 回到官方 farm-field-base.png。土地贴图两种模式都保留官方素材。
+ */
+const USE_OFFICIAL_FIELD_BASE = false
 
 const viewport = ref<HTMLElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
@@ -143,10 +150,15 @@ async function draw() {
   if (!context)
     return
   context.clearRect(0, 0, CANVAS_W, CANVAS_H)
-  const field = await loadImage('/game-config/scene_images/farm-field-base.png').catch(() => null)
-  if (field) {
-    const scale = 1.16
-    context.drawImage(field, (CANVAS_W - CANVAS_W * scale) / 2 + 10, (CANVAS_H - CANVAS_H * scale) / 2 + 8, CANVAS_W * scale, CANVAS_H * scale)
+  if (USE_OFFICIAL_FIELD_BASE) {
+    const field = await loadImage('/game-config/scene_images/farm-field-base.png').catch(() => null)
+    if (field) {
+      const scale = 1.16
+      context.drawImage(field, (CANVAS_W - CANVAS_W * scale) / 2 + 10, (CANVAS_H - CANVAS_H * scale) / 2 + 8, CANVAS_W * scale, CANVAS_H * scale)
+    }
+  }
+  else {
+    drawFieldBase(context)
   }
   const lands = [...displayLands.value].sort((a, b) => position(a).y - position(b).y)
   const textures = await Promise.all(lands.map(land => loadFirstImage(textureUrls(land))))
@@ -287,7 +299,50 @@ function cropStyle(land: any) {
     : { width: '32%', height: '56%', bottom: '24%' }
 }
 
+/** 把 CSS 变量解析成 canvas 能用的颜色：color-mix 表达式直接塞给 fillStyle 不可靠。 */
+function resolveColor(name: string): string {
+  if (typeof document === 'undefined' || !document.body)
+    return '#74c365'
+  const probe = document.createElement('span')
+  probe.style.color = `var(${name})`
+  document.body.appendChild(probe)
+  const value = getComputedStyle(probe).color
+  probe.remove()
+  return value || '#74c365'
+}
+
+/** 玻璃底：极浅的中性渐变 + 极淡的垄沟纹，不再画草色与墨线。 */
+function drawFieldBase(context: CanvasRenderingContext2D) {
+  const top = resolveColor('--surface-2')
+  const bottom = resolveColor('--surface-3')
+  const ink = resolveColor('--theme-text')
+
+  const gradient = context.createLinearGradient(0, 0, 0, CANVAS_H)
+  gradient.addColorStop(0, top)
+  gradient.addColorStop(1, bottom)
+  context.fillStyle = gradient
+  context.fillRect(0, 0, CANVAS_W, CANVAS_H)
+
+  context.save()
+  context.globalAlpha = 0.04
+  context.strokeStyle = ink
+  context.lineWidth = 8
+  context.lineCap = 'round'
+  for (let x = -CANVAS_H; x < CANVAS_W + CANVAS_H; x += 52) {
+    context.beginPath()
+    context.moveTo(x, 0)
+    context.lineTo(x + CANVAS_H * 0.45, CANVAS_H)
+    context.stroke()
+  }
+  context.restore()
+}
+
+const appStore = useAppStore()
+
 watch(canvasSignature, draw, { flush: 'post' })
+watch(() => appStore.currentTheme, () => {
+  void draw()
+})
 watch(visible, (isVisible) => {
   if (isVisible)
     draw()
@@ -352,9 +407,12 @@ onUnmounted(() => {
   width: 100%;
   max-width: 1200px;
   margin-inline: auto;
-  border-radius: 16px;
-  background: #a8d85d;
-  box-shadow: inset 0 0 0 1px rgb(53 101 37 / 18%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--surface-1);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 .farm-scene__stage {
@@ -379,16 +437,20 @@ onUnmounted(() => {
   display: block;
   margin: 0;
   padding: 0;
-  border: 0;
-  background: transparent;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  background: color-mix(in srgb, #ffffff 45%, transparent);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
   cursor: pointer;
   transition:
-    filter 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease,
     transform 0.15s ease;
 }
 
 .scene-plot:hover {
-  filter: brightness(1.05);
+  background: color-mix(in srgb, #ffffff 72%, transparent);
+  transform: translateY(-1px);
 }
 
 .scene-plot:focus-visible {
@@ -435,10 +497,11 @@ onUnmounted(() => {
   align-items: center;
   gap: 2px;
   padding: 1px 7px;
+  border: 0;
   border-radius: 999px;
-  color: #3f4a39;
-  background: rgb(255 255 255 / 92%);
-  box-shadow: 0 1px 3px rgb(45 66 52 / 18%);
+  color: var(--theme-text);
+  background: var(--glass-fill-strong);
+  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
   font-size: clamp(9px, 1.05cqw, 13px);
   font-weight: 650;
   line-height: 1.45;
@@ -447,22 +510,22 @@ onUnmounted(() => {
 
 .scene-plot__bubble.is-ripe {
   color: #fff;
-  background: rgb(74 143 63 / 95%);
+  background: color-mix(in srgb, var(--ui-success) 78%, #0b3d1c);
 }
 
 .scene-plot__bubble.is-steal {
   color: #fff;
-  background: rgb(140 92 196 / 95%);
+  background: color-mix(in srgb, var(--ui-violet) 80%, #2b1055);
 }
 
 .scene-plot__bubble.is-dead {
   color: #fff;
-  background: rgb(122 122 122 / 92%);
+  background: #8a8a8a;
 }
 
 .scene-plot__bubble.is-muted {
-  color: #6a7263;
-  background: rgb(255 255 255 / 80%);
+  color: var(--muted-text);
+  background: var(--glass-fill);
 }
 
 .scene-plot__need {

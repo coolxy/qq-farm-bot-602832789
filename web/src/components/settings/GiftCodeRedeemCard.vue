@@ -71,10 +71,10 @@ function resultText(item: any): string {
  */
 function resultTone(item: any): { icon: string, text: string } {
   if (item?.ok)
-    return { icon: 'text-green-600 dark:text-green-400', text: 'text-gray-500 dark:text-gray-400' }
+    return { icon: 'text-[var(--ui-success)]', text: 'text-[var(--muted-text)]' }
   if (item?.outcomeUnknown)
-    return { icon: 'text-amber-600 dark:text-amber-400', text: 'text-amber-600 dark:text-amber-400' }
-  return { icon: 'text-red-500 dark:text-red-400', text: 'text-red-500 dark:text-red-400' }
+    return { icon: 'text-[var(--ui-warning)]', text: 'text-[var(--ui-warning)]' }
+  return { icon: 'text-[var(--ui-danger)]', text: 'text-[var(--ui-danger)]' }
 }
 
 function toggle(id: string) {
@@ -156,14 +156,14 @@ onMounted(() => {
 <template>
   <section :class="embedded ? '' : 'farm-card rounded-lg p-4'">
     <div v-if="!embedded" class="mb-4 flex items-start gap-3">
-      <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-900/25 dark:text-rose-400">
+      <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-[var(--ui-danger-soft)] text-[var(--ui-danger)]">
         <span class="i-carbon-gift text-xl" />
       </div>
       <div>
-        <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+        <h4 class="text-base text-[var(--theme-text)] font-bold">
           口令码兑换
         </h4>
-        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+        <p class="mt-0.5 text-xs text-[var(--muted-text)]">
           向指定在线账号或全部在线账号发送游戏口令码 / 礼包码兑换请求
         </p>
       </div>
@@ -192,30 +192,30 @@ onMounted(() => {
       </BaseButton>
     </div>
 
-    <div class="mt-3 border border-gray-100 rounded-lg p-3 dark:border-gray-700">
+    <div class="mt-3 border border-[var(--surface-border)] rounded-lg p-3">
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs text-gray-500 dark:text-gray-400">
+        <span class="text-xs text-[var(--muted-text)]">
           在线 {{ activeAccounts.length }} / 共 {{ accountList.length }} 个账号，已选 {{ selectedCount }} 个
-          <span v-if="selectedCount > activeSelectedCount" class="text-amber-600 dark:text-amber-400">
+          <span v-if="selectedCount > activeSelectedCount" class="text-[var(--ui-warning)]">
             （其中 {{ selectedCount - activeSelectedCount }} 个离线）
           </span>
         </span>
         <div class="flex items-center gap-2 text-xs">
-          <button type="button" class="text-emerald-600 dark:text-emerald-400 hover:underline disabled:opacity-40" :disabled="submitting || activeAccounts.length === 0" @click="selectOnline">
+          <button type="button" class="text-[var(--ui-success)] hover:underline disabled:opacity-40" :disabled="submitting || activeAccounts.length === 0" @click="selectOnline">
             全选在线
           </button>
-          <span class="text-gray-300 dark:text-gray-600">|</span>
-          <button type="button" class="text-gray-600 dark:text-gray-300 hover:underline disabled:opacity-40" :disabled="submitting || !currentAccountId" @click="selectCurrent">
+          <span class="text-[var(--ui-subtle)]">|</span>
+          <button type="button" class="text-[var(--muted-text)] hover:underline disabled:opacity-40" :disabled="submitting || !currentAccountId" @click="selectCurrent">
             仅当前账号
           </button>
-          <span class="text-gray-300 dark:text-gray-600">|</span>
-          <button type="button" class="text-gray-500 dark:text-gray-400 hover:underline disabled:opacity-40" :disabled="submitting || selectedCount === 0" @click="clearSelection">
+          <span class="text-[var(--ui-subtle)]">|</span>
+          <button type="button" class="text-[var(--muted-text)] hover:underline disabled:opacity-40" :disabled="submitting || selectedCount === 0" @click="clearSelection">
             清空
           </button>
         </div>
       </div>
 
-      <div v-if="accountList.length === 0" class="py-2 text-xs text-gray-400">
+      <div v-if="accountList.length === 0" class="py-2 text-xs text-[var(--muted-text)]">
         暂无账号
       </div>
       <div v-else class="flex flex-wrap gap-2">
@@ -225,14 +225,14 @@ onMounted(() => {
           type="button"
           class="flex items-center gap-1.5 border rounded-md px-2.5 py-1 text-xs transition"
           :class="selectedSet.has(String(acc.id))
-            ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/25 dark:text-emerald-300'
-            : 'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-gray-700 dark:text-gray-300'"
+            ? 'border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] bg-[var(--ui-success-soft)] text-[var(--ui-success)]'
+            : 'border-[var(--surface-border)] text-[var(--muted-text)] hover:border-[var(--surface-border)]'"
           :disabled="submitting"
           @click="toggle(String(acc.id))"
         >
           <span
             class="h-1.5 w-1.5 rounded-full"
-            :class="isAccountActive(acc) ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'"
+            :class="isAccountActive(acc) ? 'bg-[var(--ui-success)]' : 'bg-[var(--surface-3)]'"
           />
           <span class="font-medium">{{ acc.platform === 'wx' ? '微信' : 'QQ' }}</span>
           <span>{{ acc.name || acc.nick || String(acc.id) }}</span>
@@ -241,23 +241,23 @@ onMounted(() => {
       </div>
     </div>
 
-    <p class="mt-2 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+    <p class="mt-2 text-xs text-[var(--muted-text)] leading-relaxed">
       奖励通常以游戏内邮件或背包道具形式发放；同一口令码在同一个账号只能用一次，重复兑换会被服务端拒绝。
     </p>
 
-    <div v-if="summary" class="mt-3 rounded-md bg-green-50 px-3 py-2 text-xs text-green-700 dark:bg-green-900/20 dark:text-green-300">
+    <div v-if="summary" class="mt-3 rounded-md bg-[var(--ui-success-soft)] px-3 py-2 text-xs text-[var(--ui-success)]">
       {{ summary }}
     </div>
-    <div v-if="error" class="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-900/20 dark:text-red-300">
+    <div v-if="error" class="mt-3 rounded-md bg-[var(--ui-danger-soft)] px-3 py-2 text-xs text-[var(--ui-danger)]">
       {{ error }}
     </div>
 
-    <div v-if="results.length" class="mt-2 border border-gray-100 rounded-md divide-y dark:border-gray-700 dark:divide-gray-700">
+    <div v-if="results.length" class="mt-2 border border-[var(--surface-border)] rounded-md divide-y">
       <div v-for="item in results" :key="String(item.accountId)" class="flex items-start gap-2 px-3 py-1.5 text-xs">
         <span :class="resultTone(item).icon" class="mt-0.5 shrink-0">
           {{ item.ok ? '✔' : (item.outcomeUnknown ? '?' : '✘') }}
         </span>
-        <span class="shrink-0 text-gray-700 font-medium dark:text-gray-200">
+        <span class="shrink-0 text-[var(--theme-text)] font-medium">
           {{ platformOf(String(item.accountId)) }} {{ nameOf(String(item.accountId)) }}
         </span>
         <span class="min-w-0 flex-1 break-words" :class="resultTone(item).text">

@@ -72,12 +72,12 @@ test('heartbeat request body reproduces the official capture byte for byte', asy
 
 test('default client version has a release timestamp', () => {
     // 2026-12-18 客户端升到 1.18.2.24_20261218（QQ 端，updatedAt 1797577200000）；
-    // 微信端沿用 1.18.1.20_20261210（95 包，updatedAt 1797156300000）。
+    // 微信端同步升到 1.18.2.25_20261218（97 包，updatedAt 1797604560000）。
     // 旧基线（1.17.x / 1.18.0.x / 1.18.1.14）已过期，连上去会被回「Code 或版本不符」。
     assert.equal(DEFAULT_CLIENT_VERSION, '1.18.2.24_20261218');
     assert.equal(DEFAULT_CLIENT_VERSION_UPDATED_AT, 1797577200000);
-    assert.equal(DEFAULT_WX_CLIENT_VERSION, '1.18.1.20_20261210');
-    assert.equal(DEFAULT_WX_CLIENT_VERSION_UPDATED_AT, 1797156300000);
+    assert.equal(DEFAULT_WX_CLIENT_VERSION, '1.18.2.25_20261218');
+    assert.equal(DEFAULT_WX_CLIENT_VERSION_UPDATED_AT, 1797604560000);
 });
 
 test('newer timestamp wins when resolving the client version', () => {

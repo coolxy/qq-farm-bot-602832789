@@ -2,6 +2,7 @@
 import type { TeaCandidate, TeaHireRecords, TeaItem, TeaState } from '@/utils/milk-tea'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import api from '@/api'
+import RangeSlider from '@/components/ui/RangeSlider.vue'
 import { isWithinActivityWindowMs, MILK_TEA_ACTIVITY_WINDOW, MILK_TEA_AUTOMATION_OPTIONS } from '@/constants/activity-windows'
 import { useAccountStore } from '@/stores/account'
 import { teaActionReason, teaBalance, teaCandidateAvailable, teaCurrencyImage, teaDate, teaGoodsReason, teaHireReason, teaImage, teaInteger, teaNameValid, teaNumber, teaOpenSlots, teaPhase, teaPlainText, teaPurchaseMax, teaQuickEntries, teaRecentLogs, teaScaleRewards } from '@/utils/milk-tea'
@@ -466,7 +467,9 @@ onUnmounted(() => {
               最大
             </button>
           </div>
-          <input v-model.number="purchaseCount" class="tea-purchase-range" type="range" min="1" :max="Math.max(1, purchaseMax)" aria-label="滑动选择兑换数量" :disabled="blocked || purchaseMax <= 1">
+          <div class="tea-purchase-range">
+            <RangeSlider v-model="purchaseCount" :min="1" :max="Math.max(1, purchaseMax)" aria-label="滑动选择兑换数量" :disabled="blocked || purchaseMax <= 1" />
+          </div>
           <p class="tea-muted">
             {{ selectedGoods.remaining == null ? '不限购' : `剩余限购 ${teaNumber(selectedGoods.remaining)}` }} · 当前最多可兑换 {{ teaNumber(purchaseMax) }}
           </p>

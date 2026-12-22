@@ -39,11 +39,11 @@ const statusLabels: Record<string, string> = {
   friend: '已好友',
 }
 const statusColors: Record<string, string> = {
-  new: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
-  pending: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
-  expired: 'bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300',
-  dead: 'bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-300',
-  friend: 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+  new: 'bg-[var(--surface-2)] text-[var(--muted-text)]',
+  pending: 'bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]',
+  expired: 'bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]',
+  dead: 'bg-[var(--ui-danger-soft)] text-[var(--ui-danger)]',
+  friend: 'bg-[var(--ui-success-soft)] text-[var(--ui-success)]',
 }
 
 const items = computed<any[]>(() => pool.value?.items || [])
@@ -135,27 +135,27 @@ onMounted(loadPool)
 
 <template>
   <div class="space-y-5">
-    <div class="flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-      <span class="text-gray-700 font-medium dark:text-gray-300">好友申请</span>
-      <span class="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" />
+    <div class="flex flex-wrap items-center gap-2 text-sm text-[var(--muted-text)]">
+      <span class="text-[var(--theme-text)] font-medium">好友申请</span>
+      <span class="h-1 w-1 rounded-full bg-[var(--surface-3)]" />
       <span>分享卡片号池全账号共享，申请状态与每日上限按账号隔离</span>
       <span class="ml-auto text-xs">共 {{ pool.total || 0 }} 条</span>
     </div>
 
-    <div v-if="pool.dailyLimit" class="border border-red-200 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-300">
+    <div v-if="pool.dailyLimit" class="border border-[color-mix(in_srgb,var(--ui-danger)_40%,transparent)] rounded-lg bg-[var(--ui-danger-soft)] px-3 py-2 text-xs text-[var(--ui-danger)]">
       今日好友申请已达上限，明天再试（{{ pool.dailyLimit.error }}）
     </div>
 
     <section class="farm-card rounded-lg p-4 space-y-3">
       <div class="flex flex-wrap items-center gap-2">
-        <h4 class="text-sm text-gray-700 font-medium dark:text-gray-300">
+        <h4 class="text-sm text-[var(--theme-text)] font-medium">
           添加方式
         </h4>
-        <div class="flex overflow-hidden border border-gray-200 rounded-lg text-xs dark:border-gray-700">
+        <div class="flex overflow-hidden border border-[var(--surface-border)] rounded-lg text-xs">
           <button
             type="button"
             class="px-3 py-1 transition"
-            :class="mode === 'force' ? 'bg-[var(--theme-primary)] text-white' : 'bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300'"
+            :class="mode === 'force' ? 'bg-[var(--theme-primary)] text-[var(--theme-on-primary)]' : 'bg-[var(--surface-1)] text-[var(--muted-text)]'"
             @click="mode = 'force'"
           >
             强制添加
@@ -163,51 +163,51 @@ onMounted(loadPool)
           <button
             type="button"
             class="px-3 py-1 transition"
-            :class="mode === 'apply' ? 'bg-[var(--theme-primary)] text-white' : 'bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300'"
+            :class="mode === 'apply' ? 'bg-[var(--theme-primary)] text-[var(--theme-on-primary)]' : 'bg-[var(--surface-1)] text-[var(--muted-text)]'"
             @click="mode = 'apply'"
           >
             申请添加
           </button>
         </div>
       </div>
-      <p class="text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+      <p class="text-xs text-[var(--muted-text)] leading-relaxed">
         {{ modeHints[mode] }}
       </p>
     </section>
 
     <section class="farm-card rounded-lg p-4 space-y-3">
-      <h4 class="text-sm text-gray-700 font-medium dark:text-gray-300">
+      <h4 class="text-sm text-[var(--theme-text)] font-medium">
         导入分享卡片
       </h4>
-      <p class="text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+      <p class="text-xs text-[var(--muted-text)] leading-relaxed">
         支持采集器推送/导出的 JSON（<code>{"users":[{"gid","shareKey","openid","shareCfgId"}]}</code>）或每行一条 <code>?uid=...&openid=...&share_key=...</code> 链接。
         <b>每行至少要有 uid，并带 openid 或 share_key</b>；强制添加模式必须带 openid（且要与该 share_key 的主人一致）。
       </p>
       <textarea
         v-model="shareText"
         rows="4"
-        class="w-full border border-gray-200 rounded-lg bg-white p-3 text-xs text-gray-700 leading-relaxed outline-none dark:border-gray-700 focus:border-[var(--theme-primary)] dark:bg-gray-900 dark:text-gray-200"
+        class="w-full border border-[var(--surface-border)] rounded-lg bg-[var(--surface-1)] p-3 text-xs text-[var(--theme-text)] leading-relaxed outline-none focus:border-[var(--theme-primary)]"
         placeholder="粘贴分享链接，每行一条…"
       />
       <div class="flex items-center gap-2">
         <BaseButton variant="primary" size="sm" :loading="importing" :disabled="!shareText.trim()" @click="importCodes">
           导入号池
         </BaseButton>
-        <span v-if="result" class="text-xs text-gray-500 dark:text-gray-400">{{ result }}</span>
+        <span v-if="result" class="text-xs text-[var(--muted-text)]">{{ result }}</span>
       </div>
     </section>
 
     <section class="farm-card rounded-lg p-4 space-y-3">
       <button type="button" class="w-full flex items-center gap-2 text-left" @click="showCollector = !showCollector">
-        <h4 class="text-sm text-gray-700 font-medium dark:text-gray-300">
+        <h4 class="text-sm text-[var(--theme-text)] font-medium">
           接采集器（自动灌号池）
         </h4>
-        <span class="i-carbon-chevron-down text-xs text-gray-400 transition" :class="showCollector ? 'rotate-180' : ''" />
-        <span class="ml-auto text-xs text-gray-400">点开看配置</span>
+        <span class="i-carbon-chevron-down text-xs text-[var(--muted-text)] transition" :class="showCollector ? 'rotate-180' : ''" />
+        <span class="ml-auto text-xs text-[var(--muted-text)]">点开看配置</span>
       </button>
-      <div v-if="showCollector" class="text-xs text-gray-500 leading-relaxed space-y-2 dark:text-gray-400">
+      <div v-if="showCollector" class="text-xs text-[var(--muted-text)] leading-relaxed space-y-2">
         <p>采集器里设 <code>PANEL_URL</code> 指向本面板，导入接口已按采集器的路径与字段做好兼容，脚本本身一行都不用改：</p>
-        <pre class="overflow-x-auto rounded-lg bg-gray-50 p-3 text-[11px] dark:bg-gray-900">PANEL_URL={{ panelOrigin }}
+        <pre class="overflow-x-auto rounded-lg bg-[var(--surface-2)] p-3 text-[11px]">PANEL_URL={{ panelOrigin }}
 PANEL_USER=admin
 PANEL_PASS=你的面板密码
 ACCOUNT_ID=1
@@ -224,7 +224,7 @@ AUTO_IMPORT=1</pre>
           :key="key"
           type="button"
           class="rounded-full px-3 py-1 text-xs transition"
-          :class="filter === key ? 'bg-[var(--theme-primary)] text-white' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'"
+          :class="filter === key ? 'bg-[var(--theme-primary)] text-[var(--theme-on-primary)]' : 'bg-[var(--surface-2)] text-[var(--muted-text)]'"
           @click="filter = key"
         >
           {{ label }}<template v-if="pool.counts?.[key]">
@@ -236,22 +236,22 @@ AUTO_IMPORT=1</pre>
         </BaseButton>
       </div>
 
-      <div v-if="loading" class="py-8 text-center text-xs text-gray-500">
+      <div v-if="loading" class="py-8 text-center text-xs text-[var(--muted-text)]">
         加载中...
       </div>
-      <div v-else-if="!visibleItems.length" class="py-8 text-center text-xs text-gray-500">
+      <div v-else-if="!visibleItems.length" class="py-8 text-center text-xs text-[var(--muted-text)]">
         暂无记录，先导入分享卡片
       </div>
       <div v-else class="max-h-[420px] overflow-y-auto space-y-2">
         <label
           v-for="item in visibleItems"
           :key="item.uid"
-          class="flex cursor-pointer items-center gap-3 border border-gray-100 rounded-lg px-3 py-2 dark:border-gray-700"
+          class="flex cursor-pointer items-center gap-3 border border-[var(--surface-border)] rounded-lg px-3 py-2"
         >
           <input type="checkbox" :checked="selected.has(String(item.uid))" @change="toggleSelect(item.uid)">
           <div class="min-w-0 flex-1">
-            <div class="truncate text-sm text-gray-800 dark:text-gray-100">{{ item.name || `GID ${item.uid}` }}</div>
-            <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+            <div class="truncate text-sm text-[var(--theme-text)]">{{ item.name || `GID ${item.uid}` }}</div>
+            <div class="truncate text-xs text-[var(--muted-text)]">
               Lv.{{ item.level || '?' }} · {{ item.dogBreed || '犬种未知' }} · GID {{ item.uid }} · 已申请 {{ item.applyCount || 0 }} 次
               <template v-if="!item.openid"> · 缺 openid</template>
             </div>

@@ -36,7 +36,7 @@ defineProps<{
 .farm-page-header-copy {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 14px;
   min-width: 0;
 }
 .farm-page-header-icon {
@@ -45,22 +45,23 @@ defineProps<{
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border: 1px solid #dce8ca;
-  border-radius: 8px;
-  background: #eaf2da;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--theme-primary) 12%, transparent);
   color: var(--theme-primary);
-  font-size: 23px;
+  font-size: 22px;
 }
 .farm-page-header h1 {
-  font-size: 24px;
+  /* 整页唯一的大标题档 */
+  font-size: var(--text-large-title, 34px);
   font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1.3;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .farm-page-header p {
-  margin-top: 5px;
-  font-size: 12px;
+  margin-top: 4px;
+  font-size: var(--text-footnote, 13px);
+  line-height: 18px;
   color: var(--muted-text);
   overflow-wrap: anywhere;
 }
@@ -76,47 +77,32 @@ defineProps<{
     gap: 12px;
   }
   .farm-page-header h1 {
-    font-size: 21px;
+    font-size: 28px;
   }
   .farm-page-header-icon {
     width: 40px;
     height: 40px;
-    border-radius: 8px;
-    font-size: 21px;
+    border-radius: 13px;
+    font-size: 20px;
   }
   .farm-page-header p {
-    font-size: 12px;
-    line-height: 1.6;
+    font-size: var(--text-footnote, 13px);
+    line-height: 18px;
   }
 }
 .farm-page-header--scene {
-  min-height: 92px;
-  padding: 16px 22px;
-  border: 1px solid var(--surface-border);
-  border-radius: 8px;
-  /* 老版移植：农场市集背景图（farm-market.webp）。 */
-  background:
-    linear-gradient(90deg, #fffef6f5, #fffef6d9 42%, #fffef624 85%),
-    url('/backgrounds/farm-market.webp') center 55% / cover;
-  isolation: isolate;
-}
-
-.dark .farm-page-header--scene {
-  background:
-    linear-gradient(90deg, rgb(20 30 22 / 88%), rgb(20 30 22 / 72%) 42%, rgb(20 30 22 / 20%) 85%),
-    url('/backgrounds/farm-market.webp') center 55% / cover;
-}
-.farm-page-header--scene .farm-page-header-icon {
-  display: none;
-}
-.farm-page-header--scene p {
-  color: #596e52;
+  padding: 18px 22px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--surface-1);
+  box-shadow: var(--glass-shadow-soft);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 @media (max-width: 639px) {
   .farm-page-header--scene {
-    min-height: 80px;
     padding: 14px 16px;
-    border-radius: 8px;
+    border-radius: 24px;
   }
   .farm-page-header--scene .farm-page-header-actions {
     width: 100%;

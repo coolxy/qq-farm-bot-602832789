@@ -234,15 +234,15 @@ onUnmounted(() => {
     >
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <div class="text-[10px] text-gray-400">
+          <div class="text-[10px] text-[var(--muted-text)]">
             土地 #{{ land.id }}
           </div>
-          <div class="truncate text-sm text-gray-900 font-bold dark:text-gray-100">
+          <div class="truncate text-sm text-[var(--theme-text)] font-bold">
             {{ land.plantName || '未种植' }}
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-1">
-          <span class="rounded-full bg-green-100 px-2 py-0.5 text-[10px] text-green-700 font-medium dark:bg-green-900/30 dark:text-green-300">{{ statusLabel }}</span>
+          <span class="rounded-full bg-[var(--ui-success-soft)] px-2 py-0.5 text-[10px] text-[var(--ui-success)] font-medium">{{ statusLabel }}</span>
           <button type="button" class="bubble-close" aria-label="关闭作物详情" @click="emit('close')">
             <span class="i-carbon-close" />
           </button>
@@ -251,7 +251,7 @@ onUnmounted(() => {
 
       <div class="grid grid-cols-2 mt-2 gap-2 text-xs">
         <div class="bubble-cell">
-          <div class="text-[10px] text-gray-400">
+          <div class="text-[10px] text-[var(--muted-text)]">
             成熟倒计时
           </div>
           <div class="mt-0.5 tabular-nums font-semibold">
@@ -259,7 +259,7 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="bubble-cell">
-          <div class="text-[10px] text-gray-400">
+          <div class="text-[10px] text-[var(--muted-text)]">
             生长季数
           </div>
           <div class="mt-0.5 font-semibold">
@@ -267,32 +267,32 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="bubble-cell">
-          <div class="text-[10px] text-gray-400">
+          <div class="text-[10px] text-[var(--muted-text)]">
             每季经验
           </div>
           <div class="mt-0.5 flex items-center gap-1 tabular-nums font-semibold">
             +{{ Number(land.harvestExpPerSeason) || 0 }}
-            <span v-if="harvestExpMultiplier > 1" class="rounded bg-pink-100 px-1 text-[10px] text-pink-600 dark:bg-pink-900/40 dark:text-pink-300">×{{ harvestExpMultiplier }}</span>
+            <span v-if="harvestExpMultiplier > 1" class="rounded bg-[var(--ui-violet-soft)] px-1 text-[10px] text-[var(--ui-violet)]">×{{ harvestExpMultiplier }}</span>
           </div>
-          <div v-if="harvestExpMultiplier > 1" class="mt-0.5 text-[10px] text-gray-400 tabular-nums">
+          <div v-if="harvestExpMultiplier > 1" class="mt-0.5 text-[10px] text-[var(--muted-text)] tabular-nums">
             基础 {{ formatNumber(harvestBonus?.baseExp) }}
           </div>
         </div>
         <div class="bubble-cell">
-          <div class="text-[10px] text-gray-400">
+          <div class="text-[10px] text-[var(--muted-text)]">
             每季金币
           </div>
           <div class="mt-0.5 flex items-center gap-1 tabular-nums font-semibold">
             +{{ (Number(land.harvestGoldPerSeason) || 0).toLocaleString('zh-CN') }}
-            <span v-if="harvestGoldMultiplier > 1" class="rounded bg-pink-100 px-1 text-[10px] text-pink-600 dark:bg-pink-900/40 dark:text-pink-300">×{{ harvestGoldMultiplier }}</span>
+            <span v-if="harvestGoldMultiplier > 1" class="rounded bg-[var(--ui-violet-soft)] px-1 text-[10px] text-[var(--ui-violet)]">×{{ harvestGoldMultiplier }}</span>
           </div>
-          <div v-if="harvestGoldMultiplier > 1" class="mt-0.5 text-[10px] text-gray-400 tabular-nums">
+          <div v-if="harvestGoldMultiplier > 1" class="mt-0.5 text-[10px] text-[var(--muted-text)] tabular-nums">
             基础 {{ formatNumber(harvestBonus?.baseGold) }}
           </div>
         </div>
       </div>
 
-      <div v-if="harvestDetails.length" class="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] text-amber-700 leading-relaxed dark:bg-amber-950/30 dark:text-amber-300">
+      <div v-if="harvestDetails.length" class="mt-2 rounded-lg bg-[var(--ui-warning-soft)] px-2 py-1.5 text-[10px] text-[var(--ui-warning)] leading-relaxed">
         <div class="font-medium">
           {{ harvestBoosted ? '变异叠加已计入收益' : '变异产出' }}
         </div>
@@ -306,40 +306,40 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <div v-if="phaseProgress" class="mt-2 rounded-lg bg-emerald-50 p-2 dark:bg-emerald-950/30">
+      <div v-if="phaseProgress" class="mt-2 rounded-lg bg-[var(--ui-success-soft)] p-2">
         <div class="flex items-center justify-between gap-2 text-[11px]">
-          <span class="truncate text-emerald-700 font-medium dark:text-emerald-300">
+          <span class="truncate text-[var(--ui-success)] font-medium">
             {{ land.phaseName || '当前阶段' }}
           </span>
-          <span class="shrink-0 text-emerald-600 tabular-nums font-semibold dark:text-emerald-300">
+          <span class="shrink-0 text-[var(--ui-success)] tabular-nums font-semibold">
             {{ phaseProgress.percent }}%
           </span>
         </div>
-        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-900/60">
-          <div class="h-full rounded-full bg-emerald-500 transition-[width] duration-300" :style="{ width: `${phaseProgress.percent}%` }" />
+        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--ui-success-soft)]">
+          <div class="h-full rounded-full bg-[var(--ui-success)] transition-[width] duration-300" :style="{ width: `${phaseProgress.percent}%` }" />
         </div>
-        <div v-if="phaseProgress.duration > 0" class="mt-1 flex justify-between text-[10px] text-gray-400 tabular-nums">
+        <div v-if="phaseProgress.duration > 0" class="mt-1 flex justify-between text-[10px] text-[var(--muted-text)] tabular-nums">
           <span>已进行 {{ formatTime(phaseProgress.elapsed) }}</span>
           <span>本阶段 {{ formatTime(phaseProgress.duration) }}</span>
         </div>
       </div>
 
-      <div v-if="mutantEffects.length" class="mt-2 rounded-lg bg-pink-50 p-2 dark:bg-pink-950/30">
-        <div class="mb-1 text-[10px] text-pink-500 font-medium dark:text-pink-300">
+      <div v-if="mutantEffects.length" class="mt-2 rounded-lg bg-[var(--ui-violet-soft)] p-2">
+        <div class="mb-1 text-[10px] text-[var(--ui-violet)] font-medium">
           变异效果
         </div>
         <div class="flex flex-wrap gap-1.5">
           <div
             v-for="effect in mutantEffects"
             :key="`bubble-${effect.id}-${effect.icon}`"
-            class="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] text-pink-700 shadow-sm dark:bg-gray-900 dark:text-pink-200"
+            class="inline-flex items-center gap-1 rounded-full bg-[var(--surface-1)] px-2 py-1 text-[11px] text-[var(--ui-violet)] shadow-sm"
           >
             <img v-if="effect.image" :src="effect.image" :alt="effect.name" class="h-4 w-4 object-contain">
             <span class="font-medium">{{ effect.name }}</span>
-            <span v-if="effect.tag && effect.tag !== '无'" class="text-[10px] text-pink-400">· {{ effect.tag }}</span>
+            <span v-if="effect.tag && effect.tag !== '无'" class="text-[10px] text-[var(--ui-violet)]">· {{ effect.tag }}</span>
           </div>
         </div>
-        <div class="mt-2 rounded-md bg-white/85 px-2 py-1.5 text-[11px] text-pink-700 shadow-sm space-y-1 dark:bg-gray-900/85 dark:text-pink-200">
+        <div class="mt-2 rounded-md bg-[var(--surface-1)]/85 px-2 py-1.5 text-[11px] text-[var(--ui-violet)] shadow-sm space-y-1">
           <div v-for="effect in mutantEffects" :key="`desc-${effect.id}-${effect.icon}`">
             {{ effect.detail || effect.name }}
           </div>
@@ -347,15 +347,15 @@ onUnmounted(() => {
       </div>
 
       <div v-if="land.needWater || land.needWeed || land.needBug" class="mt-2 flex flex-wrap gap-1 text-[10px]">
-        <span v-if="land.needWater" class="rounded-full bg-blue-100 px-2 py-0.5 text-blue-700">需要浇水</span>
-        <span v-if="land.needWeed" class="rounded-full bg-green-100 px-2 py-0.5 text-green-700">需要除草</span>
-        <span v-if="land.needBug" class="rounded-full bg-red-100 px-2 py-0.5 text-red-700">需要除虫</span>
+        <span v-if="land.needWater" class="rounded-full bg-[var(--ui-blue-soft)] px-2 py-0.5 text-[var(--ui-blue)]">需要浇水</span>
+        <span v-if="land.needWeed" class="rounded-full bg-[var(--ui-success-soft)] px-2 py-0.5 text-[var(--ui-success)]">需要除草</span>
+        <span v-if="land.needBug" class="rounded-full bg-[var(--ui-danger-soft)] px-2 py-0.5 text-[var(--ui-danger)]">需要除虫</span>
       </div>
 
       <div class="grid grid-cols-2 mt-2 gap-2">
         <button
           type="button"
-          class="bubble-action border-emerald-600 text-emerald-700 dark:text-emerald-300"
+          class="bubble-action border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] text-[var(--ui-success)]"
           :disabled="!canRipen || pending"
           title="仅催熟该地块：普通肥一次，再连续施有机肥至成熟或无法继续"
           @click="emit('fertilize')"
@@ -364,7 +364,7 @@ onUnmounted(() => {
         </button>
         <button
           type="button"
-          class="bubble-action border-red-500 text-red-600 dark:text-red-300"
+          class="bubble-action border-[color-mix(in_srgb,var(--ui-danger)_40%,transparent)] text-[var(--ui-danger)]"
           :disabled="!canRemove || pending"
           @click="emit('remove')"
         >
@@ -388,12 +388,12 @@ onUnmounted(() => {
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
   padding: 12px;
-  border: 1px solid rgb(226 232 240);
+  border: 1px solid var(--surface-border);
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.98);
-  color: #334155;
+  background: var(--surface-1);
+  color: var(--theme-text);
   text-align: left;
-  box-shadow: 0 14px 32px rgb(15 23 42 / 0.24);
+  box-shadow: var(--surface-shadow);
 }
 
 .land-bubble.is-positioned {
@@ -407,8 +407,8 @@ onUnmounted(() => {
   width: 12px;
   height: 12px;
   content: '';
-  border-right: 1px solid rgb(226 232 240);
-  border-bottom: 1px solid rgb(226 232 240);
+  border-right: 1px solid var(--surface-border);
+  border-bottom: 1px solid var(--surface-border);
   background: inherit;
   transform: translateX(-50%) rotate(45deg);
 }
@@ -417,13 +417,13 @@ onUnmounted(() => {
   top: -7px;
   bottom: auto;
   border: 0;
-  border-left: 1px solid rgb(226 232 240);
-  border-top: 1px solid rgb(226 232 240);
+  border-left: 1px solid var(--surface-border);
+  border-top: 1px solid var(--surface-border);
 }
 
 .bubble-cell {
   border-radius: 8px;
-  background: rgb(249 250 251 / 1);
+  background: var(--surface-2);
   padding: 8px;
 }
 
@@ -451,13 +451,13 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  color: #94a3b8;
+  color: var(--muted-text);
   font-size: 12px;
 }
 
 .bubble-close:hover {
-  background: rgb(241 245 249 / 1);
-  color: #334155;
+  background: var(--surface-3);
+  color: var(--theme-text);
 }
 
 .bubble-details {
@@ -467,35 +467,15 @@ onUnmounted(() => {
   gap: 6px;
   margin-top: 8px;
   padding: 6px 8px;
-  border-top: 1px solid rgb(226 232 240);
-  color: #64748b;
+  border-top: 1px solid var(--surface-border);
+  color: var(--muted-text);
   font-size: 11px;
   font-weight: 600;
   text-align: left;
 }
 
 .bubble-details:hover {
-  color: #059669;
-}
-
-:global(.dark) .land-bubble {
-  border-color: #475569;
-  background: rgb(31 41 55 / 0.98);
-  color: #e5e7eb;
-}
-
-:global(.dark) .bubble-cell {
-  background: rgb(15 23 42 / 0.6);
-}
-
-:global(.dark) .bubble-details {
-  border-top-color: #475569;
-  color: #94a3b8;
-}
-
-:global(.dark) .bubble-close:hover {
-  background: rgb(51 65 85 / 1);
-  color: #e5e7eb;
+  color: var(--theme-primary);
 }
 
 @media (max-width: 640px) {

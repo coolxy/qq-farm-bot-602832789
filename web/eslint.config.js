@@ -101,4 +101,12 @@ export default antfu(
       'format/prettier': 'off',
     },
   },
+  {
+    // 与 evolution 逐字锁定的两个概览组件（dashboard-evolution-port 测试逐字比对）。
+    // 它们的 Uno 工具类顺序是上游写法，重排会破坏一比一校验，所以只关掉排序规则。
+    files: ['src/components/DailyEarnings.vue', 'src/components/overview/FarmHeader.vue'],
+    rules: {
+      'unocss/order': 'off',
+    },
+  },
 )
