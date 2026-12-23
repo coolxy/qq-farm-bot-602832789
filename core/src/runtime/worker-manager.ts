@@ -29,6 +29,7 @@ const API_CALL_TIMEOUTS_MS: Record<string, number> = {
     scanWeatherFriends: 60000,
     getWeatherFriends: 30000,
     clearRanchIllustratedNew: 40000,
+    getGameUpdateEvidence: 100000,
     // evolution 牧场完整确认链：场景租约最多 12 秒，读取还可能在预算内排队。
     getRanchState: 45000,
     getLegacyRanchState: 45000,

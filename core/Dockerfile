@@ -99,6 +99,12 @@ COPY --from=prod-deps /app/core/package.json ./package.json
 
 COPY --from=core-builder /app/core/client.js ./client.js
 COPY --from=core-builder /app/core/dist ./dist
+# 运行时由 require('../config/xxx.json' / 独立 .js) 读取、但 tsc 不会把它们编译进 dist/config 的文件：
+# 必须显式带进镜像，否则生产镜像（跑 dist）启动即 MODULE_NOT_FOUND（本地 tsx 跑 src 才看不出）。
+# 报错样例：Error: Cannot find module '../config/UpdateCatalog.json'。
+COPY --from=core-builder /app/core/src/config/*.json ./dist/config/
+COPY --from=core-builder /app/core/src/config/game-date.js ./dist/config/
+COPY --from=core-builder /app/core/src/config/ranch-cans.js ./dist/config/
 COPY --from=core-builder /app/core/src/gameConfig ./src/gameConfig
 COPY --from=core-builder /app/core/src/proto ./src/proto
 RUN mkdir -p src/utils data/logs

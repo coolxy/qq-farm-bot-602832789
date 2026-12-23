@@ -350,10 +350,42 @@ async function batchDeleteEmail(boxType: number = 1, emailIds: string[] = []): P
     return types.BatchDeleteEmailReply.decode(replyBody);
 }
 
+/**
+ * 邮箱概览（只读）：汇总两个邮箱盒子的未读/可领数量与最近几封邮件。
+ * 仅调用只读的 GetEmailList，不做任何领取，供活动页「邮箱概览」展示。
+ */
+async function getEmailOverview(): Promise<any> {
+    const boxes = await Promise.all([1, 2].map(async (boxType) => {
+        try {
+            const reply = await getEmailList(boxType);
+            const emails = (reply?.emails || []).map((mail: any) => ({
+                id: String(mail.id || ''),
+                title: String(mail.title || mail.subtitle || '(无标题)'),
+                subtitle: String(mail.subtitle || ''),
+                mailType: Number(mail.mail_type) || 0,
+                claimed: mail.claimed === true,
+                hasReward: mail.has_reward === true,
+                sentAt: Number(mail.sent_at) > 0 ? Number(mail.sent_at) * (Number(mail.sent_at) < 1e11 ? 1000 : 1) : 0,
+            }));
+            return {
+                boxType,
+                ok: true,
+                total: emails.length,
+                claimable: emails.filter((m: any) => m.hasReward && !m.claimed).length,
+                emails: emails.sort((a: any, b: any) => b.sentAt - a.sentAt).slice(0, 20),
+            };
+        } catch (failure: any) {
+            return { boxType, ok: false, error: String(failure?.message || '读取失败'), total: 0, claimable: 0, emails: [] };
+        }
+    }));
+    return { fetchedAt: Date.now(), boxes };
+}
+
 module.exports = {
     getEmailList,
     claimEmail,
     batchClaimEmail,
+    getEmailOverview,
     batchDeleteEmail,
     checkAndClaimEmails,
     configureEmailClaim,

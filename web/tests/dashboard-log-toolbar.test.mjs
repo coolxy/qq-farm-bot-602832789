@@ -21,9 +21,9 @@ test('首页日志区只剩统一日志视图，旧工具栏实现不会复活',
   assert.ok(!dashboard.includes('.log-filters {'), '旧筛选区样式不应回到首页')
 })
 
-test('宽的筛选区按列铺开，不折成多行', () => {
+test('宽的筛选区按列铺开（E 版四列：模块/事件/级别/关键词 + 按钮）', () => {
   const start = panel.indexOf('@media (min-width: 640px)')
   assert.ok(start >= 0, 'RunLogPanel 应保留宽屏断点')
   const wide = panel.slice(start, panel.indexOf('\n}\n', start))
-  assert.match(wide, /grid-template-columns:\s*repeat\(5, minmax\(0, 8rem\)\) auto/, '五个筛选项 + 按钮列同一行')
+  assert.match(wide, /grid-template-columns:\s*repeat\(4, minmax\(0, 8rem\)\) auto/, '四个筛选项 + 按钮列同一行')
 })

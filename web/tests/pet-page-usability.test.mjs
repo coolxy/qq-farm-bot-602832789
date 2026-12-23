@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8')
 const pet = read('../src/views/Pet.vue')
@@ -11,13 +12,49 @@ const evolutionTravelPanel = read('../src/components/pet/travel/TravelPanel.vue'
 const travelAssets = read('../src/components/activity/gameplays/chuanshu/assets.ts')
 const baseButton = read('../src/components/ui/BaseButton.vue')
 const legacyPanel = new URL('../src/components/PetPanel.vue', import.meta.url)
-const evolutionActivity = name => new URL(`../../../qq-farm-evolution/web/src/components/activity/${name}`, import.meta.url)
+const evolutionRepo = new URL('../../../qq-farm-evolution/', import.meta.url)
+const EVOLUTION_TRAVEL_PARITY_REF = '7be9e905c30b200393ec687b84d7b0524e0d9b07'
+function evolutionActivityAt(name) {
+  try {
+    return execFileSync('git', ['-C', fileURLToPath(evolutionRepo), 'show', `${EVOLUTION_TRAVEL_PARITY_REF}:web/src/components/activity/${name}`], { encoding: 'utf8' })
+  }
+  catch {
+    return null
+  }
+}
 const withoutImports = source => source.replace(/\r\n/g, '\n').split('\n').filter(line => !line.startsWith('import ')).join('\n')
 function normalizeTemplateSource(source) {
   return withoutImports(source)
     .replace(/(?<!:)class="([^"]*)"/g, (_, value) => `class="${value.trim().split(/\s+/).sort().join(' ')}"`)
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+// 本地面板在 evolution 基础上新增了 /activity-assets 取图（<img> 行、image?/avatar? 字段、travelIcon 助手）。
+// 比对 E 源前把这些“新增取图”归一去掉，守卫仍校验其余结构逐字一致。
+function stripTravelImageExtras(source) {
+  const out = []
+  let inHelper = false
+  for (const line of source.replace(/\r\n/g, '\n').split('\n')) {
+    const t = line.trim()
+    if (t.startsWith('<img'))
+      continue
+    if (t === 'image?: string' || t === 'avatar?: string')
+      continue
+    if (/^const TRAVEL_ASSET_BASE = /.test(t))
+      continue
+    if (/^function travelIcon\(/.test(t)) {
+      inHelper = true
+      continue
+    }
+    if (inHelper) {
+      if (t === '}')
+        inHelper = false
+      continue
+    }
+    out.push(line.replace(/,\s*image\?: string/g, ''))
+  }
+  return out.join('\n')
 }
 
 // 上游 PR #125 重写的是 components/PetPanel.vue，本地在 4dacc149 里刻意删掉了它，
@@ -128,22 +165,29 @@ test('游历新版面一比一复刻 evolution：六页签 + 托管设置 + 面�
   assert.doesNotMatch(evolutionTravelPanel, /ChuanshuMemoryTab|useTravelStore|useCollectionsStore/, '游历页不再内嵌藏品 / 旧 404 面板 store')
 })
 
-test('游历主体与子组件和 evolution 源文件一致（仅组件相对路径适配）', () => {
-  const mainUrl = evolutionActivity('PetTravelPanel.vue')
-  if (existsSync(mainUrl)) {
-    const reference = readFileSync(mainUrl, 'utf8')
-    assert.equal(normalizeTemplateSource(evolutionTravelPanel), normalizeTemplateSource(reference), 'TravelPanel 正文必须与 evolution 一致（仅允许本地格式化差异）')
+test('游历主体与子组件和 evolution 源文件一致（仅组件相对路径适配 + 本地新增取图）', () => {
+  // E 版只用于观察对比；本地在 E 基础上新增了 /activity-assets 取图，用 stripTravelImageExtras 归一后再比对。
+  const referencePanel = evolutionActivityAt('PetTravelPanel.vue')
+  if (referencePanel) {
+    assert.equal(
+      normalizeTemplateSource(stripTravelImageExtras(evolutionTravelPanel)),
+      normalizeTemplateSource(stripTravelImageExtras(referencePanel)),
+      'TravelPanel 正文须与 evolution 一致（除本地新增取图）',
+    )
   }
-  const atlasUrl = evolutionActivity('TravelAtlas.vue')
-  if (existsSync(atlasUrl)) {
-    const reference = readFileSync(atlasUrl, 'utf8')
-    assert.equal(withoutImports(read('../src/components/pet/travel/TravelAtlas.vue')), withoutImports(reference), 'TravelAtlas 仅允许改类型 import 路径')
+  const referenceAtlas = evolutionActivityAt('TravelAtlas.vue')
+  if (referenceAtlas) {
+    assert.equal(
+      withoutImports(stripTravelImageExtras(read('../src/components/pet/travel/TravelAtlas.vue'))),
+      withoutImports(stripTravelImageExtras(referenceAtlas)),
+      'TravelAtlas 仅允许改类型 import 路径与本地新增取图',
+    )
   }
   for (const name of ['TravelParty.vue', 'TravelPostcards.vue', 'TravelRewards.vue', 'TravelLandscape.vue']) {
-    const url = evolutionActivity(name)
-    if (!existsSync(url))
+    const reference = evolutionActivityAt(name)
+    if (!reference)
       continue
-    assert.equal(readFileSync(url, 'utf8').replace(/\r\n/g, '\n'), read(`../src/components/pet/travel/${name}`), `${name} 必须与 evolution 逐字一致`)
+    assert.equal(stripTravelImageExtras(reference), stripTravelImageExtras(read(`../src/components/pet/travel/${name}`)), `${name} 须与锁定参考提交一致（除本地新增取图）`)
   }
 })
 

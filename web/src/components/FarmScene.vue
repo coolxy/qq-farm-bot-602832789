@@ -10,8 +10,10 @@ import { useAppStore } from '@/stores/app'
  */
 const props = withDefaults(defineProps<{
   lands?: any[]
+  selectedId?: number | null
 }>(), {
   lands: () => [],
+  selectedId: null,
 })
 
 const emit = defineEmits<{
@@ -30,10 +32,10 @@ const MERGED_H = LAND_H + STEP_Y * 2
 const imageCache = new Map<string, HTMLImageElement>()
 
 /**
- * 场景底图：false 用主题色现画的草地（游戏化重绘，随八套主题换色），
- * true 回到官方 farm-field-base.png。土地贴图两种模式都保留官方素材。
+ * 场景底图：使用官方耕地图（菱形田块与 24 块等距地块对齐），
+ * 加载失败才回退到代码绘制的浅色底。
  */
-const USE_OFFICIAL_FIELD_BASE = false
+const SCENE_BACKGROUND = '/game-config/scene_images/farm-field-base.png'
 
 const viewport = ref<HTMLElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
@@ -150,12 +152,10 @@ async function draw() {
   if (!context)
     return
   context.clearRect(0, 0, CANVAS_W, CANVAS_H)
-  if (USE_OFFICIAL_FIELD_BASE) {
-    const field = await loadImage('/game-config/scene_images/farm-field-base.png').catch(() => null)
-    if (field) {
-      const scale = 1.16
-      context.drawImage(field, (CANVAS_W - CANVAS_W * scale) / 2 + 10, (CANVAS_H - CANVAS_H * scale) / 2 + 8, CANVAS_W * scale, CANVAS_H * scale)
-    }
+  const background = await loadImage(SCENE_BACKGROUND).catch(() => null)
+  if (background) {
+    const scale = 1.16
+    context.drawImage(background, (CANVAS_W - CANVAS_W * scale) / 2 + 10, (CANVAS_H - CANVAS_H * scale) / 2 + 8, CANVAS_W * scale, CANVAS_H * scale)
   }
   else {
     drawFieldBase(context)
@@ -375,7 +375,7 @@ onUnmounted(() => {
         type="button"
         :data-land-id="land.id"
         class="scene-plot"
-        :class="[`scene-plot--${bubble(land).tone}`, { 'is-large': Number(land.plantSize) > 1 }]"
+        :class="[`scene-plot--${bubble(land).tone}`, { 'is-large': Number(land.plantSize) > 1, 'is-selected': props.selectedId != null && Number(props.selectedId) === Number(land.id) }]"
         :style="landStyle(land)"
         :aria-label="`第 ${land.id} 块地，${isEmpty(land) ? '空地' : isLocked(land) ? '未解锁' : land.plantName}，${bubble(land).text}`"
         :title="`#${land.id} ${isEmpty(land) ? '空地' : isLocked(land) ? '未解锁' : land.plantName}`"
@@ -437,10 +437,17 @@ onUnmounted(() => {
   display: block;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--glass-border);
-  border-radius: 22px;
-  background: color-mix(in srgb, #ffffff 45%, transparent);
-  box-shadow: var(--glass-edge), var(--glass-shadow-soft);
+  /*
+   * 只当作点击命中区，不再画矩形底：
+   * 等距菱形贴图本身会大幅互相重叠（STEP_X 115 远小于地块宽 210），
+   * 之前每个按钮铺一层 45% 白底 + 圆角边框，矩形边界全叠出来，
+   * 看起来就是一堆错位的白块。地块视觉交给 canvas 上的菱形贴图，
+   * 这里只在悬停 / 聚焦时给一圈很轻的反馈。
+   */
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -449,14 +456,42 @@ onUnmounted(() => {
 }
 
 .scene-plot:hover {
-  background: color-mix(in srgb, #ffffff 72%, transparent);
-  transform: translateY(-1px);
+  /* 悬停不画任何底色或描边，避免地块上出现白块 / 蓝框 */
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Click/press feedback on a land plot: subtle shrink (transform does not affect layout). */
+.scene-plot:active {
+  transform: scale(0.92);
 }
 
 .scene-plot:focus-visible {
-  outline: 2px solid rgb(255 255 255 / 85%);
-  outline-offset: 2px;
-  border-radius: 12px;
+  /* 地块命中区按等距坐标互相大面积重叠，任何矩形描边都会盖到相邻地块，
+     鼠标点选后残留的蓝色 outline 就是用户看到的「蓝框」。
+     这里取消描边，键盘可达性由 aria-label 与气泡状态承担。 */
+  outline: none;
+}
+
+/* 选中地块：用地块自身的柔和高亮 + 作物轻微放大来反馈点击，
+   不用矩形边框（会盖到相邻等距地块）。*/
+.scene-plot.is-selected {
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    color-mix(in srgb, var(--theme-primary) 22%, transparent) 0%,
+    transparent 62%
+  );
+}
+.scene-plot.is-selected .scene-plot__crop {
+  transform: translateX(-50%) scale(1.08);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--theme-primary) 70%, transparent))
+    drop-shadow(0 3px 3px rgb(48 39 22 / 28%));
+}
+.scene-plot.is-selected .scene-plot__bubble {
+  box-shadow:
+    0 0 0 2px var(--theme-primary),
+    var(--glass-shadow-soft);
 }
 
 .scene-plot__crop {

@@ -341,14 +341,14 @@ async function refreshWxCredentials() {
             <BaseButton
               variant="secondary"
               size="sm"
-              class="border rounded-full shadow-sm transition-all duration-500 ease-in-out sm:w-20 active:scale-95"
+              class="account-toggle border rounded-full shadow-sm transition-all duration-500 ease-in-out sm:min-w-20 active:scale-95"
               :class="isAccountActive(acc) ? 'border-[color-mix(in_srgb,var(--ui-danger)_40%,transparent)] bg-[var(--ui-danger-soft)] text-[var(--ui-danger)] hover:bg-[var(--ui-danger-soft)] focus:ring-[color-mix(in_srgb,var(--ui-danger)_40%,transparent)] active:border-[color-mix(in_srgb,var(--ui-danger)_40%,transparent)]' : 'border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] bg-[var(--ui-success-soft)] text-[var(--ui-success)] hover:bg-[var(--ui-success-soft)] focus:ring-[color-mix(in_srgb,var(--ui-success)_40%,transparent)] active:border-[color-mix(in_srgb,var(--ui-success)_40%,transparent)]'"
               :disabled="acc.runtimeState === 'stopping' || togglingId === String(acc.id)"
               :loading="togglingId === String(acc.id)"
               @click.stop="toggleAccount(acc)"
             >
               <span class="mr-1" :class="isAccountActive(acc) ? 'i-carbon-stop-filled' : 'i-carbon-play-filled'" />
-              {{ isAccountActive(acc) ? '停止' : '启动' }}
+              <span class="whitespace-nowrap">{{ isAccountActive(acc) ? '停止' : '启动' }}</span>
             </BaseButton>
           </div>
         </div>
@@ -467,3 +467,11 @@ async function refreshWxCredentials() {
     />
   </div>
 </template>
+
+<style scoped>
+.account-toggle {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+</style>

@@ -1016,6 +1016,9 @@ export const RANCH_AUTOMATION_SWITCHES: ReadonlyArray<{ key: string, label: stri
   { key: 'ranch_share', label: '自动领取每日分享', desc: '上报分享并领取每日首次分享礼包', group: 'reward' },
   { key: 'ranch_illustrated', label: '自动领取图鉴奖励', desc: '领取普通与巨大图鉴的可领奖励', group: 'reward' },
   { key: 'ranch_daily_benefit', label: '自动领取每日福利', desc: '领取牧场每日福利礼包', group: 'reward' },
+  { key: 'ranch_lab_auto', label: '自动培育', desc: '培育所余额充足时自动研究培育', group: 'own' },
+  { key: 'ranch_decor_place', label: '自动放置装扮', desc: '把可在场景放置的闪耀装扮放上去', group: 'own' },
+  { key: 'ranch_decor_gift', label: '自动领取闪耀礼包', desc: '领取场景闪耀动物掉落的礼包到仓库', group: 'own' },
 ]
 
 /** 与 core/src/config/ranch-automation.ts 的 RANCH_AUTOMATION_DEFAULTS 逐 key、逐值对应，改动需同步。 */
@@ -1047,6 +1050,9 @@ export const RANCH_AUTOMATION_DEFAULTS = {
   ranch_illustrated: false,
   ranch_share: true,
   ranch_daily_benefit: false,
+  ranch_lab_auto: false,
+  ranch_decor_place: false,
+  ranch_decor_gift: false,
   ranch_check_minutes: 5,
   ranch_strategy: 'level',
   ranch_bag_fallback: 'level',

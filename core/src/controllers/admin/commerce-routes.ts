@@ -106,8 +106,62 @@ function mountCommerceRoutes(app: Application, ctx: AdminContext): void {
     };
     const validQuoteId = (value: unknown) => typeof value === 'string'
         && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
-    const RANCH_VIEWS = new Set(['animals', 'overview', 'shop', 'market', 'tasks', 'mallGift']);
+    // E HEAD 的 READ_CALLS 视图集合（decor/exhibit 由 shine 承载）。
+    const RANCH_VIEWS = new Set(['animals', 'overview', 'shop', 'market', 'tasks', 'mallGift', 'album', 'shine', 'lab', 'exhibit']);
     const RANCH_SHOPS = new Set(['5', '6']);
+    // 移植自 E HEAD admin-ranch-routes：把牧场状态里的绝对到期时间折算成“下一次变化”时钟，
+    // 供前端 CheckCountdowns / 面板显示。仅为读层派生，不改动快照本身。
+    const SAFE_INT = (n: any) => Number.isSafeInteger(n) && n > 0;
+    const raisedShine = (animal: any) => Boolean(animal) && !animal.shineConflict && (animal.shineCubId || animal.mutation?.mutation_type === 2);
+    function nextFeedChange(data: any, view: string): number {
+        const now = data?.serverTime;
+        const rows = data?.facilities;
+        if (!SAFE_INT(now) || !Array.isArray(rows) || !Array.isArray(data.animals) || !data.animals.length
+            || (view === 'shine' && (!data.shine?.unlocked || !data.animals.some(raisedShine)))) return 0;
+        if (!rows.some((row: any) => row?.active === true && row.moduleType === 8 && Number.isSafeInteger(row.feed?.count) && row.feed.count > 0)) return 0;
+        let next = Infinity;
+        for (const row of rows) {
+            const room = row?.ranch;
+            if (row?.active !== true || ![6, 7].includes(row.moduleType) || !Number.isSafeInteger(room?.count) || room.count < 1) continue;
+            const grass = room.grass;
+            if (typeof grass?.amount !== 'string' || !/^[1-9]\d*$/.test(grass.amount)) continue;
+            const raw = grass.emptyAtMs;
+            const at = typeof raw === 'string' && /^[1-9]\d{0,15}$/.test(raw) ? Number(raw) : raw;
+            if (Number.isSafeInteger(at) && at > now && at - now <= 7 * 86400000) next = Math.min(next, at);
+        }
+        return Number.isFinite(next) ? next : 0;
+    }
+    function nextShineChange(data: any): number {
+        const now = data?.serverTime;
+        if (!data?.shine?.unlocked || !SAFE_INT(now) || !Array.isArray(data.animals)) return 0;
+        const reset = data.shine.remaining?.resetAt;
+        let next = Number.isSafeInteger(reset) && reset > now && reset - now <= 7 * 86400000 ? reset : Infinity;
+        for (const entry of data.shine.display?.entries || []) {
+            const at = entry?.production?.nextAt;
+            if (entry?.slot > 0 && Number.isSafeInteger(at) && at > now && at - now <= 14460000) next = Math.min(next, at);
+        }
+        for (const animal of data.animals) {
+            if (!raisedShine(animal) || animal.canHarvest || animal.canProduce || animal.grassBlocked) continue;
+            for (const deadline of [animal.infantReadyAtMs, animal.growReadyAtMs, animal.deliveringUntilMs, animal.produceReadyAtMs, animal.matureReadyAtMs]) {
+                const at = Number(deadline);
+                if (Number.isSafeInteger(at) && at > now && at - now <= 7 * 86400000) next = Math.min(next, at);
+            }
+        }
+        return Number.isFinite(next) ? next : 0;
+    }
+    function withRanchClocks(result: any, view: string) {
+        if (result?.ok !== true || !result.data || result.data.sceneRecoveryRequired) return result;
+        const data = result.data;
+        if (!['overview', 'animals', 'shine', 'tasks'].includes(view)) return result;
+        const feedAt = nextFeedChange(data, view);
+        const shineAt = view === 'shine' ? nextShineChange(data) : 0;
+        if (!feedAt && !shineAt) return result;
+        const clock = (deadline: number) => ({ at: deadline, remainingMs: Math.max(0, deadline - Number(data.serverTime) || 0) });
+        const patched = { ...data };
+        if (feedAt) patched.feedChange = clock(feedAt);
+        if (view === 'shine' && shineAt) patched.shine = { ...data.shine, nextChange: clock(shineAt) };
+        return { ...result, data: patched };
+    }
     // evolution ranch-service 的返回值已经带 { ok, data } / { ok:false, code, error }，
     // 不能再经过 withAccount 包第二层 data（前端读 data.data 会取到外壳）。
     const withRanchResult = (handler: (accountId: string, req: Request, res: Response) => Promise<any>) => {
@@ -128,6 +182,8 @@ function mountCommerceRoutes(app: Application, ctx: AdminContext): void {
     };
 
     app.get('/api/ranch/automation-options', (_req: Request, res: Response) => res.json({ ok: true, data: require('../../config/ranch-automation').RANCH_ANIMAL_OPTIONS }));
+    // 邮箱概览（只读）：活动页「邮箱概览」读取两盒未领邮件，不做领取。
+    app.get('/api/email/overview', withAccount((accountId: string) => ctx.provider.getEmailOverview(accountId)));
     // 牧场托管策略：必须排在 `/api/ranch/:action` 之前，否则 POST 会被动作路由吃掉。
     app.get('/api/ranch/automation', withRanchResult((accountId: string) => ctx.provider.getRanchAutomation(accountId)));
     app.post('/api/ranch/automation', withRanchResult((accountId: string, req: Request) => (
@@ -164,7 +220,7 @@ function mountCommerceRoutes(app: Application, ctx: AdminContext): void {
             view,
             rawShop === undefined ? undefined : readId(rawShop, 'shopId'),
             req.query.manualOpen === '1',
-        );
+        ).then((result: any) => withRanchClocks(result, view));
     }));
     app.post('/api/ranch/prepare', withRanchResult((accountId: string, req: Request) => ctx.provider.prepareRanchAction(
         accountId, String(req.body?.action || ''), req.body?.input || {},

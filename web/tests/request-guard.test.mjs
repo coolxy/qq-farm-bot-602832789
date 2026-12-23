@@ -100,6 +100,8 @@ const files = collectSources(join(ROOT, 'src'))
 const EVOLUTION_RANCH_SEQUENCE_FILES = new Set([
   'src/components/ranch/RanchPanel.vue',
   'src/stores/ranch-console.ts',
+  'src/components/activity/FestivalSignInPanel.vue',
+  'src/components/activity/QingmeiActivityPanel.vue',
 ])
 
 test('src 里不允许再出现手写序号计数器', () => {

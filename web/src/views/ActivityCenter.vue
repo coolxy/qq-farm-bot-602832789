@@ -5,7 +5,9 @@ import { useNotification } from 'naive-ui/es/notification'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import EmailOverviewPanel from '@/components/activity/EmailOverviewPanel.vue'
 import { resolveActivityGameplay } from '@/components/activity/gameplays'
+import PetGuardCollectionPage from '@/components/activity/PetGuardCollectionPage.vue'
 import ShareRewardActivity from '@/components/activity/ShareRewardActivity.vue'
 import { ACCOUNT_SWITCH_WINDOW_MS, isAccountSwitching } from '@/composables/useAccountSwitchScroll'
 import { useAccountStore } from '@/stores/account'
@@ -27,7 +29,7 @@ import YishuHuanfuActivityPage from './activity-center/YishuHuanfuActivityPage.v
 
 import SolarCalendarPage from './SolarCalendar.vue'
 
-type CenterActivity = ActivityGameplayKey | 'solar'
+type CenterActivity = ActivityGameplayKey | 'solar' | 'email' | 'guard'
 
 // space：农场目录走 /api/activity-center/activities，牧场目录走 /api/activity-center/ranch-activities（liyang 版）。
 const props = withDefaults(defineProps<{ space?: 'farm' | 'ranch' }>(), { space: 'farm' })
@@ -81,6 +83,14 @@ async function loadActivitySideData(key: CenterActivity) {
 
 function openSolarCalendar() {
   selectedActivity.value = 'solar'
+}
+
+function openEmailOverview() {
+  selectedActivity.value = 'email'
+}
+
+function openGuardCollection() {
+  selectedActivity.value = 'guard'
 }
 
 function goBack() {
@@ -161,9 +171,13 @@ onUnmounted(() => {
     @back="goBack"
     @open="openActivity"
     @open-solar="openSolarCalendar"
+    @open-email="openEmailOverview"
+    @open-guard="openGuardCollection"
   />
   <MugePage v-else-if="selectedActivity === 'muge'" @back="goBack" />
   <SolarCalendarPage v-else-if="selectedActivity === 'solar'" @back="goBack" />
+  <EmailOverviewPanel v-else-if="selectedActivity === 'email'" :account-id="accountId()" @back="goBack" />
+  <PetGuardCollectionPage v-else-if="selectedActivity === 'guard'" :account-id="accountId()" @back="goBack" />
   <MilkTeaPage v-else-if="selectedActivity === 'milk'" @back="goBack" />
   <ShareRewardActivity v-else-if="selectedActivity === 'happy'" :activity-id="selectedInstanceId" @back="goBack" />
   <AutumnActivityPage

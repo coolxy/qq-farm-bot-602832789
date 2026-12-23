@@ -46,10 +46,14 @@ test('农场概览：日志区交给统一日志组件，默认筛选农场', ()
 test('日志外壳：农场与牧场共用同一套桌面端定高，避免下半部分留白', () => {
   const shell = rule(card, '.dash-logs')
   assert.match(shell, /position:\s*relative/, '外壳需建立定位上下文')
-  assert.match(shell, /min-height:/, '外壳需有最小高度兜底')
+  const shellClasses = card.match(/<div class="([^"]*dash-logs[^"]*)"/)?.[1].split(/\s+/) || []
+  assert.ok(shellClasses.includes('w-full'), '日志外壳必须铺满所在网格列')
+  const desktop = atRule(card, '@media (min-width: 768px)')
+  assert.match(desktop, /\.dash-logs\s*\{[\s\S]*?min-height:/, '桌面端需有最小高度兜底')
   const inner = rule(card, '.dash-logs__card')
   assert.match(inner, /position:\s*absolute/, '卡片绝对定位才不会被内容高度左右')
   assert.match(inner, /inset:\s*0/, '卡片铺满外壳')
+  assert.doesNotMatch(card, /md:w-3\/4|md:overflow-hidden/, '日志列不能缩成 75% 或被卡片裁切')
 
   // 农场概览仍挂在统一日志外壳上；牧场概览按 evolution 结构不再挂运行日志卡，
   // 外壳的牧场默认值保留（其它牧场页复用 RunLogCard 时仍走 ranch）。
@@ -73,11 +77,12 @@ test('牧场面板：RunLogCard 只是 RunLogPanel 的牧场壳', () => {
   assert.ok(!card.includes('computed('), 'RunLogCard 应保持为纯包装')
 })
 
-test('统一日志组件：一级/二级模块 + 事件 + 级别 + 关键词 + 搜索清空齐全', () => {
+test('统一日志组件：按 E 版提供模块 / 事件 / 级别 + 关键词 + 搜索清空', () => {
   assert.match(panel, /v-model="filter\.module"[\s\S]{0,60}:options="modules"/)
-  assert.match(panel, /v-model="filter\.submodule"[\s\S]{0,60}:options="submoduleOptions"/)
   assert.match(panel, /v-model="filter\.event"[\s\S]{0,60}:options="events"/)
   assert.match(panel, /v-model="filter\.level"[\s\S]{0,60}:options="levels"/)
+  // E 版运行日志只有模块 / 事件 / 级别三个下拉，不再单独暴露「子模块」下拉。
+  assert.doesNotMatch(panel, /v-model="filter\.submodule"/)
   assert.match(panel, /v-model="filter\.keyword"/)
   assert.match(panel, /title="搜索日志"/)
   assert.match(panel, /title="清空日志"/)
@@ -98,20 +103,21 @@ test('筛选区窄屏两列、宽屏五列 + 按钮列', () => {
   assert.match(filters, /grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/, '窄屏两列')
 
   const wide = atRule(panel, '@media (min-width: 640px)')
-  assert.match(wide, /grid-template-columns:\s*repeat\(5, minmax\(0, 8rem\)\) auto/, '宽屏五列筛选 + 按钮')
+  assert.match(wide, /grid-template-columns:\s*repeat\(4, minmax\(0, 8rem\)\) auto/, '宽屏四个筛选项 + 按钮（对齐 E 版：模块/事件/级别/关键词）')
   assert.match(wide, /\.run-log-filters__buttons[\s\S]*?grid-column:\s*auto/)
 
   const buttons = rule(panel, '.run-log-filters__buttons')
   assert.match(buttons, /grid-column:\s*1 \/ -1/, '窄屏按钮独占一行')
 })
 
-test('日志行窄屏折成两列，正文整行铺满', () => {
+test('日志行按 E 版结构：时间一列、正文一列，窄屏只收紧间距', () => {
   const row = rule(panel, '.log-row')
-  assert.match(row, /grid-template-columns:\s*auto auto minmax\(0, 1fr\)/)
+  assert.match(row, /grid-template-columns:\s*auto minmax\(0, 1fr\)/, '时间是左列，标签徽章与正文都在右列内容流里')
+  assert.match(panel, /class="log-row__tag" :class="getLogTagClass\(group\.log\.tag\)"/, '模块标签用 E 版 tag 徽章配色')
+  assert.match(panel, /function getLogTagClass\(/, '存在 E 版 tag 配色函数')
 
   const phone = atRule(panel, '@media (max-width: 640px)')
   assert.match(phone, /\.log-row[\s\S]*?grid-template-columns:\s*auto minmax\(0, 1fr\)/)
-  assert.match(phone, /\.log-row__body[\s\S]*?grid-column:\s*1 \/ -1/)
 })
 
 // 手机端两个首页的日志区必须定高内滚：父级高度全是内容驱动，

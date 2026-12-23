@@ -48,7 +48,8 @@ test('worker 侧好友回包接入名册事件，删除好友会同步清掉牧�
     assert.match(api, /const reply = await fetchAllFriends\(forceSync, priority\);[\s\S]{0,180}rosterEvents\.recordRosterReply\(reply\)/);
     assert.match(api, /const reply = types\.DelFriendReply\.decode\(replyBody\);[\s\S]{0,120}rosterEvents\.forgetRemovedFriend\(numericGid\)/);
     assert.match(gidManager, /require\('\.\/roster-events'\)\.forgetRemovedFriend\(gid\)/);
-    assert.match(ranchService, /friendApi\.onRanchRosterSnapshot\?\.\(snapshot => instance\?\.observeRoster\(snapshot\)\)/);
+    // E HEAD 用 setRanchRosterListener 订阅名册（本地 roster-events 内部转发到 onRanchRosterSnapshot）。
+    assert.match(ranchService, /friendApi\.setRanchRosterListener\(snapshot => instance\?\.observeRoster\(snapshot\)\)/);
     assert.match(ranchService, /snapshot\?\.ranchExcluded/);
 });
 

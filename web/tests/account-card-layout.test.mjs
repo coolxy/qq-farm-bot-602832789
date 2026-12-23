@@ -39,3 +39,9 @@ test('底部分隔线行对所有平台都渲染，且保留原有的上间距',
   assert.match(footerTag, /sm:mt-4/)
   assert.match(footerTag, /sm:pt-4/)
 })
+
+test('账号启动 / 停止按钮中的文字固定单行', () => {
+  assert.match(panel, /class="account-toggle .*sm:min-w-20/)
+  assert.match(panel, /<span class="whitespace-nowrap">\{\{ isAccountActive\(acc\) \? '停止' : '启动' \}\}<\/span>/)
+  assert.match(panel, /\.account-toggle \{[\s\S]{0,140}white-space: nowrap;[\s\S]{0,140}word-break: keep-all;/)
+})

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -13,7 +14,18 @@ const accountsPanel = read('src/components/settings/AccountManagementPanel.vue')
 const scheduler = read('../core/src/services/farm/scheduler.ts')
 const workerManager = read('../core/src/runtime/worker-manager.ts')
 const worker = read('../core/src/core/worker.ts')
-const evolutionSettingsPath = path.resolve(ROOT, '../../qq-farm-evolution/web/src/components/settings/HarvestLinkSettings.vue')
+const evolutionRoot = path.resolve(ROOT, '../../qq-farm-evolution')
+// E 版是观察样本，不再要求本地版跟着它后续提交漂移。这里锁到本地移植对应的上游提交。
+const EVOLUTION_PARITY_REF = '76991ee917ca5aa3de77ea075fef350250c4b402'
+
+function evolutionAt(relative) {
+  try {
+    return execFileSync('git', ['-C', evolutionRoot, 'show', `${EVOLUTION_PARITY_REF}:web/src/${relative}`], { encoding: 'utf8' }).replace(/\r\n/g, '\n')
+  }
+  catch {
+    return null
+  }
+}
 
 test('收获关联面板完整复刻 evolution 的请求取消、关联账号展开和帮种说明', () => {
   assert.match(settings, /const controller = new AbortController\(\)/)
@@ -25,10 +37,10 @@ test('收获关联面板完整复刻 evolution 的请求取消、关联账号展
   assert.match(settings, /双方达到四级密友且大号已开放权限/)
 })
 
-test('收获关联面板与 evolution 源文件逐字一致', () => {
-  if (!existsSync(evolutionSettingsPath))
+test('收获关联面板与锁定的 evolution 参考提交逐字一致', () => {
+  const reference = evolutionAt('components/settings/HarvestLinkSettings.vue')
+  if (!reference)
     return
-  const reference = readFileSync(evolutionSettingsPath, 'utf8').replace(/\r\n/g, '\n')
   assert.equal(settings, reference)
 })
 

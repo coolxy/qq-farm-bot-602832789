@@ -163,6 +163,7 @@ function buildProgress(dto: any, now: number, passDto: any, starter: boolean) {
         return {
             id: Number(city.id) || 0,
             name: String(city.name || ''),
+            image: String(city.image || ''),
             visits: Number(city.visits) || 0,
             collected: cards.filter((card: any) => card.owned).length,
             total: cards.length,
@@ -277,6 +278,7 @@ function buildTravel(dto: any, state: any, owner: string, now: number, passDto: 
         return {
             id: Number(dog.id) || 0,
             name: String(dog.name || ''),
+            image: String(dog.image || ''),
             skill: (dog.skillList || []).map((row: any) => String(row.name || '')).filter(Boolean).join(' · ') || String(dog.skillDesc || ''),
             state: stateName,
             rest,
@@ -294,6 +296,7 @@ function buildTravel(dto: any, state: any, owner: string, now: number, passDto: 
         return {
             id: Number(food.id) || 0,
             name: String(food.name || ''),
+            image: String(food.image || ''),
             count: Number(food.owned ?? food.count) || 0,
             destination: FOOD_DESTINATION[String(food.id)] || '',
             unlocked: food.unlocked === true,
@@ -304,6 +307,7 @@ function buildTravel(dto: any, state: any, owner: string, now: number, passDto: 
     const toys = (dto.toys || []).map((toy: any) => ({
         id: Number(toy.id) || 0,
         name: String(toy.name || ''),
+        image: String(toy.image || ''),
         count: Number(toy.count) || 0,
     }));
 
@@ -411,6 +415,7 @@ function buildSocial(dto: any, state: any, owner: string, now: number, quietHour
         return {
             ref: `join:${String(row.uid)}`,
             name: cleanName(row.nickname),
+            avatar: String(row.avatar || ''),
             count,
             ends,
             available: !reason,
@@ -427,6 +432,7 @@ function buildSocial(dto: any, state: any, owner: string, now: number, quietHour
             key: contactKey(owner, uid),
             ref: uid,
             name: cleanName(row.nickname),
+            avatar: String(row.avatar || ''),
             level: Number(row.level) || 0,
             stateName,
             available: Number(row.state) === 1 && row.pending !== true && inviteOpen && until > now + 15,
@@ -465,6 +471,7 @@ function buildBook(dto: any, holders: any[] | null, selected: unknown, settings:
         return {
             id: Number(card.id) || 0,
             name: String(card.name || String(card.id)),
+            image: String(card.image || ''),
             stars: Number(card.star) || 1,
             cost,
             exchange: card.canExchange !== false,

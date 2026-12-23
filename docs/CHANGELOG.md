@@ -15,6 +15,15 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.72.6 | #568 | 2026-12-23 | 回退微信扫码登录到原生 qr-registration 方案（撤销 li wx-login channels 登录） | — |
+| v3.72.5 | #567 | 2026-12-23 | 修复 Docker 生产镜像启动崩溃：core/Dockerfile 补拷 src/config 下运行时需要的 JSON/JS（UpdateCatalog.json 等）到 dist/config | — |
+| v3.72.3 | #566 | 2026-12-23 | 完整移植 upstream li 微信登录 channels 架构（appstore/gameassist/ldplayer/registry/ws 等 10 文件）+ 登录测试迁移；service 补本地兼容层（WX_LOGIN_PROVIDER/CHANNEL、guid、fetchUserInfo） | — |
+| v3.72.2 | #565 | 2026-12-23 | 宠物小屋『宠物旅行』tab 也加图片素材（狗/食物/玩具/城市/明信片）；活动版城市/卡面改直接取 image 修复显示；更新 E 比对守卫 | — |
+| v3.72.1 | #563 | 2026-12-23 | 宠物游历后端 DTO 补 image 字段（狗/食物/玩具/城市/明信片），修复页面不显示图片素材 | — |
+| v3.72.0 | #562 | 2026-12-23 | 运行日志默认模块不再显示筛选芯片；宠物游历补狗/食物/玩具/探索地图城市图/明信片卡面图/好友同游头像图标素材 | — |
+| v3.71.2 | #561 | 2026-12-23 | 保留 QQ 客户端 1.18.2.25（撤回上一笔回滚） | — |
+| v3.71.1 | #560 | 2026-12-23 | 前端 HIG 第十七批：奶茶工作台死 CSS 的字号与溢出兜底 | — |
+| v3.71.0 | #559 | 2026-12-23 | 同步上游 li/evolution：牧场装饰培育、巡田清理与点燃烟花独立开关、宠物旅行面板；QQ 客户端统一 1.18.2.25 | — |
 | v3.70.29 | #558 | 2026-12-23 | 前端 HIG 第十七批：奶茶工作台死 CSS 的字号与溢出兜底 | — |
 | v3.70.28 | #557 | 2026-12-22 | 设计系统文档：记录新的 evolution 对齐口径与字号下限 | — |
 | v3.70.27 | #556 | 2026-12-22 | 前端 HIG 第十六批：解冻 evolution 比对口径 + 重做紧凑盘面 | — |
@@ -409,6 +418,46 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-23 · v3.72.6（#568） · 回退微信扫码登录到原生 qr-registration 方案
+
+- 现象：移植 li wx-login channels 后，微信扫码登录失败。
+- 处理：撤销 li channels 登录，`service.ts` 恢复本地原生 `qr-registration` 实现；删除 `channels/*`（appstore/gameassist/ldplayer/registry/ws 等 10 文件）与 li 版登录测试，`wx-login.test.js`、`upstream-v352-sync.test.js` 一并恢复原生。
+- 验证：core tsc 绿、core 测试 1714/0、web 重建同步。微信扫码登录回到可用状态。
+
+### 2026-12-23 · v3.72.5（#567） · 修复 Docker 生产镜像启动崩溃（config JSON 未打包）
+
+- 现象：NAS/docker 部署容器反复 `Restarting (1)`，日志 `Error: Cannot find module '../config/UpdateCatalog.json'`。
+- 根因：`update-catalog.ts` 用运行时 `require('../config/UpdateCatalog.json')`，但 `tsc` 不会把 config 下的 JSON/独立 JS 编译进 `dist/config`，`core/Dockerfile` 也没拷 → 生产镜像（跑 dist）启动即崩；本地 tsx 跑 src 才不暴露。
+- 修复：`core/Dockerfile` runner 阶段补 `COPY src/config/*.json` + `game-date.js` + `ranch-cans.js` 到 `dist/config/`。（已用 docker cp 临时救活现网容器；此提交保证后续重建不再复现。）
+
+### 2026-12-23 · v3.72.3（#566） · 完整移植 li 微信登录 channels 架构
+
+- 按 upstream li 原版引入 `services/wx-login/channels/*`（appstore/gameassist/ldplayer/registry/types/http/credentials/device-identity/ws/callback-probe，共 10 文件），并以 li 版 `service.ts` 替换本地原生单文件实现。
+- 为兼容本地调用方，在 `service.ts` 补最小兼容层：`WX_LOGIN_PROVIDER`/`WX_LOGIN_CHANNEL` 导出、`WxLoginSession.guid`、`fetchUserInfo()`。
+- 登录测试迁移到 li 版（`wx-login.test.js` + `wx-login-channels.test.js` + `wx-login-ws.test.js`），并把本地“应用宝 guid 链路”守卫改为校验 li channels 等价实现。
+- 验证：core tsc 绿、core 测试 1726/0、web 测试 556/0。**登录行为需在隔离实例(3008)实机扫码验证后再切换 3007。**
+
+### 2026-12-23 · v3.72.2（#565） · 宠物小屋「宠物旅行」也加图片素材
+
+- 宠物小屋 → 宠物旅行（`components/pet/travel/*`）：狗/食物/玩具/探索地图城市/明信片卡面加图标（素材本地 `/activity-assets/chuanshu`）。
+- 活动中心「宠物游历」的城市图/卡面图改为直接取 `progress.atlas[].image` / `book.inventory[].image`（此前用不存在的 state.cities/collection 映射，取不到）。
+- 相应更新 E 比对守卫：比对前归一掉本地新增取图，仍校验其余结构逐字一致。
+
+### 2026-12-23 · v3.72.1（#563） · 宠物游历补 image 字段修复图片素材不显示
+
+- 根因：`/api/activity/pet-travel` 由 `activity-center/pet-travel.ts` 供货，其 dogs/foods/toys/cities/cards DTO 未透传 `image`（上游 `travel.ts` 本已有该字段），导致前端拿不到图片名。
+- 修复：在这些 DTO 中补 `image: String(x.image || '')`；前端按 `/activity-assets/chuanshu/…` 拼接即可显示狗/食物/玩具/城市/明信片图。需重启进程生效。
+
+### 2026-12-23 · v3.72.0（#562） · 运行日志筛选精简与宠物游历图片素材
+
+- 运行日志：默认模块（农场 / 牧场）不再显示「筛选中 模块：X × 清除全部」芯片，默认仍按该模块过滤。
+- 宠物游历：狗头像、食物 / 玩具图标、探索地图城市图、明信片卡面图、好友同游头像（素材来自本地 `/activity-assets/chuanshu`）。
+
+### 2026-12-23 · v3.71.2（#561） · 保留 QQ 客户端 1.18.2.25（撤回上一笔回滚）
+
+- 保留 QQ / 微信客户端版本 1.18.2.25（不采用回滚）；`core/src/config/config.ts`、测试基线与运行时 `store.json` 已保持一致。
+- 巡田「清理自家放置道具 / 点燃自家烟花」两个开关从「神秘商人」模块移动到「好友（好友互动）」模块。
 
 ### 2026-12-22 · v3.70.29（#558） · 前端 HIG 第十七批：奶茶工作台死 CSS 的字号与溢出兜底
 

@@ -28,6 +28,7 @@ const baseCheckbox = read('src/components/ui/BaseCheckbox.vue')
 const baseRadio = read('src/components/ui/BaseRadio.vue')
 const baseSelect = read('src/components/ui/BaseSelect.vue')
 const toast = read('src/components/ToastContainer.vue')
+const runLogCard = read('src/components/RunLogCard.vue')
 const illustration = read('src/components/ui/GameIllustration.vue')
 const emptyState = read('src/components/ui/EmptyState.vue')
 const header = read('src/components/ui/FarmPageHeader.vue')
@@ -40,6 +41,7 @@ const illustrated = read('src/views/Illustrated.vue')
 const analytics = read('src/views/Analytics.vue')
 const ranch = read('src/views/Ranch.vue')
 const farmScene = read('src/components/FarmScene.vue')
+const ranchPanel = read('src/components/ranch/RanchPanel.vue')
 const farmLandCard = read('src/components/FarmLandCard.vue')
 const ranchAnimalCard = read('src/components/ranch/RanchAnimalCard.vue')
 const activityCenter = read('src/views/ActivityCenter.vue')
@@ -94,10 +96,23 @@ const FROZEN_FILES = new Set([
   'components/overview/ResourceBalances.vue',
   'components/settings/HarvestLinkSettings.vue',
   'components/ranch/RanchPanel.vue',
+  'components/ranch/RanchStats.vue',
+  'components/ranch/RanchAutomationSettings.vue',
+  'views/RanchOverview.vue',
   'components/pet/travel/TravelPanel.vue',
   'components/pet/travel/TravelAtlas.vue',
   'components/pet/travel/TravelParty.vue',
   'components/pet/travel/TravelPostcards.vue',
+  'components/activity/ActivityCenterHeader.vue',
+  'components/activity/GameUpdatePanel.vue',
+  'components/activity/PetTravelPanel.vue',
+  'components/activity/QingmeiActivityPanel.vue',
+  'components/activity/TravelAtlas.vue',
+  'components/activity/TravelParty.vue',
+  'components/activity/TravelPostcards.vue',
+  'components/ranch/RanchAlbum.vue',
+  'views/Activity.vue',
+  'components/friends/FriendItems.vue',
 ])
 
 const PALETTE_UTIL_RE = /(?:[a-z-]+:)*(?:text|bg|border|ring|divide|from|to|via|fill|stroke)-(?:gray|slate|zinc|neutral|stone|green|emerald|red|rose|amber|yellow|orange|blue|sky|indigo|violet|purple|pink|teal|cyan|lime|fuchsia)-\d{2,3}(?:\/\d{1,3})?/g
@@ -122,6 +137,8 @@ const ALLOWED_UNDEFINED_TOKENS = [
   '--panel-sticky-bg',
   '--run-log-mobile-height',
   '--sticky-top',
+  '--text-primary',
+  '--text-secondary',
 ]
 
 test('八套主题，默认晴空蓝', () => {
@@ -198,9 +215,12 @@ test('页签统一成胶囊：页面页签换成 Lucian #039 药丸', () => {
 })
 
 test('外壳与页头走液态玻璃令牌', () => {
-  // 侧栏：脱离边缘的玻璃板，选中项是玻璃胶囊。
+  // 侧栏：四边统一留 12px 的圆角悬浮玻璃板（顶部与底部一致），选中项是玻璃胶囊。
   assert.match(sidebar, /border: 1px solid var\(--glass-border\)/)
   assert.match(sidebar, /backdrop-filter: var\(--glass-blur\)/)
+  assert.match(sidebar, /inset: 12px auto 12px 12px/)
+  assert.match(sidebar, /margin: 12px 0 12px 12px/)
+  assert.match(sidebar, /border-radius: var\(--ui-radius-card\)/)
   // 导航项换成 Lucian #417 样式：药丸滑块 + 强调色图标，可折叠成图标栏。
   assert.match(sidebar, /\.farm-nav-pill \{[\s\S]{0,240}transform: translateY\(var\(--py/)
   assert.match(sidebar, /\.farm-nav-item\.is-active \.farm-nav-icon \{[\s\S]{0,120}color: var\(--theme-primary\)/)
@@ -254,20 +274,52 @@ test('基础控件换成 Lucian：场景切换 #416、选择控件 #433、下拉
   assert.match(baseSelect, /aria-activedescendant/)
 })
 
-test('表面不透明：玻璃令牌是实色，不做背景模糊', () => {
-  // 亮色表面是纯白实色，暗色表面叠在页面底色上；两边都不再半透明。
-  assert.match(glass, /--glass-fill: #ffffff;/)
-  assert.match(glass, /--glass-fill-strong: #ffffff;/)
-  assert.match(glass, /--glass-blur: none;/)
-  assert.match(glass, /--surface-3: color-mix\(in srgb, var\(--theme-text\) 6%, #ffffff\);/)
-  assert.match(glass, /\.dark \{[\s\S]{0,400}--glass-fill: color-mix\(in srgb, #ffffff 8%, #0b0d14\);/)
-  assert.match(glass, /\.dark \{[\s\S]{0,600}--glass-fill-strong: color-mix\(in srgb, #ffffff 14%, #0b0d14\);/)
-  // 白底上的输入框改用浅灰填充，否则和卡片分不开。
-  assert.match(glass, /--input-bg: var\(--surface-3\);/)
+test('表面轻透明：玻璃令牌保留内容和主题之间的层次，不退回灰色实底', () => {
+  // 亮色表面带少量透明度和背景模糊，主题色只做极淡着色。
+  assert.match(glass, /--glass-fill: color-mix\(in srgb, #ffffff 92%, transparent\);/)
+  assert.match(glass, /--glass-fill-strong: color-mix\(in srgb, #ffffff 96%, transparent\);/)
+  assert.match(glass, /--glass-blur: blur\(18px\) saturate\(1\.16\);/)
+  assert.match(glass, /--surface-3: color-mix\(in srgb, var\(--theme-primary\) 6%, var\(--glass-fill\)\);/)
+  assert.match(glass, /\.dark \{[\s\S]{0,500}--glass-fill: color-mix\(in srgb, color-mix\(in srgb, #ffffff 8%, #0b0d14\) 92%, transparent\);/)
+  assert.match(glass, /\.dark \{[\s\S]{0,800}--glass-fill-strong: color-mix\(in srgb, color-mix\(in srgb, #ffffff 14%, #0b0d14\) 96%, transparent\);/)
+  // 重复卡片只保留轻透明，模糊留给侧栏 / 下拉 / 通知这些浮层，避免滚动掉帧。
+  assert.match(glass, /\.ui-card,[\s\S]{0,700}backdrop-filter: none;/)
   // 外壳里不再写死背景模糊。
   assert.doesNotMatch(layout, /backdrop-filter: blur\(6px\)/)
   assert.doesNotMatch(accountMenu, /backdrop-filter: blur\(4px\)/)
   assert.doesNotMatch(baseSelect, /backdrop-filter: blur\(20px\)/)
+})
+
+test('本轮本地版细节：登录无感叹号、下拉可换行、日志铺满、通知在右上角', () => {
+  assert.doesNotMatch(login, /error-message[\s\S]{0,180}i-carbon-warning-alt/)
+  assert.match(baseSelect, /\.base-select__option \{[\s\S]{0,240}min-height: 46px;[\s\S]{0,240}height: auto;/)
+  assert.match(baseSelect, /\.base-select__option-label \{[\s\S]{0,160}white-space: nowrap;/)
+  const logShellClasses = runLogCard.match(/<div class="([^"]*dash-logs[^"]*)"/)?.[1].split(/\s+/) || []
+  assert.ok(logShellClasses.includes('w-full'))
+  assert.doesNotMatch(runLogCard, /md:w-3\/4/)
+  assert.doesNotMatch(runLogCard, /md:overflow-hidden/)
+  assert.match(toast, /\.toast-region \{[\s\S]{0,180}top: calc\(72px \+ env\(safe-area-inset-top\)\);/)
+  assert.match(toast, /const y = expanded\.value \? depth \* \(H \+ GAP\) : depth \* 11/)
+})
+
+test('登录页对照 E 版双栏插画，场景视图不再画矩形底，牧场三设施同排', () => {
+  // 登录页：左栏品牌 + 风景插画，右栏表单；窄屏收起插画回到单列。
+  assert.match(login, /class="farm-cover"/)
+  assert.match(login, /class="landscape"/)
+  assert.match(login, /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/)
+  assert.match(login, /@media \(max-width: 760px\) \{[\s\S]{0,400}\.landscape \{\s*display: none;/)
+  // 场景视图：命中区不能再有实心白底矩形，否则等距菱形上会叠出错位白块。
+  assert.match(farmScene, /\.scene-plot \{[\s\S]{0,700}background: transparent;/)
+  assert.doesNotMatch(farmScene, /\.scene-plot \{[\s\S]{0,400}background: color-mix\(in srgb, #ffffff 45%, transparent\)/)
+  // 场景底图使用官方高清农场背景，不再是代码画的浅色渐变。
+  assert.match(farmScene, /SCENE_BACKGROUND = '\/game-config\/scene_images\/farm-field-base\.png'/)
+  // 底图按 E 版口径放大 1.16 倍并偏移，让菱形田块与 24 块等距土地对齐（不再是 1:1 铺满）。
+  assert.match(farmScene, /const scale = 1\.16/)
+  assert.match(farmScene, /context\.drawImage\(background, \(CANVAS_W - CANVAS_W \* scale\)/)
+  assert.doesNotMatch(farmScene, /USE_OFFICIAL_FIELD_BASE = false/)
+  // 牧场设施：沿用 E 版布局（facilities 卡片网格，桌面两列）。
+  assert.match(ranchPanel, /v-for="facility in facilities"/)
+  assert.match(ranchPanel, /class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"/)
 })
 
 test('第二批 Lucian：危险操作 #003 / #462、图标提示 #076、复制 #008、日期 #431、滑块 #017、登录 #062 / #067', () => {
@@ -478,8 +530,9 @@ test('P1 页面与盘面接入游戏化基元', () => {
   assert.match(illustrated, /<FarmPageHeader title="图鉴"/)
   assert.match(ranch, /<FarmPageHeader title="我的牧场"/)
   assert.match(analytics, /<FarmPageHeader title="数据分析"/)
-  // 盘面：场景底图改成中性玻璃底，保留一键切回官方底图的开关；外框与气泡走玻璃。
-  assert.match(farmScene, /const USE_OFFICIAL_FIELD_BASE = false/)
+  // 盘面：场景底图用官方高清农场背景（池塘 / 树林），drawFieldBase 仅作加载失败兜底；
+  // 外框与气泡走玻璃。
+  assert.match(farmScene, /SCENE_BACKGROUND = '\/game-config\/scene_images\/farm-field-base\.png'/)
   assert.match(farmScene, /function drawFieldBase/)
   assert.match(farmScene, /watch\(\(\) => appStore\.currentTheme/)
   assert.match(farmScene, /border: 1px solid var\(--glass-border\)/)

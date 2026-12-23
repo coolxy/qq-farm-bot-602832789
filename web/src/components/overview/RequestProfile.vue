@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import SessionRuntimeStatus from '@/components/SessionRuntimeStatus.vue'
 
 interface ReadQuota { count: number, limit: number }
 interface RequestProfile {
@@ -18,7 +17,6 @@ interface RequestProfile {
 }
 const props = defineProps<{
   profile?: RequestProfile
-  runtime?: InstanceType<typeof SessionRuntimeStatus>['$props']['runtime']
   upgrading?: boolean
 }>()
 const quotas = computed(() => {
@@ -37,7 +35,7 @@ const atLimit = computed(() => quotas.value.some(q => Number(q.count) >= Number(
 </script>
 
 <template>
-  <section v-if="profile?.policySupported || runtime" class="profile ui-card" aria-label="连接详情">
+  <section v-if="profile?.policySupported" class="profile ui-card" aria-label="连接详情">
     <details v-if="profile?.policySupported">
       <summary>
         <span class="i-carbon-meter text-base" />
@@ -73,7 +71,6 @@ const atLimit = computed(() => quotas.value.some(q => Number(q.count) >= Number(
         </template>
       </p>
     </details>
-    <SessionRuntimeStatus v-if="runtime" :runtime="runtime" />
   </section>
 </template>
 

@@ -5,6 +5,7 @@ const social = require('./ranch-social');
 const handbook = require('./ranch-handbook');
 const cans = require('./ranch-task-cans');
 const market = require('./ranch-market');
+const shine = require('./ranch-shine');
 
 // A separate protobuf root keeps scene 2 wire definitions separate from the farm codec.
 // Proto3 scalar defaults are explicit: absent booleans decode as false, int64
@@ -17,7 +18,7 @@ message PlayerSceneLoginRequest {
 message PlayerSceneLoginReply {
     int32 global_scene_id = 1;
     int64 server_time = 2;
-
+    
     bytes farm_scene_ext_data = 10;
     bytes big_farm_scene_ext_data = 11;
 }
@@ -84,6 +85,7 @@ message AnimalDetail {
     int64 expected_produce_exp = 23;
     repeated ItemEntry expected_produce_sells = 24;
     int64 mature_ready_at_ms = 25;
+    int64 shine_cub_item_id = 27;
     AnimalMutationView mutation = 30;
 }
 message AnimalMutationView {
@@ -121,6 +123,7 @@ message PlaceAnimalItem {
     int64 ranch_inst_id = 1;
     int64 animal_id = 2;
     int64 giant_cub_item_id = 3;
+    int64 shine_cub_item_id = 4;
 }
 message PlaceAnimalRequest {
     repeated PlaceAnimalItem items = 1;
@@ -321,6 +324,9 @@ message ItemRanchProduct {
     int32 tier = 4;
     int64 price_rate = 5;
     int64 base_point = 6;
+    OrnamentGlow glow = 7;
+    int32 shine_weight = 8;
+    int64 shine_item = 9;
 }
 message ItemEntry {
     int64 id = 1;
@@ -359,37 +365,37 @@ message FacilityOpResult {
     repeated Item costs = 11;
 }
 message ShopProfile {
-    int64 shop_id = 1;
-    string shop_name = 2;
-    int32 shop_type = 3;
+    int64 shop_id = 1;      
+    string shop_name = 2;   
+    int32 shop_type = 3;    
     repeated int32 global_scene_ids = 4;
     bool is_rotation_shop = 5;
     bytes rotation_state = 6;
 }
 message GoodsInfo {
-    int64 id = 1;
-    int64 bought_num = 2;
-    int64 price = 3;
-    int64 limit_count = 4;
-    bool unlocked = 5;
-    int64 item_id = 6;
-    int64 item_count = 7;
-    repeated Cond conds = 8;
+    int64 id = 1;              
+    int64 bought_num = 2;      
+    int64 price = 3;           
+    int64 limit_count = 4;     
+    bool unlocked = 5;         
+    int64 item_id = 6;         
+    int64 item_count = 7;      
+    repeated Cond conds = 8;   
     bool is_display_countdown = 9;
     int64 end_time = 10;
-    int64 discount_price = 11;
+    int64 discount_price = 11; 
     int64 discount_start_time = 12;
     int64 discount_end_time = 13;
     repeated ShowCond show_conds = 14;
-    bool owned = 15;
+    bool owned = 15;           
 }
 message ShowCond {
     string type = 1;
     string params = 2;
 }
 message Cond {
-    int32 type = 1;
-    int64 param = 2;
+    int32 type = 1;    
+    int64 param = 2;   
 }
 message ShopProfilesRequest {
     int32 global_scene_id = 1;
@@ -404,15 +410,15 @@ message ShopInfoReply {
     repeated GoodsInfo goods_list = 1;
 }
 message BuyGoodsRequest {
-    int64 goods_id = 1;
-    int64 num = 2;
-    int64 price = 3;
+    int64 goods_id = 1;   
+    int64 num = 2;        
+    int64 price = 3;      
     bool auto_add = 4;
 }
 message BuyGoodsReply {
-    GoodsInfo goods = 1;
-    repeated Item get_items = 2;
-    repeated Item cost_items = 3;
+    GoodsInfo goods = 1;                  
+    repeated Item get_items = 2;   
+    repeated Item cost_items = 3;  
 }
 message RanchMallListRequest {
     int32 slot_type = 1;
@@ -462,36 +468,36 @@ message RanchMallPurchaseReply {
 }
 message Task {
     repeated Item extra_rewards = 14;
-    int64 id = 1;
-    int64 progress = 2;
-    bool is_claimed = 3;
-    bool is_unlocked = 4;
-    repeated Item rewards = 5;
-    int64 total_progress = 6;
-    int64 share_multiple = 7;
-    repeated string params = 8;
-    string desc = 9;
-    int32 task_type = 10;
-    int64 group = 11;
-    int64 cond_type = 12;
-    int64 is_show_text = 13;
+    int64 id = 1;                    
+    int64 progress = 2;              
+    bool is_claimed = 3;             
+    bool is_unlocked = 4;            
+    repeated Item rewards = 5; 
+    int64 total_progress = 6;        
+    int64 share_multiple = 7;        
+    repeated string params = 8;      
+    string desc = 9;                 
+    int32 task_type = 10;            
+    int64 group = 11;                
+    int64 cond_type = 12;            
+    int64 is_show_text = 13;         
 }
 message ActiveReward {
-    int64 point_id = 1;
-    int64 need_progress = 2;
-    int32 status = 3;
-    repeated Item rewards = 4;
+    int64 point_id = 1;              
+    int64 need_progress = 2;         
+    int32 status = 3;                
+    repeated Item rewards = 4; 
 }
 message Active {
-    int32 type = 1;
-    int64 progress = 2;
-    repeated ActiveReward rewards = 3;
+    int32 type = 1;                       
+    int64 progress = 2;                   
+    repeated ActiveReward rewards = 3;    
 }
 message TaskInfo {
-    repeated Task growth_tasks = 1;
-    repeated Task daily_tasks = 2;
-    repeated Task tasks = 3;
-    repeated Active actives = 4;
+    repeated Task growth_tasks = 1;  
+    repeated Task daily_tasks = 2;   
+    repeated Task tasks = 3;         
+    repeated Active actives = 4;     
 }
 message TaskInfoRequest {
     int32 global_scene_id = 1;
@@ -504,17 +510,17 @@ message RanchClientReportProgressRequest {
     int64 progress = 2;
 }
 message ClaimTaskRewardRequest {
-    int64 id = 1;
-    bool do_shared = 2;
+    int64 id = 1;           
+    bool do_shared = 2;     
 }
 message ClaimTaskRewardReply {
-    repeated Item items = 1;
-    TaskInfo task_info = 2;
-    repeated Item compensated_items = 3;
+    repeated Item items = 1;              
+    TaskInfo task_info = 2;                      
+    repeated Item compensated_items = 3;  
 }
 message BatchClaimTaskRewardRequest {
-    repeated int64 ids = 1;
-    bool do_shared = 2;
+    repeated int64 ids = 1;  
+    bool do_shared = 2;      
 }
 message BatchClaimTaskRewardReply {
     repeated Item items = 1;
@@ -524,6 +530,7 @@ message BatchClaimTaskRewardReply {
 ${social.SCHEMA}
 ${handbook.SCHEMA}
 ${market.SCHEMA}
+${shine.SCHEMA}
 ${cans.SCHEMA}`;
 const root = protobuf.parse(schema, { keepCase: true }).root;
 root.resolveAll();
@@ -533,6 +540,7 @@ const ROUTES = Object.freeze({
     ...handbook.ROUTES,
     ...cans.ROUTES,
     ...market.ROUTES,
+    ...shine.ROUTES,
     "enterFriend": { service: 'gamepb.visitpb.VisitService', method: 'EnterHomestead', request: 'EnterHomesteadRequest', reply: 'EnterHomesteadReply', writing: false },
     "leaveFriend": { service: 'gamepb.visitpb.VisitService', method: 'LeaveHomestead', request: 'LeaveHomesteadRequest', reply: 'LeaveHomesteadReply', writing: false },
     "friendDetail": { service: 'gamepb.animalpb.AnimalService', method: 'GetRanchDetail', request: 'GetRanchDetailRequest', reply: 'GetRanchDetailReply', writing: false },

@@ -14,6 +14,7 @@ import CareerHarvestSteal from '@/components/CareerHarvestSteal.vue'
 import CloseFriendPanel from '@/components/CloseFriendPanel.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import FriendCheatPanel from '@/components/friends/FriendCheatPanel.vue'
+import FriendItemsPanel from '@/components/friends/FriendItems.vue'
 import LandCard from '@/components/LandCard.vue'
 import PageTabs from '@/components/PageTabs.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -1131,6 +1132,7 @@ async function handleBatchAddKnownFriendGids() {
 
     <template v-else>
       <div v-if="activeTab === 'friends'" class="space-y-4">
+        <FriendItemsPanel :key="String(currentAccountId)" :account-id="String(currentAccountId)" />
         <!-- 重点名单管理块（2026-10-07 陈旧名单治理）：配置+暂停镜像本地构建，
              账号停止/好友列表为空时也可加载与操作；暂停只拦普通基线巡田 -->
         <details class="ui-card rounded-2xl px-4 py-3" :open="watchlistManageItems.some(item => item.paused)">

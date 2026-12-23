@@ -48,6 +48,9 @@ export interface AutomationConfig {
   ranch_illustrated?: boolean
   ranch_share?: boolean
   ranch_daily_benefit?: boolean
+  ranch_lab_auto?: boolean
+  ranch_decor_place?: boolean
+  ranch_decor_gift?: boolean
   ranch_check_minutes?: number
   ranch_strategy?: string
   ranch_bag_fallback?: string
@@ -102,6 +105,8 @@ export interface AutomationConfig {
   skip_own_weed_bug?: boolean
   /** 巡田时跳过清理农场里已放置的互动道具（烟花/兔子/大葱），留给农场主手动点燃。 */
   skip_auto_social_cleanup?: boolean
+  farm_clear_props?: boolean
+  farm_light_fireworks?: boolean
   show_manual_fertilizer?: boolean
   // 宠物（自动喂狗粮）
   pet_feed_dog_food?: boolean
@@ -144,6 +149,8 @@ export interface AutomationConfig {
   solar_calendar_answer_quiz?: boolean
   qingmei_auto_claim_seed?: boolean
   qingmei_auto_brew_sell?: boolean
+  /** 自动巡田时优先在空地播种黑布林（默认关闭） */
+  qingmei_auto_plant?: boolean
   close_friend_auto_enabled?: boolean
   close_friend_auto_interval_minutes?: number
   close_friend_auto_gids?: string[]

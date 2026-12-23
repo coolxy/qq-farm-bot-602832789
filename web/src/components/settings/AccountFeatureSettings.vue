@@ -316,7 +316,7 @@ const moduleInfo: Record<ModuleKey, { title: string, description: string, icon: 
  * 与 `core/src/config/ranch-automation.ts` 的 key 一一对应，分组只影响展示与批量开关。
  */
 const RANCH_MODULE_SWITCHES: Record<string, string[]> = {
-  ranch_husbandry: ['ranch_harvest', 'ranch_buy', 'ranch_activate_shed', 'ranch_sell', 'ranch_clean'],
+  ranch_husbandry: ['ranch_harvest', 'ranch_buy', 'ranch_activate_shed', 'ranch_sell', 'ranch_clean', 'ranch_lab_auto', 'ranch_decor_place', 'ranch_decor_gift'],
   ranch_feed: ['ranch_grass', 'ranch_grass_buy', 'ranch_fill_cans', 'ranch_feed_normal', 'ranch_feed_organic', 'ranch_upgrade'],
   ranch_friends: ['ranch_stroke', 'ranch_friend_produce', 'ranch_friend_clean', 'ranch_friend_mosquito'],
   ranch_steal: ['ranch_friend_steal'],
@@ -891,6 +891,8 @@ function cancel() {
                   -->
                   <BaseSwitch v-model="automation.automation.friend_steal" label="自动偷菜" />
                   <BaseSwitch v-model="automation.automation.friend_help_protect_dog_ignore_exp_limit" label="护主犬经验满仍帮忙" />
+                  <BaseSwitch v-model="automation.automation.farm_clear_props" label="巡田时清理自家小兔子和发疯大葱" />
+                  <BaseSwitch v-model="automation.automation.farm_light_fireworks" label="巡田时点燃自家烟花（点燃后移除）" />
                 </div>
                 <p class="text-xs text-[var(--muted-text)]">
                   关掉「启用好友互动」后，帮助、捣乱、放虫、偷菜与护主犬策略全部停止，子开关的取值会保留、重新打开即恢复。
@@ -1155,6 +1157,8 @@ function cancel() {
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_settle" label="自动领取游历结算 / 日记奖励" />
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_initial" label="自动领取初始道具（见面礼）" />
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_card" label="自动收取好友赠送的明信片" />
+                  <BaseSwitch v-model="automation.automation.travel_auto_claim_book_progress" label="自动领取图鉴进度奖励" />
+                  <BaseSwitch v-model="automation.automation.travel_auto_activate_collection" label="自动激活收集到的文创藏品" />
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_collection_score" label="自动领取藏品评分奖励" />
                 </div>
 
@@ -1518,6 +1522,7 @@ function cancel() {
                 <div class="grid gap-3 sm:grid-cols-2">
                   <BaseSwitch v-model="automation.automation.qingmei_auto_claim_seed" label="每天自动领取黑布林种子" />
                   <BaseSwitch v-model="automation.automation.qingmei_auto_brew_sell" label="自动三轮酿造并在分享后出售" />
+                  <BaseSwitch v-model="automation.automation.qingmei_auto_plant" label="自动巡田时优先在空地播种黑布林" />
                 </div>
               </section>
             </div>

@@ -75,6 +75,12 @@ const ACCESS_PATTERN = /req\.(body|query|params)(?:\?\.|\.)([A-Za-z_$][\w$]*)/g;
  *   guard: route = 路由层当场校验；service = 下游命名校验器（第三个元素给出文件与校验器片段）。
  */
 const INPUT_SURFACE = [
+    // 活动兼容层（E 面板契约）：操作名 / 数量 / 原料 / 结构化快照 / 道具 ID。
+    ['activity-compat-routes.ts', 'action', 'body', 'text', 'route'],
+    ['activity-compat-routes.ts', 'count', 'body', 'int', 'route'],
+    ['activity-compat-routes.ts', 'ingredients', 'body', 'object', 'route'],
+    ['activity-compat-routes.ts', 'input', 'body', 'object', 'route'],
+    ['activity-compat-routes.ts', 'itemId', 'body', 'int', 'route'],
     // 账号与日志查询：全是文本过滤条件、账号引用或布尔开关。
     ['account-routes.ts', 'accountId', 'query', 'text', 'route'],
     ['account-routes.ts', 'event', 'query', 'text', 'route'],

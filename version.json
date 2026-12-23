@@ -1,12 +1,84 @@
 {
   "major": 3,
-  "minor": 70,
-  "patch": 29,
-  "build": 558,
-  "version": "3.70.29",
-  "updatedAt": "2026-12-22T17:14:29.561Z",
+  "minor": 72,
+  "patch": 6,
+  "build": 568,
+  "version": "3.72.6",
+  "updatedAt": "2026-12-23T11:23:08.827Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.72.6",
+      "build": 568,
+      "date": "2026-12-23",
+      "summary": "回退微信扫码登录到原生 qr-registration 方案（撤销 li wx-login channels 登录）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.72.5",
+      "build": 567,
+      "date": "2026-12-23",
+      "summary": "修复 Docker 生产镜像启动崩溃：core/Dockerfile 补拷 src/config 下运行时需要的 JSON/JS（UpdateCatalog.json 等）到 dist/config",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.72.3",
+      "build": 566,
+      "date": "2026-12-23",
+      "summary": "完整移植 upstream li 微信登录 channels 架构（appstore/gameassist/ldplayer/registry/ws 等 10 文件）+ 登录测试迁移；service 补本地兼容层（WX_LOGIN_PROVIDER/CHANNEL、guid、fetchUserInfo）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.72.2",
+      "build": 565,
+      "date": "2026-12-23",
+      "summary": "宠物小屋『宠物旅行』tab 也加图片素材（狗/食物/玩具/城市/明信片）；活动版城市/卡面改直接取 image 修复显示；更新 E 比对守卫",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.72.1",
+      "build": 563,
+      "date": "2026-12-23",
+      "summary": "宠物游历后端 DTO 补 image 字段（狗/食物/玩具/城市/明信片），修复页面不显示图片素材",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.72.0",
+      "build": 562,
+      "date": "2026-12-23",
+      "summary": "运行日志默认模块不再显示筛选芯片；宠物游历补狗/食物/玩具/探索地图城市图/明信片卡面图/好友同游头像图标素材",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.71.2",
+      "build": 561,
+      "date": "2026-12-23",
+      "summary": "保留 QQ 客户端 1.18.2.25（撤回上一笔回滚）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.71.1",
+      "build": 560,
+      "date": "2026-12-23",
+      "summary": "前端 HIG 第十七批：奶茶工作台死 CSS 的字号与溢出兜底",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.71.0",
+      "build": 559,
+      "date": "2026-12-23",
+      "summary": "同步上游 li/evolution：牧场装饰培育、巡田清理与点燃烟花独立开关、宠物旅行面板；QQ 客户端统一 1.18.2.25",
+      "commit": "—",
+      "type": "minor"
+    },
     {
       "version": "3.70.29",
       "build": 558,

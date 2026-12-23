@@ -434,6 +434,7 @@ module.exports = {
     claimTaskReward,
     doClaim, // 供手动领取使用
     normalizeTaskInfo,
+    getTaskInfo,
     getTaskClaimDailyState: () => ({
         key: 'task_claim',
         doneToday: taskClaimDoneDateKey === getSystemDateKey(),

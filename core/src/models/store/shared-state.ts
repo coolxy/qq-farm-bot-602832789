@@ -220,6 +220,11 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         // 默认跟随一键务农清理别人放置的道具（点燃烟花还能拿经验）；
         // 想留着自己点掉或录屏时再打开这个跳过开关。
         skip_auto_social_cleanup: false,
+        // 「分开授权」（对齐 evolution v2.9.16）：清理道具与点燃烟花是两个独立开关。
+        // 为不改变本地既有默认行为（巡田会清理道具并点燃烟花拿经验），两者默认开启；
+        // 若不想自动点燃烟花，单独关闭 farm_light_fireworks 即可。
+        farm_clear_props: true,
+        farm_light_fireworks: true,
         show_manual_fertilizer: true,
 
         // ---- 宠物（自动喂狗粮，默认开启） ----
@@ -312,6 +317,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         solar_calendar_answer_quiz: true,
         qingmei_auto_claim_seed: true,
         qingmei_auto_brew_sell: true,
+        qingmei_auto_plant: false,
         // 密友自动化默认关闭；开启后也只对用户显式选定的密友放道具。
         close_friend_auto_enabled: false,
         close_friend_auto_interval_minutes: 30,

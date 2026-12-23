@@ -17,11 +17,14 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'confirm'): void
   (e: 'cancel'): void
+  (e: 'close'): void
 }>()
 
 function handleShowChange(show: boolean) {
-  if (!show && !props.loading)
+  if (!show && !props.loading) {
     emit('cancel')
+    emit('close')
+  }
 }
 </script>
 

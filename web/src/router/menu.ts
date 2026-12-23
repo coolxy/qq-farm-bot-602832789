@@ -66,7 +66,7 @@ export const menuRoutes: MenuItem[] = [
     mobileLabel: '发现',
     label: '活动',
     icon: 'i-carbon-gift',
-    component: () => import('@/views/ActivityCenter.vue'),
+    component: () => import('@/views/Activity.vue'),
   },
   {
     path: 'game-mall',

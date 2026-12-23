@@ -29,7 +29,7 @@ const RanchActivityPanel = defineAsyncComponent(() => import('@/components/ranch
 // 与农场对应页面使用同样的分区：个人（牧场/设施/背包/任务）、图鉴、商城等。
 const SECTIONS: Record<Section, Tab[]> = {
   personal: [
-    { key: 'animals', label: '我的牧场', icon: 'i-carbon-pet-image-o', panel: RanchAnimalsPanel },
+    { key: 'animals', label: '我的牧场', icon: 'i-tabler-horse', panel: RanchAnimalsPanel },
     { key: 'facilities', label: '牧场设施', icon: 'i-carbon-building', panel: RanchFacilitiesPanel },
     { key: 'lab', label: '动物培育所', icon: 'i-carbon-chemistry', panel: RanchLabPanel },
     { key: 'decor', label: '装扮', icon: 'i-carbon-star', panel: RanchDecorPanel },
@@ -78,7 +78,7 @@ function selectTab(key: string) {
 
 <template>
   <div class="page-stack ranch-page">
-    <FarmPageHeader title="我的牧场" description="动物、设施、图鉴与商店，都在这里。" icon="i-carbon-wheat" />
+    <FarmPageHeader title="我的牧场" description="动物、设施、图鉴与商店，都在这里。" icon="i-tabler-horse" />
     <PageTabs v-if="tabs.length > 1" :value="current.key" :tabs="pageTabs" @update:value="selectTab" />
 
     <EmptyState v-if="!currentAccountId" title="请先选择账号" description="在左侧选择账号后查看牧场" icon="i-carbon-user-avatar" />
@@ -96,6 +96,7 @@ function selectTab(key: string) {
   min-height: 0;
   flex: 1 1 auto;
   flex-direction: column;
+  gap: 1rem;
 }
 
 /* 与农场个人页一致：面板纵向排列，Tab 吸顶，工具栏在桌面端吸在 Tab 下方。 */

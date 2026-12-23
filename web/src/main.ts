@@ -12,6 +12,7 @@ import './styles/evolution-design.css'
 import './styles/game-design.css'
 import './styles/liquid-glass.css'
 import './styles/glide-tooltip.css'
+import './styles/automation-surface.css'
 
 const app = createApp(App)
 const pinia = createPinia()

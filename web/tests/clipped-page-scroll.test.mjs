@@ -71,9 +71,14 @@ test('裁剪型页面根（overflow-hidden）直接挂载的子面板都自带�
       const name = hit[1].split('.').pop()
       if (EXEMPT.has(name))
         continue
-      let target = files.find(f => path.basename(f, '.vue') === name)
-      if (!target && name === 'PetTravelPanel')
-        target = path.join(srcRoot, 'components', 'pet', 'PetTravelPanel.vue')
+      // PetTravelPanel 有两个同名文件：Pet.vue 实际挂载的是 components/pet/ 那个，
+      // 这里必须解析到真实被引用的那份，不能误取 components/activity/ 里的同名面板。
+      let target
+      if (name === 'PetTravelPanel')
+        target = files.find(f => f.endsWith(path.join('components', 'pet', 'PetTravelPanel.vue')))
+          || files.find(f => path.basename(f, '.vue') === name)
+      else
+        target = files.find(f => path.basename(f, '.vue') === name)
       if (!target)
         continue
       const targetSource = readFileSync(target, 'utf8')

@@ -5,6 +5,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 interface Postcard {
   id: number
   name: string
+  image?: string
   stars: number
   cost: number
   exchange: boolean
@@ -196,6 +197,7 @@ function unlock(card: Postcard) {
         :class="{ owned: card.owned, current: card.id === selected?.id }" :aria-pressed="card.id === selected?.id"
         :aria-label="`查看${card.name}明信片`" @click="emit('select', card.id)"
       >
+        <img v-if="card.image" :src="`/activity-assets/chuanshu/petTravelCards/${card.image}.png`" alt="" loading="lazy" class="mx-auto mb-1 h-16 w-full rounded object-cover">
         <span class="flex items-center justify-between gap-1 text-xs">
           <span class="tracking-tight" :aria-label="`${card.stars} 星`">{{ '★'.repeat(card.stars) }}</span>
           <span v-if="card.fresh" class="rounded-md bg-amber-100 px-1 text-amber-900">新</span>
