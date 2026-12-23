@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 72,
-  "patch": 5,
-  "build": 567,
-  "version": "3.72.5",
-  "updatedAt": "2026-12-23T10:59:16.032Z",
+  "patch": 6,
+  "build": 568,
+  "version": "3.72.6",
+  "updatedAt": "2026-12-23T11:23:08.827Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.72.6",
+      "build": 568,
+      "date": "2026-12-23",
+      "summary": "回退微信扫码登录到原生 qr-registration 方案（撤销 li wx-login channels 登录）",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.72.5",
       "build": 567,

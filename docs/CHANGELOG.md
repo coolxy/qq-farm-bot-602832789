@@ -15,6 +15,7 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.72.6 | #568 | 2026-12-23 | 回退微信扫码登录到原生 qr-registration 方案（撤销 li wx-login channels 登录） | — |
 | v3.72.5 | #567 | 2026-12-23 | 修复 Docker 生产镜像启动崩溃：core/Dockerfile 补拷 src/config 下运行时需要的 JSON/JS（UpdateCatalog.json 等）到 dist/config | — |
 | v3.72.3 | #566 | 2026-12-23 | 完整移植 upstream li 微信登录 channels 架构（appstore/gameassist/ldplayer/registry/ws 等 10 文件）+ 登录测试迁移；service 补本地兼容层（WX_LOGIN_PROVIDER/CHANNEL、guid、fetchUserInfo） | — |
 | v3.72.2 | #565 | 2026-12-23 | 宠物小屋『宠物旅行』tab 也加图片素材（狗/食物/玩具/城市/明信片）；活动版城市/卡面改直接取 image 修复显示；更新 E 比对守卫 | — |
@@ -417,6 +418,12 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-23 · v3.72.6（#568） · 回退微信扫码登录到原生 qr-registration 方案
+
+- 现象：移植 li wx-login channels 后，微信扫码登录失败。
+- 处理：撤销 li channels 登录，`service.ts` 恢复本地原生 `qr-registration` 实现；删除 `channels/*`（appstore/gameassist/ldplayer/registry/ws 等 10 文件）与 li 版登录测试，`wx-login.test.js`、`upstream-v352-sync.test.js` 一并恢复原生。
+- 验证：core tsc 绿、core 测试 1714/0、web 重建同步。微信扫码登录回到可用状态。
 
 ### 2026-12-23 · v3.72.5（#567） · 修复 Docker 生产镜像启动崩溃（config JSON 未打包）
 
