@@ -1,12 +1,20 @@
 {
   "major": 3,
-  "minor": 70,
-  "patch": 29,
-  "build": 558,
-  "version": "3.70.29",
-  "updatedAt": "2026-12-22T17:14:29.561Z",
+  "minor": 71,
+  "patch": 0,
+  "build": 559,
+  "version": "3.71.0",
+  "updatedAt": "2026-12-23T08:46:07.031Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.71.0",
+      "build": 559,
+      "date": "2026-12-23",
+      "summary": "同步上游 li/evolution：牧场装饰培育、巡田清理与点燃烟花独立开关、宠物旅行面板；QQ 客户端统一 1.18.2.25",
+      "commit": "—",
+      "type": "minor"
+    },
     {
       "version": "3.70.29",
       "build": 558,
