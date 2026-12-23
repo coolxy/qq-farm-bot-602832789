@@ -138,6 +138,24 @@ function travelIcon(kind: 'petTravelIcon' | 'petTravelDogIcon', name?: string): 
   const n = String(name || '').trim()
   return n ? `${TRAVEL_ASSET_BASE}/${kind}/${n}.png` : ''
 }
+
+// 城市 / 明信片卡面：从快照里的 cities、collection.cards（均带 image 资源名）建 id→图片映射，传给子组件。
+const cityImageById = computed<Record<string, string>>(() => {
+  const out: Record<string, string> = {}
+  for (const city of ((state.value as any)?.cities || [])) {
+    if (city?.id && city?.image)
+      out[String(city.id)] = String(city.image)
+  }
+  return out
+})
+const cardImageById = computed<Record<string, string>>(() => {
+  const out: Record<string, string> = {}
+  for (const card of ((state.value as any)?.collection?.cards || [])) {
+    if (card?.id && card?.image)
+      out[String(card.id)] = String(card.image)
+  }
+  return out
+})
 const tabs = [
   { key: 'trip', label: '行程与行囊', icon: 'i-carbon-map' },
   { key: 'party', label: '好友同游', icon: 'i-carbon-user-multiple' },
@@ -1215,13 +1233,13 @@ defineExpose({ refresh, busy })
       />
       <TravelPostcards
         v-else-if="tab === 'book' && state && !state.starter && book"
-        :book="book" :busy="busy || stale || !!requestReview"
+        :book="book" :busy="busy || stale || !!requestReview" :card-images="cardImageById"
         @select="readExtra('book', $event)" @review="reviewExtra" @settings="showTab('policy')"
       />
       <TravelAtlas
         v-else-if="tab === 'atlas' && state?.progress && !state.starter"
         :progress="state.progress" :level="state.level" :exp="state.exp" :foods="state.foods"
-        :busy="busy || stale || !!requestReview" @pack="useFood"
+        :city-images="cityImageById" :busy="busy || stale || !!requestReview" @pack="useFood"
       />
       <p v-else-if="busy && (tab === 'party' || tab === 'book')" role="status" class="travel-hint">
         正在读取{{ tab === 'party' ? '好友和邀请' : '图册和收件箱' }}…

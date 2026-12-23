@@ -30,7 +30,7 @@ export interface Book {
   inboxKnown: boolean
 }
 export interface CardReview { title: string, text: string, body: { action: string, ref: string, card?: number, cost?: number } }
-const props = defineProps<{ book: Book, busy: boolean }>()
+const props = defineProps<{ book: Book, busy: boolean, cardImages?: Record<string, string> }>()
 const emit = defineEmits<{ review: [review: CardReview], select: [id: number], settings: [] }>()
 const filters = ['全部', '待收集', '有多余', '可解锁', '新获得']
 const filter = ref('全部')
@@ -196,6 +196,7 @@ function unlock(card: Postcard) {
         :class="{ owned: card.owned, current: card.id === selected?.id }" :aria-pressed="card.id === selected?.id"
         :aria-label="`查看${card.name}明信片`" @click="emit('select', card.id)"
       >
+        <img v-if="cardImages && cardImages[String(card.id)]" :src="`/activity-assets/chuanshu/petTravelCards/${cardImages[String(card.id)]}.png`" alt="" loading="lazy" class="mx-auto mb-1 h-16 w-full rounded object-cover">
         <span class="flex items-center justify-between gap-1 text-xs">
           <span class="tracking-tight" :aria-label="`${card.stars} 星`">{{ '★'.repeat(card.stars) }}</span>
           <span v-if="card.fresh" class="rounded-md bg-amber-100 px-1 text-amber-900">新</span>

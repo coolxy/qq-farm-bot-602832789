@@ -8,6 +8,7 @@ defineProps<{
   exp: string
   foods: { id: number, name: string, count: number, unlocked: boolean }[]
   busy: boolean
+  cityImages?: Record<string, string>
 }>()
 const emit = defineEmits<{ pack: [id: number] }>()
 </script>
@@ -27,6 +28,7 @@ const emit = defineEmits<{ pack: [id: number] }>()
         v-for="city in progress.atlas" :key="city.id" class="min-w-0 flex flex-wrap items-center gap-2 border rounded-xl p-3"
         :class="city.visits ? 'bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800' : 'border-slate-200 dark:border-slate-600'"
       >
+        <img v-if="cityImages && cityImages[String(city.id)]" :src="`/activity-assets/chuanshu/petTravelIcon/${cityImages[String(city.id)]}.png`" alt="" loading="lazy" class="h-10 w-10 shrink-0 object-contain">
         <div class="flex-1 basis-32">
           <h4 class="flex items-center gap-1 font-bold">
             <span :class="city.visits ? 'i-carbon-location-filled text-emerald-600' : 'i-carbon-location'" />
