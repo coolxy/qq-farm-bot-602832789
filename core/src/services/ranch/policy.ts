@@ -289,6 +289,80 @@ export function projectPolicyToSwitches(policy: any): Record<string, boolean> {
 }
 
 /**
+ * 反投影：扁平 `ranch_*` 开关 → 槽位策略。仅用于「设置页保存扁平开关后，
+ * 让牧场页的槽位策略面板同步亮起」。原则：
+ * - 只回写由扁平开关一一对应的布尔位，保留所有额度 / 目标 / 保留量等参数不动；
+ * - `ranch_grass` 打开时若原本没有牧草来源，则补 `grassEnabled`（额度沿用现有，读档放宽不阻断）；
+ * - `ranch_market_organic` 打开但各货币上限都为 0 时，给金券一个默认上限，避免开关亮着却不可执行；
+ * - `enabled` 总闸：任一受管开关为 true 即打开，全关则视为关闭。
+ * 返回 null 表示本次改动与策略无关（无需写回）。
+ */
+export function applySwitchesToPolicy(switches: Record<string, any>, current?: any): any | null {
+    if (!switches || typeof switches !== 'object')
+        return null;
+    const managed = ['ranch_harvest', 'ranch_buy', 'ranch_clean', 'ranch_task', 'ranch_sell',
+        'ranch_upgrade', 'ranch_grass', 'ranch_grass_buy', 'ranch_friend_steal', 'ranch_friend_clean',
+        'ranch_friend_mosquito', 'ranch_market_organic', 'ranch_market_organic_poop',
+        'ranch_market_organic_pinecone'];
+    if (!managed.some(key => Object.prototype.hasOwnProperty.call(switches, key)))
+        return null;
+    const policy: any = { ...DEFAULT_POLICY, ...(current || {}) };
+    const has = (key: string) => Object.prototype.hasOwnProperty.call(switches, key);
+    const val = (key: string) => switches[key] === true;
+
+    if (has('ranch_harvest')) policy.harvest = val('ranch_harvest');
+    if (has('ranch_clean')) policy.clean = val('ranch_clean');
+    if (has('ranch_task')) policy.tasks = val('ranch_task');
+    if (has('ranch_buy')) {
+        // 放养 / 购买 / 补栏任一来源；只翻总闸，交给已有的目标与额度参数决定是否可执行。
+        if (val('ranch_buy')) {
+            policy.placeEnabled = true;
+            policy.buyEnabled = true;
+        }
+        else {
+            policy.placeEnabled = false;
+            policy.buyEnabled = false;
+            policy.stockCoop = false;
+            policy.stockShed = false;
+        }
+    }
+    if (has('ranch_sell')) {
+        policy.eggSale = val('ranch_sell');
+        policy.sellProducts = val('ranch_sell');
+    }
+    if (has('ranch_upgrade'))
+        policy.upgradeEnabled = val('ranch_upgrade');
+    if (has('ranch_grass') || has('ranch_grass_buy')) {
+        const grassOn = has('ranch_grass') ? val('ranch_grass') : policy.growGrass;
+        if (grassOn) {
+            if (!policy.growGrass && !policy.grassEnabled) policy.grassEnabled = true;
+            if (has('ranch_grass_buy') && val('ranch_grass_buy')) policy.buyMissingCubs = true;
+        }
+        else {
+            policy.growGrass = false;
+            policy.grassEnabled = false;
+            policy.smartFeed = false;
+        }
+    }
+    if (has('ranch_friend_steal')) policy.friendSteal = val('ranch_friend_steal');
+    if (has('ranch_friend_clean')) policy.friendClean = val('ranch_friend_clean');
+    if (has('ranch_friend_mosquito')) policy.friendMosquito = val('ranch_friend_mosquito');
+    if (has('ranch_market_organic') || has('ranch_market_organic_poop') || has('ranch_market_organic_pinecone')) {
+        const anyOn = (has('ranch_market_organic') && val('ranch_market_organic'))
+            || (has('ranch_market_organic_poop') && val('ranch_market_organic_poop'))
+            || (has('ranch_market_organic_pinecone') && val('ranch_market_organic_pinecone'));
+        policy.marketEnabled = anyOn;
+        if (has('ranch_market_organic_poop')) policy.marketDungLimit = val('ranch_market_organic_poop') ? (policy.marketDungLimit || 1) : 0;
+        if (has('ranch_market_organic_pinecone')) policy.marketPineLimit = val('ranch_market_organic_pinecone') ? (policy.marketPineLimit || 1) : 0;
+        if (anyOn && policy.marketDungLimit <= 0 && policy.marketTicketLimit <= 0 && policy.marketPineLimit <= 0)
+            policy.marketTicketLimit = 1;
+    }
+    // 总闸：受管开关里有任何一个亮着就视为开启；全关则关闭。
+    policy.enabled = managed.some(key => val(key));
+    return policy;
+}
+
+/**
  * 自动动作的「今日已用额度」记账键（与 evolution `usage` 键完全一致）。
  * `slot` 为 feed 槽位时前缀 `smartFeed:`。
  */
@@ -446,6 +520,7 @@ module.exports = {
     upgradeTargets,
     normalizePolicy,
     projectPolicyToSwitches,
+    applySwitchesToPolicy,
     usageKey,
     remainingBudget,
     ranchAnimals,

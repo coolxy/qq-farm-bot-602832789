@@ -449,6 +449,31 @@ test('来源不可信且发布通道也读不到时，check() 仍不抛异常', 
     assert.equal(state.reason, UPDATE_FAILURES.get('untrusted_update_source'));
 });
 
+test('容器部署读不到远端版本但更新助手可用：仍判可安装（由助手拉取后再判定）', async () => {
+    const runtimeDir = makeRuntimeDir();
+    const repoRoot = makeRepoRoot('1.0.0');
+    const service = createProgramUpdateService({
+        repoRoot,
+        runtimeDir,
+        remoteRepo: '602832789/qq-farm-bot',
+        // 容器里没有 git：所有 git 命令都失败
+        execGit: async () => { throw new Error('no git in container'); },
+        // 容器出网到 GitHub 被墙：发布通道也读不到
+        fetchImpl: async () => { throw new Error('network down'); },
+        // 宿主机更新助手心跳新鲜：这套部署能一键装
+        canInstall: () => true,
+    });
+
+    const state = await service.check();
+    // 不能卡死在 manual —— 那样一键更新按钮永远是死的。
+    assert.equal(state.phase, 'available');
+    assert.equal(state.latestVersion, null);
+
+    const pub = await service.publicState();
+    assert.equal(pub.installable, true);
+    assert.equal(pub.updateAvailable, true, '助手可用时即便读不到版本号也要给安装入口');
+});
+
 // ── 对外状态 ──────────────────────────────────────────────────────────────
 
 test('publicState 在有可用更新时给出 updateAvailable', async () => {

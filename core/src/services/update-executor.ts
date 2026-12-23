@@ -637,7 +637,10 @@ function createUpdateExecutorService(options: UpdateExecutorOptions = {}) {
         const remote = upstream.includes('/') ? upstream.split('/')[0] : '';
         const remoteBranch = upstream.includes('/') ? upstream.slice(upstream.indexOf('/') + 1) : '';
 
-        const dirtyFiles = parsePorcelain(await execGit(repoRoot, ['status', '--porcelain=v1', '-uall']).catch(() => ''));
+        // 只看「已跟踪文件」的改动：未跟踪的备份 / 临时产物（*.bak、*.patch、data-iso 等）
+        // 不该阻止源码部署更新 —— 否则工作区里放几个备份文件就永远提示「有未提交改动」。
+        // git pull --ff-only 也只关心跟踪文件的冲突，未跟踪文件冲突时 git 会自行报错。
+        const dirtyFiles = parsePorcelain(await execGit(repoRoot, ['status', '--porcelain=v1', '-uno']).catch(() => ''));
 
         let behindCount = 0;
         let aheadCount = 0;

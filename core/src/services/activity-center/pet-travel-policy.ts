@@ -271,6 +271,48 @@ export function mergePolicyUids(policy: any, incoming: Record<string, string> | 
     return next;
 }
 
+/** 面板策略自动触达的扁平开关集合（只要面板投影里有一项为真，面板就会显示为“已开启/托管”）。 */
+const PANEL_TOUCHED_SWITCHES = [
+    'travel_auto_enabled', 'travel_auto_claim_initial', 'travel_auto_claim_letter',
+    'travel_auto_claim_settle', 'travel_auto_claim_card', 'travel_auto_claim_book_progress',
+    'travel_auto_buy_food', 'travel_auto_invite', 'travel_auto_accept_invite',
+];
+
+/**
+ * 反投影（保守版）：设置页保存扁平 `travel_auto_*` 后，回写托管策略，让宠物游历面板同步。
+ *
+ * 约束：设置页的扁平开关**不表达「自动出发 / 智能托管」**——那是面板里会花金币的操作。
+ * 因此本函数只在原有 `smart/autoDepart` 为真时，才据开关更新领奖类布尔位；若原本就没开
+ * 托管/出发，则**绝不自行打开**，只按面板能展示的领奖位对齐，避免设置页无关开关把面板
+ * 拉成“托管中”而去花钱。
+ *
+ * 返回 null 表示本次改动与游历无关（无需写回）。
+ */
+export function applySwitchesToPetTravelPolicy(switches: Record<string, any>, current?: any): any | null {
+    if (!switches || typeof switches !== 'object')
+        return null;
+    if (!PANEL_TOUCHED_SWITCHES.some(key => Object.prototype.hasOwnProperty.call(switches, key)))
+        return null;
+    const p: any = { ...DEFAULT_PET_TRAVEL_POLICY, ...(current || {}) };
+    const val = (key: string) => switches[key] === true;
+    const has = (key: string) => Object.prototype.hasOwnProperty.call(switches, key);
+    // 面板展示为“已开启/托管”的充要条件：smart/autoClaim/autoDepart/autoRewards/社交任一为真。
+    const wasActive = Boolean(p.smart || p.autoClaim || p.autoDepart || p.autoRewards === true || isActive(p));
+    const anyOn = ['travel_auto_enabled', 'travel_auto_claim_initial', 'travel_auto_claim_letter',
+        'travel_auto_claim_settle', 'travel_auto_claim_card', 'travel_auto_claim_book_progress']
+        .some(key => val(key));
+    if (!wasActive && !anyOn)
+        return null; // 双方都“没开”，不用动
+    // autoDepart/smart 由面板维护，这里只在原有基础上更新领奖位，绝不新开出发/托管。
+    p.autoClaim = anyOn;
+    if (has('travel_auto_claim_card')) p.autoReceive = val('travel_auto_claim_card');
+    if (has('travel_auto_claim_book_progress')) p.autoRewards = val('travel_auto_claim_book_progress');
+    if (has('travel_auto_invite')) p.autoInvite = val('travel_auto_invite');
+    if (has('travel_auto_accept_invite')) p.autoJoin = val('travel_auto_accept_invite');
+    // 若原本没开托管/出发，这里也绝不置 true；只有原本为 true 的字段保持不变。
+    return p;
+}
+
 module.exports = {
     FLAGS,
     LISTS,
@@ -288,5 +330,6 @@ module.exports = {
     normalizePolicyInput,
     listToUids,
     projectPetTravelPolicyToSwitches,
+    applySwitchesToPetTravelPolicy,
     mergePolicyUids,
 };

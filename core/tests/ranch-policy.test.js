@@ -112,3 +112,20 @@ test('usageKey：喂养槽位带 smartFeed: 前缀，其余按 action:costId', (
     assert.equal(policy.usageKey('addGrass', '7001', true), 'smartFeed:addGrass:7001');
     assert.equal(policy.usageKey('place', '100001'), 'place:100001');
 });
+
+test('applySwitchesToPolicy：设置页扁平开关回写槽位策略且保留额度参数', () => {
+    const cur = { enabled: false, harvest: false, clean: false, growGrass: false, grassEnabled: false, grassDailyLimit: 50 };
+    const next = policy.applySwitchesToPolicy({ ranch_harvest: true, ranch_clean: true, ranch_grass: true, ranch_grass_buy: true }, cur);
+    assert.equal(next.enabled, true, '任一受管开关打开即启用');
+    assert.equal(next.harvest, true);
+    assert.equal(next.clean, true);
+    assert.equal(next.grassEnabled, true, '牧草开关打开会补齐牧草来源');
+    assert.equal(next.grassDailyLimit, 50, '额度参数不能被覆盖');
+    // 非牧场键不写回
+    assert.equal(policy.applySwitchesToPolicy({ farm: true, friend: true }, cur), null);
+    // 全部关闭 -> 总闸关闭
+    const off = policy.applySwitchesToPolicy({ ranch_harvest: false, ranch_clean: false, ranch_grass: false }, next);
+    assert.equal(off.enabled, false);
+    assert.equal(off.harvest, false);
+    assert.equal(off.clean, false);
+});

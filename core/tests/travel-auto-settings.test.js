@@ -59,3 +59,23 @@ test('活动模块有川蜀战令入口，好友选择含搜索和已选名单�
     assert.match(panel, /selectedInviteFriends/);
     assert.match(panel, /selectedAcceptFriends/);
 });
+
+test('applySwitchesToPetTravelPolicy：设置页扁平开关回写游历策略且不误开托管/出发', () => {
+    const petPolicy = require('../dist/services/activity-center/pet-travel-policy');
+    // 原本未托管：只开领奖类，不得打开 smart / autoDepart（会花钱）
+    const cur = { smart: false, autoDepart: false, autoClaim: false, autoRewards: false, autoReceive: false };
+    const next = petPolicy.applySwitchesToPetTravelPolicy({ travel_auto_enabled: true, travel_auto_claim_letter: true, travel_auto_claim_settle: true }, cur);
+    assert.equal(next.smart, false, '不得自行开启智能托管');
+    assert.equal(next.autoDepart, false, '不得自行开启自动出发');
+    assert.equal(next.autoClaim, true, '领奖开关应反映到面板');
+    // 与游历无关的扁平开关 -> 不写回
+    assert.equal(petPolicy.applySwitchesToPetTravelPolicy({ ranch_harvest: true, farm: true }, cur), null);
+    // 原本已托管：关闭领奖位后 autoClaim 跟随变 false，但 smart/autoDepart 保持面板设定
+    const active = { smart: true, autoDepart: true, autoClaim: true };
+    const off = petPolicy.applySwitchesToPetTravelPolicy({
+        travel_auto_enabled: false, travel_auto_claim_initial: false, travel_auto_claim_letter: false,
+        travel_auto_claim_settle: false, travel_auto_claim_card: false, travel_auto_claim_book_progress: false,
+    }, active);
+    assert.equal(off.autoClaim, false);
+    assert.equal(off.smart, true, '不擅自改动面板自己的托管位');
+});

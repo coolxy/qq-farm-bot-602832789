@@ -631,6 +631,41 @@ function createDataProvider(options: DataProviderOptions) {
 
             // One apply performs the only persistence for this save request.
             store.applyConfigSnapshot(snapshot, { accountId });
+            // 反向同步：设置页写的是扁平 automation.*，但牧场/宠物游历面板读的是各自的
+            // 槽位策略（ranchPolicy / petTravelPolicy）。不做这一步，设置页拨动开关后面板不会变。
+            // 仅当扁平开关与「当前策略投影」不一致时才回写，避免无关设置保存也重写策略。
+            if (snapshot.automation && typeof snapshot.automation === 'object') {
+                try {
+                    const savedAutomation: any = (store.getConfigSnapshot(accountId) as any)?.automation || {};
+                    const differs = (switchKeys: string[], projection: Record<string, any>) =>
+                        switchKeys.some(key => Object.prototype.hasOwnProperty.call(savedAutomation, key)
+                            && Boolean(savedAutomation[key]) !== Boolean(projection[key]));
+
+                    const ranchPolicyTools = require('../services/ranch/policy');
+                    const ranchState = store.getRanchPolicyState(accountId);
+                    const ranchSwitchKeys = ['ranch_harvest', 'ranch_buy', 'ranch_clean', 'ranch_task', 'ranch_sell',
+                        'ranch_upgrade', 'ranch_grass', 'ranch_grass_buy', 'ranch_friend_steal', 'ranch_friend_clean',
+                        'ranch_friend_mosquito', 'ranch_market_organic', 'ranch_market_organic_poop', 'ranch_market_organic_pinecone'];
+                    if (differs(ranchSwitchKeys, ranchPolicyTools.projectPolicyToSwitches(ranchState.policy))) {
+                        const ranchNext = ranchPolicyTools.applySwitchesToPolicy(savedAutomation, ranchState.policy);
+                        if (ranchNext) store.setRanchPolicyState(accountId, { ...ranchState, policy: ranchNext });
+                    }
+
+                    const petPolicyTools = require('../services/activity-center/pet-travel-policy');
+                    const petState = store.getPetTravelPolicyState(accountId);
+                    const petSwitchKeys = ['travel_auto_enabled', 'travel_auto_claim_initial', 'travel_auto_claim_letter',
+                        'travel_auto_claim_settle', 'travel_auto_claim_card', 'travel_auto_claim_book_progress',
+                        'travel_auto_buy_food', 'travel_auto_invite', 'travel_auto_accept_invite'];
+                    if (differs(petSwitchKeys, petPolicyTools.projectPetTravelPolicyToSwitches(petState.policy))) {
+                        const petNext = petPolicyTools.applySwitchesToPetTravelPolicy(savedAutomation, petState.policy);
+                        if (petNext) store.setPetTravelPolicyState(accountId, { ...petState, policy: petNext });
+                    }
+                }
+                catch (e: any) {
+                    // 反投影失败不影响本次设置保存本身，只记日志。
+                    console.error('[settings] 面板策略反向同步失败:', e?.message || e);
+                }
+            }
             const rev = nextConfigRevision();
             const config = buildConfigSnapshotForAccount(accountId);
             const { ui: _ui, ...savedConfig } = store.getConfigSnapshot(accountId);

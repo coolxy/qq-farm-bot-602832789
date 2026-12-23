@@ -6,10 +6,10 @@ import { isRanchMenuActive, ranchMenu } from '@/router/ranch-menu'
 import { useSceneStore } from '@/stores/scene'
 
 /**
- * 手机底部导航（悬浮圆角胶囊 + #039 滑动药丸）。
+ * 手机底部导航（贴底平栏 + #039 滑动药丸）。
  *
- * 外层是 Lucian 之前那版浮起的圆角胶囊，里层选中项换成 #039 的主题色实心药丸，
- * 随当前页面在各项之间滑动。入口按场景区分：农场取带手机标签的菜单，牧场取牧场菜单。
+ * 铺满宽度、紧贴屏幕底部；选中项是 #039 的主题色实心药丸，随当前页面在各项之间滑动。
+ * 入口按场景区分：农场取带手机标签的菜单，牧场取牧场菜单。
  */
 const sceneStore = useSceneStore()
 const route = useRoute()
@@ -112,12 +112,11 @@ watch(
 <style scoped>
 .notched-tabbar {
   flex-shrink: 0;
-  margin: 0 12px calc(10px + env(safe-area-inset-bottom));
-  padding: 6px;
-  border: 1px solid var(--surface-border-strong);
-  border-radius: 999px;
-  background: var(--surface-2);
-  box-shadow: 0 12px 30px -16px color-mix(in srgb, var(--theme-text) 30%, transparent);
+  width: 100%;
+  margin: 0;
+  padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--surface-border);
+  background: var(--surface-1);
 }
 .notched-tabbar__inner {
   position: relative;

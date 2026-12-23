@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 72,
-  "patch": 8,
-  "build": 570,
-  "version": "3.72.8",
-  "updatedAt": "2026-12-23T17:34:02.175Z",
+  "patch": 9,
+  "build": 571,
+  "version": "3.72.9",
+  "updatedAt": "2026-12-23T18:59:58.868Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.72.9",
+      "build": 571,
+      "date": "2026-12-24",
+      "summary": "程序更新修复 + 自动化开关反向同步 + 底部导航贴底",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.72.8",
       "build": 570,
