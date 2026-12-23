@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 72,
-  "patch": 0,
-  "build": 562,
-  "version": "3.72.0",
-  "updatedAt": "2026-12-23T09:48:49.866Z",
+  "patch": 1,
+  "build": 563,
+  "version": "3.72.1",
+  "updatedAt": "2026-12-23T09:54:39.702Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.72.1",
+      "build": 563,
+      "date": "2026-12-23",
+      "summary": "宠物游历后端 DTO 补 image 字段（狗/食物/玩具/城市/明信片），修复页面不显示图片素材",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.72.0",
       "build": 562,
