@@ -395,9 +395,10 @@ test('第三批 Lucian：通知 #435、手机底部导航 #041、数量步进器
   // 自动消失改由容器调度，store 里不能再挂一份定时器（否则暂停无效）。
   assert.doesNotMatch(toastStore, /setTimeout\(\(\) => \{\s*remove\(id\)/)
 
-  // 底部导航：缺口与圆形按钮跟着选中项走，入口仍用 menuLink 生成。
+  // 底部导航：改为简洁贴底平栏（已移除 #041 缺口/蓝色半圆浮起），选中项用主题色高亮。
   assert.match(layout, /<NotchedTabBar \/>/)
-  assert.match(notched, /mask: radial-gradient\(circle 42px at var\(--notch-x\)/)
+  assert.doesNotMatch(notched, /__bubble/)
+  assert.match(notched, /\.notched-tabbar__tab\.is-active \{/)
   assert.match(notched, /to: menuLink\(item\)/)
   assert.doesNotMatch(layout, /farm-mobile-nav/, '旧胶囊导航已移除')
 

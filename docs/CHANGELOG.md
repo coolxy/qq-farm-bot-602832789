@@ -15,6 +15,7 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.72.7 | #569 | 2026-12-23 | 前端优化：添加账号弹窗输入框光标行高修复；手机底部导航改为简洁贴底平栏（去蓝色半圆/缺口/图标上浮，选中项主题色高亮） | — |
 | v3.72.6 | #568 | 2026-12-23 | 回退微信扫码登录到原生 qr-registration 方案（撤销 li wx-login channels 登录） | — |
 | v3.72.5 | #567 | 2026-12-23 | 修复 Docker 生产镜像启动崩溃：core/Dockerfile 补拷 src/config 下运行时需要的 JSON/JS（UpdateCatalog.json 等）到 dist/config | — |
 | v3.72.3 | #566 | 2026-12-23 | 完整移植 upstream li 微信登录 channels 架构（appstore/gameassist/ldplayer/registry/ws 等 10 文件）+ 登录测试迁移；service 补本地兼容层（WX_LOGIN_PROVIDER/CHANNEL、guid、fetchUserInfo） | — |
@@ -418,6 +419,11 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-23 · v3.72.7（#569） · 前端优化：输入框光标 + 手机底部导航
+
+- 添加账号弹窗输入框光标显示不全：`BaseInput`/`BaseTextarea` 加合理 `line-height`（1.5/1.6）与主题色 `caret-color`，光标完整可见。
+- 手机底部导航改为**简洁贴底平栏**：移除 Lucian #041 的蓝色半圆/缺口遮罩/图标上浮（上浮后白色图标看不清），铺满宽度、贴底、选中项主题色高亮，图标常显清晰；同步更新设计守卫。
 
 ### 2026-12-23 · v3.72.6（#568） · 回退微信扫码登录到原生 qr-registration 方案
 

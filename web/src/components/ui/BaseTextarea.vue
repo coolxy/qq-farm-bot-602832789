@@ -40,6 +40,8 @@ const model = defineModel<string>()
   border: var(--game-stroke-width) solid var(--game-stroke);
   border-radius: var(--ui-radius-control);
   box-shadow: inset 0 2px 0 color-mix(in srgb, var(--theme-text) 8%, transparent);
+  line-height: 1.6;
+  caret-color: var(--theme-primary);
 }
 
 .base-textarea::placeholder {

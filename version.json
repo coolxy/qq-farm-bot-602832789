@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 72,
-  "patch": 6,
-  "build": 568,
-  "version": "3.72.6",
-  "updatedAt": "2026-12-23T11:23:08.827Z",
+  "patch": 7,
+  "build": 569,
+  "version": "3.72.7",
+  "updatedAt": "2026-12-23T14:17:57.995Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.72.7",
+      "build": 569,
+      "date": "2026-12-23",
+      "summary": "前端优化：添加账号弹窗输入框光标行高修复；手机底部导航改为简洁贴底平栏（去蓝色半圆/缺口/图标上浮，选中项主题色高亮）",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.72.6",
       "build": 568,
