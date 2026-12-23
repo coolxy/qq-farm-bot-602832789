@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 72,
-  "patch": 3,
-  "build": 566,
-  "version": "3.72.3",
-  "updatedAt": "2026-12-23T10:20:16.562Z",
+  "patch": 5,
+  "build": 567,
+  "version": "3.72.5",
+  "updatedAt": "2026-12-23T10:59:16.032Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.72.5",
+      "build": 567,
+      "date": "2026-12-23",
+      "summary": "修复 Docker 生产镜像启动崩溃：core/Dockerfile 补拷 src/config 下运行时需要的 JSON/JS（UpdateCatalog.json 等）到 dist/config",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.72.3",
       "build": 566,

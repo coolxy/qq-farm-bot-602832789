@@ -15,6 +15,7 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.72.5 | #567 | 2026-12-23 | 修复 Docker 生产镜像启动崩溃：core/Dockerfile 补拷 src/config 下运行时需要的 JSON/JS（UpdateCatalog.json 等）到 dist/config | — |
 | v3.72.3 | #566 | 2026-12-23 | 完整移植 upstream li 微信登录 channels 架构（appstore/gameassist/ldplayer/registry/ws 等 10 文件）+ 登录测试迁移；service 补本地兼容层（WX_LOGIN_PROVIDER/CHANNEL、guid、fetchUserInfo） | — |
 | v3.72.2 | #565 | 2026-12-23 | 宠物小屋『宠物旅行』tab 也加图片素材（狗/食物/玩具/城市/明信片）；活动版城市/卡面改直接取 image 修复显示；更新 E 比对守卫 | — |
 | v3.72.1 | #563 | 2026-12-23 | 宠物游历后端 DTO 补 image 字段（狗/食物/玩具/城市/明信片），修复页面不显示图片素材 | — |
@@ -416,6 +417,12 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-23 · v3.72.5（#567） · 修复 Docker 生产镜像启动崩溃（config JSON 未打包）
+
+- 现象：NAS/docker 部署容器反复 `Restarting (1)`，日志 `Error: Cannot find module '../config/UpdateCatalog.json'`。
+- 根因：`update-catalog.ts` 用运行时 `require('../config/UpdateCatalog.json')`，但 `tsc` 不会把 config 下的 JSON/独立 JS 编译进 `dist/config`，`core/Dockerfile` 也没拷 → 生产镜像（跑 dist）启动即崩；本地 tsx 跑 src 才不暴露。
+- 修复：`core/Dockerfile` runner 阶段补 `COPY src/config/*.json` + `game-date.js` + `ranch-cans.js` 到 `dist/config/`。（已用 docker cp 临时救活现网容器；此提交保证后续重建不再复现。）
 
 ### 2026-12-23 · v3.72.3（#566） · 完整移植 li 微信登录 channels 架构
 
