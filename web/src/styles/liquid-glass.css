@@ -32,28 +32,28 @@
   --mat-paper: var(--surface-1);
   --mat-plaque: var(--theme-primary);
 
-  /* 表面：实色底，不透明、不做背景模糊；边缘高光与阴影保留 */
-  --glass-fill: #ffffff;
-  --glass-fill-strong: #ffffff;
+  /* 表面：高透白玻璃，保留足够对比度，只让主题底色轻微透出 */
+  --glass-fill: color-mix(in srgb, #ffffff 92%, transparent);
+  --glass-fill-strong: color-mix(in srgb, #ffffff 96%, transparent);
   --glass-border: var(--surface-border);
   /* 边缘高光停用：保留一个全透明阴影占位，这样 `var(--glass-edge), var(--glass-shadow)`
      组合写法仍然合法（`none, shadow` 是无效值，会让整条阴影失效）。 */
   --glass-edge: 0 0 0 0 transparent;
-  --glass-blur: none;
+  --glass-blur: blur(18px) saturate(1.16);
   --glass-shadow: 0 8px 24px rgba(31, 45, 90, 0.07);
   --glass-shadow-soft: 0 2px 8px rgba(31, 45, 90, 0.05);
 
-  /* 表面：整体换成实色底 */
+  /* 表面：用主题色做极淡着色，避免大面积中性灰 */
   --surface-1: var(--glass-fill);
-  --surface-2: var(--glass-fill-strong);
-  --surface-3: color-mix(in srgb, var(--theme-text) 6%, #ffffff);
+  --surface-2: color-mix(in srgb, var(--theme-primary) 3%, var(--glass-fill-strong));
+  --surface-3: color-mix(in srgb, var(--theme-primary) 6%, var(--glass-fill));
   --surface-border: rgba(31, 45, 90, 0.08);
   --surface-border-strong: rgba(31, 45, 90, 0.14);
   --surface-shadow: var(--glass-shadow);
   --surface-shadow-soft: var(--glass-shadow-soft);
   /* 表面都是实色后，白底上的输入框改用浅灰填充，否则和卡片分不开 */
-  --input-bg: var(--surface-3);
-  --chrome-bg: #ffffff;
+  --input-bg: color-mix(in srgb, var(--theme-primary) 4%, var(--glass-fill-strong));
+  --chrome-bg: color-mix(in srgb, #ffffff 88%, transparent);
   --panel-glow: transparent;
 
   /* 柔和彩：指标卡与盘面状态用，饱和度压低 */
@@ -98,18 +98,19 @@
 }
 
 .dark {
-  --glass-fill: color-mix(in srgb, #ffffff 8%, #0b0d14);
-  --glass-fill-strong: color-mix(in srgb, #ffffff 14%, #0b0d14);
+  --glass-fill: color-mix(in srgb, color-mix(in srgb, #ffffff 8%, #0b0d14) 92%, transparent);
+  --glass-fill-strong: color-mix(in srgb, color-mix(in srgb, #ffffff 14%, #0b0d14) 96%, transparent);
   --glass-border: var(--surface-border);
-  --surface-3: color-mix(in srgb, #ffffff 6%, #0b0d14);
-  --input-bg: var(--glass-fill-strong);
+  --surface-2: color-mix(in srgb, var(--theme-primary) 5%, var(--glass-fill-strong));
+  --surface-3: color-mix(in srgb, var(--theme-primary) 8%, var(--glass-fill));
+  --input-bg: color-mix(in srgb, var(--theme-primary) 5%, var(--glass-fill-strong));
   /* 深色同样去掉边缘高光，只留一层低强度阴影 */
   --glass-edge: 0 0 0 0 transparent;
   --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
   --glass-shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.22);
   --surface-border: rgba(255, 255, 255, 0.12);
   --surface-border-strong: rgba(255, 255, 255, 0.2);
-  --chrome-bg: color-mix(in srgb, #ffffff 6%, #0b0d14);
+  --chrome-bg: color-mix(in srgb, color-mix(in srgb, #ffffff 6%, #0b0d14) 88%, transparent);
   --tone-blue: color-mix(in srgb, var(--tint-blue) 20%, var(--glass-fill));
   --tone-green: color-mix(in srgb, var(--tint-green) 20%, var(--glass-fill));
   --tone-orange: color-mix(in srgb, var(--tint-orange) 20%, var(--glass-fill));
@@ -128,8 +129,9 @@
   border-radius: var(--ui-radius-card) !important;
   background: var(--surface-1) !important;
   box-shadow: var(--glass-edge), var(--glass-shadow) !important;
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  /* 大量重复卡片只保留轻透明，不做背景模糊：滚动时省掉每帧重采样 */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .ui-card-elevated,

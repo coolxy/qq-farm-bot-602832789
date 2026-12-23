@@ -207,6 +207,7 @@ function createDataProvider(options: DataProviderOptions) {
         claimIllustratedRewards: (accountRef: string, type: number) => callWorkerApi(resolveAccountRefId(accountRef), 'claimIllustratedRewards', type),
         clearIllustratedNew: (accountRef: string, fruitIds: number[]) => callWorkerApi(resolveAccountRefId(accountRef), 'clearIllustratedNew', fruitIds),
         getSolarCalendar: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getSolarCalendar'),
+        getGameUpdateEvidence: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getGameUpdateEvidence'),
         operateSolarCalendar: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateSolarCalendar', action, input),
         getFriends: (accountRef: string, forceSync = false, withStatus = false) => callWorkerApi(resolveAccountRefId(accountRef), 'getFriends', forceSync, true, withStatus),
         getFriendsCache: (accountRef: string, withStatus = false) => callWorkerApi(resolveAccountRefId(accountRef), 'getFriendsCache', withStatus),
@@ -274,6 +275,7 @@ function createDataProvider(options: DataProviderOptions) {
             callWorkerApi(resolveAccountRefId(accountRef), 'getPetProtectLogs')
         ),
         getDailyGifts: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getDailyGiftOverview', true),
+        getEmailOverview: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getEmailOverview'),
         getActivityDirectorySnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getActivityDirectorySnapshot'),
         getRanchActivityDirectorySnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchActivityDirectorySnapshot'),
         getActivityCenterSnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getActivityCenterSnapshot'),
@@ -544,6 +546,13 @@ function createDataProvider(options: DataProviderOptions) {
             const rev = nextConfigRevision();
             broadcastConfigToWorkers(accountId);
             return { automation: store.getAutomation(accountId), configRevision: rev };
+        },
+
+        // 只读自动化开关（供活动页「节令托管」等只读展示按账号读取）。
+        getAutomation: (accountRef: string) => {
+            const accountId = resolveAccountRefId(accountRef);
+            if (!accountId) throw new Error('Missing x-account-id');
+            return store.getAutomation(accountId);
         },
 
         doFarmOp: (accountRef: string, opType: string, targetLandId: unknown = null) => (

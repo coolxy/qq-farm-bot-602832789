@@ -718,7 +718,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
       :items="dashboardItems" :ready="!!currentAccountId && bagStore.loadedAccountId === currentAccountId"
       :inventory-error="bagStore.error"
     />
-    <RequestProfile v-if="status" :profile="status.requestProfile" :runtime="status.sessionRuntime" :upgrading="!!status.sessionUpgrade" />
+    <RequestProfile v-if="status" :profile="status.requestProfile" :upgrading="!!status.sessionUpgrade" />
 
     <!-- 运行日志：与牧场首页共用同一外壳（统一日志组件），桌面端定高铺满、不留白；手机端高度由面板媒体查询定死 -->
     <div class="dashboard-cards grid flex-1 gap-4">
@@ -908,6 +908,7 @@ useIntervalFn(updateRuntimeCounters, 1000)
 
 .dashboard-cards {
   grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
 }
 @container dashboard (min-width: 50rem) {
   .dashboard-cards {

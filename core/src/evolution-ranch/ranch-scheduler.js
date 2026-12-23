@@ -24,7 +24,7 @@ function createRanchScheduler(options) {
     const hints = options.read() || {};
     function at(lane) {
       if (!hints[lane]) return Infinity;
-      const deadline = hints[`${lane}At`];
+      const deadline = hints[lane + 'At'];
       return Math.max(waitForFarmUntil, retryAt[lane], Math.min(
         pending[lane] || Infinity, Number.isFinite(deadline) ? deadline : Infinity));
     }
@@ -43,8 +43,8 @@ function createRanchScheduler(options) {
   function dueTurns(schedule = getRanchSchedule()) {
     // Rotate equal deadlines so repeated ready-to-collect hints cannot starve cleaning.
     return LANES.map((_, index) => LANES[(lastLane + 1 + index) % LANES.length])
-      .filter(lane => schedule[lane] && Number.isFinite(schedule[`${lane}At`]))
-      .map(lane => ({ lane, at: schedule[`${lane}At`] }))
+      .filter(lane => schedule[lane] && Number.isFinite(schedule[lane + 'At']))
+      .map(lane => ({ lane, at: schedule[lane + 'At'] }))
       .sort((a, b) => a.at - b.at);
   }
 
@@ -103,7 +103,7 @@ function createRanchScheduler(options) {
       if (result?.deferred || result?.data?.deferred || TRANSIENT.has(result?.code)) {
         pending[lane] ||= opportunity || time;
         retryAt[lane] = now() + options.retryMs();
-      } else if (!(result?.anotherFriendDue || result?.data?.anotherFriendDue) && getRanchSchedule()[`${lane}At`] <= now()) {
+      } else if (!(result?.anotherFriendDue || result?.data?.anotherFriendDue) && getRanchSchedule()[lane + 'At'] <= now()) {
         // A still-due hint after a skipped/unsuccessful turn must not spin the timer.
         retryAt[lane] = now() + options.retryMs();
       } else {

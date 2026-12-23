@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 // 牧场概览页整体移植 evolution 版（Ranch.vue + RanchPanel + RanchStats）：
 // 页面结构、文案、交互状态机与服务端确认单按 evolution 一比一实现；
@@ -25,11 +27,14 @@ const benefitTs = read('../../core/src/services/ranch/daily-benefit.ts')
 const workerTs = read('../../core/src/core/worker.ts')
 const routesTs = read('../../core/src/controllers/admin/commerce-routes.ts')
 const operationStateTs = read('../../core/src/services/ranch/operation-state.ts')
-const evolutionRoot = new URL('../../../qq-farm-evolution/web/src/', import.meta.url)
-function evolution(relative) {
-  return existsSync(new URL(relative, evolutionRoot))
-    ? readFileSync(new URL(relative, evolutionRoot), 'utf8').replace(/\r\n/g, '\n')
-    : null
+const evolutionRepo = new URL('../../../qq-farm-evolution/', import.meta.url)
+function evolutionAt(relative, ref) {
+  try {
+    return execFileSync('git', ['-C', fileURLToPath(evolutionRepo), 'show', `${ref}:web/src/${relative}`], { encoding: 'utf8' }).replace(/\r\n/g, '\n')
+  }
+  catch {
+    return null
+  }
 }
 
 test('牧场概览：evolution 页面结构（农场头 + 倒计时 + 生产情况 + 统计 + 操作台）', () => {
@@ -64,20 +69,41 @@ function stripStyleBlock(source) {
 }
 
 test('一比一校验：操作台、操作 store、策略编辑器的模板与脚本与 evolution 一致（样式块不参与比对）', () => {
-  const referencePanel = evolution('components/activity/RanchPanel.vue')
-  const referenceStore = evolution('stores/ranch.ts')
-  const referenceSettings = evolution('components/activity/RanchAutomationSettings.vue')
+  // E 版是观察样本；每个文件锁到本地移植实际对应的上游提交，避免对比仓库拉新后误报。
+  const referencePanel = evolutionAt('components/activity/RanchPanel.vue', '4496c120defdd77a01636912a85e887254a3d84a')
+  const referenceStore = evolutionAt('stores/ranch.ts', '4496c120defdd77a01636912a85e887254a3d84a')
+  const referenceSettings = evolutionAt('components/activity/RanchAutomationSettings.vue', '4496c120defdd77a01636912a85e887254a3d84a')
   if (!referencePanel || !referenceStore || !referenceSettings)
     return
   const normalizeSemantics = text => text
     .replace(/\r\n/g, '\n')
     .replace(/^import .*$/gm, '')
+    // 本地在操作台新增「更多牧场自动化」块（暴露既有扁平 ranch_* 开关），属本地增强。
+    .replace(/import RanchExtraAutomation from '@\/components\/ranch\/RanchExtraAutomation\.vue'\n/, '')
+    .replace(/<RanchExtraAutomation[^>]*\/>\n\s*/g, '')
+    // 本地在操作台新增「闪耀图鉴」页签（读 album 视图 + 领奖），属本地增强。
+    .replace(/import RanchAlbumPanel from '@\/components\/ranch\/RanchAlbumPanel\.vue'\n/, '')
+    .replace(/\{ id: 'album', name: '闪耀图鉴', icon: 'i-fas-star' \}, /, '')
+    .replace(/<RanchAlbumPanel v-else-if="ranch\.view === 'album'" \/>\n\s*/g, '')
+    // 本地在牧场动物行增加了物种头像（emoji / sprite），属于本地增强，不参与与上游的结构比对。
+    .replace(/\/\*\*\s*动物素材[\s\S]*?function animalAvatar\(name: string\) \{[\s\S]*?\n\}/, '')
+    .replace(/<span class="ranch-animal-thumb"[^>]*>\{\{ animalAvatar\(animal\.name\) \}\}<\/span>/g, '')
+    // 本地视觉增强：设施一格一行、设施按类型图标、动物/幼崽名称前加头像——均属本地增强，比对时归一化。
+    .replace(/function facilityIcon\(facility: any\): string \{[\s\S]*?\n\}/, '')
+    .replace(/<span :class="facilityIcon\(facility\)" class="text-emerald-500" \/>/g, '<span class="i-fas-warehouse text-emerald-500" />')
+    .replace(/<img :src="RANCH_IMAGE\(animal\.animalId\)"[^>]*>/g, '')
+    .replace(/<img :src="cub\.image"[^>]*>/g, '')
+    .replace(/<div class="flex items-center gap-2">(\s*)<span class="font-medium"/g, '<div>$1<span class="font-medium"')
+    .replace(/class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"/g, 'class="grid gap-3 lg:grid-cols-2"')
     .replaceAll('@/components/ranch/', '@/components/activity/')
     .replaceAll('useRanchConsoleStore', 'useRanchStore')
     .replaceAll('defineStore(\'ranch-console\'', 'defineStore(\'ranch\'')
     .replace(/class="mr-1\.5"\s+:class="\[tab\.icon\]"/g, ':class="[tab.icon, \'mr-1.5\']"')
     .replace(/:class="\[tab\.icon,\s*'mr-1\.5'\]"/g, ':class="[tab.icon, \'mr-1.5\']"')
     .replace(/(?<!:)class="([^"]*)"/g, (_, value) => `class="${value.trim().split(/\s+/).sort().join(' ')}"`)
+    // 本地的设施栅格故意改成自适应排布（窝 / 棚 / 牧草机同排），
+    // 与上游「固定两列」视觉不同但语义一致，对照时视作同一处容器。
+    .replace(/class="gap-3 grid lg:grid-cols-2"/g, 'class="ranch-facility-grid"')
     .replace(/\/\/[^\n]*/g, '')
     .replace(/[{};]/g, '')
     .replace(/\s+/g, '')
@@ -248,8 +274,7 @@ test('后端：牧场托管策略模型 + /api/ranch/automation 路由 + 策略�
   // 读写存 evolution 操作账本，并兼容旧 AccountConfig.ranchPolicy 迁移
   assert.match(ranchService, /function getAutomation\(\)/)
   assert.match(ranchService, /function setAutomation\(value\)/)
-  assert.match(ranchService, /legacyAutomation\(\)/)
-  assert.match(ranchService, /data\.automation = legacy/)
+  assert.match(ranchService, /data\.automation = \{ \.\.\.state, policy/)
   // 路由必须排在 /api/ranch/:action 之前，并使用原始结果包装器
   assert.match(routesTs, /app\.get\('\/api\/ranch\/automation'/)
   assert.match(routesTs, /app\.post\('\/api\/ranch\/automation'/)
@@ -284,22 +309,16 @@ test('倒计时组件：牧场模式读 ranchNextChecks', () => {
 // 里的 `GameUpdatePanel` 读 `$route.query.panel === 'dog'` 展开守卫犬区。本地既没有
 // `GameUpdatePanel.vue`，`ActivityCenter.vue` 也不读 `route.query`——照抄就是一个点了没反应的死链。
 // 这里把「不再跳 /activity?panel=dog、落点在 /pet?section=feed、Pet.vue 真的能接住」一起钉死。
-test('守卫犬与喂食入口不是死链：直达宠物小屋喂食补给区', () => {
-  assert.ok(!/query:\s*\{\s*panel:\s*'dog'\s*\}/.test(overview), '不得再跳 /activity?panel=dog（本地无 GameUpdatePanel，ActivityCenter 不读 route.query）')
-  assert.match(overview, /path:\s*'\/pet',\s*query:\s*\{\s*section:\s*'feed'\s*\}/, '守卫犬入口应直达 /pet?section=feed')
+test('守卫犬与喂食入口不是死链：/activity?panel=dog 由 GameUpdatePanel 展开守卫犬区', () => {
+  assert.match(overview, /path:\s*'\/activity',\s*query:\s*\{\s*panel:\s*'dog'\s*\}/, '守卫犬入口跳 /activity?panel=dog（E 版口径）')
   assert.match(overview, /守卫犬与喂食/, '按钮文案保持不变')
 
-  // 落点页必须真的接住这个 query：读 section、切到 pets 页签、滚动到喂食补给锚点。
-  const pet = read('../src/views/Pet.vue')
-  assert.match(pet, /const feedSection = ref<HTMLElement \| null>\(null\)/, 'Pet.vue 缺少喂食补给锚点 ref')
-  assert.match(pet, /route\.query\.section !== 'feed'/, 'Pet.vue 未读 route.query.section')
-  assert.match(pet, /feedSection\.value\?\.scrollIntoView\?\.\(/, 'Pet.vue 未滚动到喂食补给区')
-  assert.match(pet, /ref="feedSection"/, '模板缺少 ref="feedSection" 锚点')
-  // 同路由不同 query 的跳转不会重新挂载，只读一次会漏掉第二次点击。
-  assert.match(pet, /watch\(\(\) => route\.query\.section/, 'Pet.vue 必须监听 query 变化，否则第二次点击不生效')
-  // 待领「同气连枝礼包」：evolution 的 GameUpdatePanel 有展示与手动拾取，本地此前零 UI 调用。
-  assert.match(pet, /pendingGiftCount/, 'Pet.vue 未展示待领同气连枝礼包份数')
-  assert.match(pet, /petStore\.claimDogSkillGifts\(/, 'Pet.vue 未接手动拾取礼包（store 方法此前零调用）')
+  // 落点页真的接住 query：Activity.vue 读 route.query.panel，把 open-guard-dog 传给 GameUpdatePanel。
+  const activity = read('../src/views/Activity.vue')
+  assert.match(activity, /:open-guard-dog="\$route\?\.query\.panel === 'dog'"/, 'Activity.vue 未把 query.panel=dog 传给 GameUpdatePanel')
+  const gameUpdate = read('../src/components/activity/GameUpdatePanel.vue')
+  assert.match(gameUpdate, /ref="dogSection"/, 'GameUpdatePanel 缺少守卫犬锚点')
+  assert.match(gameUpdate, /dogSection\.value\?\.scrollIntoView\?\.\(/, 'GameUpdatePanel 未滚动到守卫犬区')
 })
 
 test('图标进入 safelist（动态拼接的页签图标构建后不能空白）', () => {

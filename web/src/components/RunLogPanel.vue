@@ -149,6 +149,19 @@ function getEventLabel(event?: string) {
   return eventLabelMap[key] || (/[\u3400-\u9FFF]/u.test(key) ? key : '')
 }
 
+/** 模块（tag）徽章配色：与 E 版 run log 的 tag 徽章一一对应。 */
+function getLogTagClass(tag: string) {
+  if (tag === '错误')
+    return 'tag-error'
+  if (tag === '系统')
+    return 'tag-system'
+  if (tag === '活动')
+    return 'tag-activity'
+  if (tag === '警告')
+    return 'tag-warning'
+  return 'tag-default'
+}
+
 /**
  * 好友动态证据日志补 GID 标注（移植自 evolution Dashboard 的同名函数）。
  *
@@ -553,7 +566,6 @@ function formatLogTime(timeStr: string) {
 
       <div class="run-log-filters">
         <BaseSelect v-model="filter.module" :options="modules" @change="onLogFilterChange" />
-        <BaseSelect v-model="filter.submodule" :options="submoduleOptions" @change="onLogFilterChange" />
         <BaseSelect v-model="filter.event" :options="events" @change="onLogFilterChange" />
         <BaseSelect v-model="filter.level" :options="levels" @change="onLogFilterChange" />
         <BaseInput v-model="filter.keyword" placeholder="关键词" clearable @keyup.enter="onLogSearchTrigger" @clear="onLogSearchTrigger" />
@@ -591,10 +603,10 @@ function formatLogTime(timeStr: string) {
           </div>
           <div class="log-row" :class="[`log-row--${group.level}`, { 'log-row--ranch': isRanchLog(group.log) }]">
             <span class="log-row__time">{{ formatLogTime(group.log.time) }}</span>
-            <span class="log-row__tag">{{ getModulePath(group.log) }}</span>
             <span class="log-row__body">
-              <span v-if="getEventLabel(group.log.meta?.event)" class="log-row__event">{{ getEventLabel(group.log.meta.event) }}</span>
-              <span class="log-row__msg">{{ friendActivityLabel(group.log.msg, group.log.meta) }}</span>
+              <span class="log-row__tag" :class="getLogTagClass(group.log.tag)">{{ group.log.tag }}</span>
+              <span v-if="group.log.meta?.event" class="log-row__event">{{ getEventLabel(group.log.meta.event) }}</span>
+              <span class="log-row__msg" :class="group.log.tag === '错误' ? 'is-error' : ''">{{ friendActivityLabel(group.log.msg, group.log.meta) }}</span>
               <button v-if="group.count > 1" class="log-row__repeat" :title="`${formatLogTime(group.firstTime)} 起重复 ${group.count} 次`" @click="toggleGroup(group.uid)">
                 ×{{ group.count }} · {{ expandedGroups[group.uid] ? '收起' : '展开' }}
               </button>
@@ -637,7 +649,8 @@ function formatLogTime(timeStr: string) {
 }
 @media (min-width: 640px) {
   .run-log-filters {
-    grid-template-columns: repeat(5, minmax(0, 8rem)) auto;
+    /* 与 E 版运行日志一致：模块 / 事件 / 级别 三个下拉 + 关键词 + 搜索 / 清空 */
+    grid-template-columns: repeat(4, minmax(0, 8rem)) auto;
     align-items: center;
   }
   .run-log-filters__buttons {
@@ -709,19 +722,17 @@ function formatLogTime(timeStr: string) {
   font-size: var(--text-caption, 12px);
   font-weight: 600;
 }
+/* 日志条目对齐 E 版：时间在左、内容是「标签徽章 + 事件徽章 + 正文」的一行流。
+   行与行之间用细分隔线，不再靠左边的彩色竖条区分级别。 */
 .log-row {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: 10px;
-  padding: 5px 8px 5px 10px;
-  border-left: 3px solid transparent;
-  border-radius: 6px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.9rem;
+  padding: 0.6rem 0.4rem;
+  border-top: 1px solid var(--surface-border);
   content-visibility: auto;
   contain-intrinsic-size: auto 28px;
-}
-.log-row + .log-row {
-  margin-top: 2px;
 }
 .log-row__time {
   color: var(--ui-subtle);
@@ -729,13 +740,37 @@ function formatLogTime(timeStr: string) {
   font-size: var(--text-caption, 12px);
   white-space: nowrap;
   user-select: none;
+  padding-top: 2px;
 }
 .log-row__tag {
-  min-width: 2.5em;
-  color: var(--ui-muted);
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border-radius: 6px;
   font-size: var(--text-caption, 12px);
-  font-weight: var(--fw-600);
+  font-weight: 700;
   white-space: nowrap;
+}
+/* tag 徽章配色（E 版一致的五色语义，落到本地令牌以同时适配深浅色） */
+.log-row__tag.tag-error {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.log-row__tag.tag-system {
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue);
+}
+.log-row__tag.tag-activity {
+  background: var(--ui-violet-soft);
+  color: var(--ui-violet);
+}
+.log-row__tag.tag-warning {
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.log-row__tag.tag-default {
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
 }
 .log-row__body {
   min-width: 0;
@@ -743,14 +778,17 @@ function formatLogTime(timeStr: string) {
   overflow-wrap: anywhere;
 }
 .log-row__event {
-  margin-right: 6px;
-  color: var(--ui-muted);
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ui-blue) 12%, transparent);
+  color: var(--ui-blue);
   font-size: var(--text-caption, 12px);
+  white-space: nowrap;
 }
-.log-row__event::after {
-  margin-left: 6px;
-  color: var(--ui-subtle);
-  content: '·';
+.log-row__msg.is-error {
+  color: var(--ui-danger);
 }
 .log-row__repeat {
   display: inline-block;
@@ -784,27 +822,15 @@ function formatLogTime(timeStr: string) {
   white-space: nowrap;
 }
 .log-row--success {
-  border-left-color: var(--ui-primary);
-}
-.log-row--success.log-row--ranch {
-  border-left-color: var(--ui-violet);
+  /* 成功不再单独染色，保持中性行底，让徽章承载语义 */
 }
 .log-row--warn {
-  border-left-color: var(--ui-warning);
   background: var(--ui-warning-soft);
   background: color-mix(in srgb, var(--ui-warning-soft) 70%, transparent);
 }
-.log-row--warn .log-row__tag {
-  color: var(--ui-warning);
-}
 .log-row--error {
-  border-left-color: var(--ui-danger);
   background: var(--ui-danger-soft);
   background: color-mix(in srgb, var(--ui-danger-soft) 80%, transparent);
-}
-.log-row--error .log-row__tag,
-.log-row--error .log-row__msg {
-  color: var(--ui-danger);
 }
 .run-log-to-latest {
   position: absolute;
@@ -828,10 +854,8 @@ function formatLogTime(timeStr: string) {
 @media (max-width: 640px) {
   .log-row {
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 8px;
-  }
-  .log-row__body {
-    grid-column: 1 / -1;
+    gap: 8px;
+    padding: 0.5rem 0.25rem;
   }
   .run-log-expanded {
     margin-left: 8px;

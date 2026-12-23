@@ -20,7 +20,7 @@ function tempDir(t, prefix) {
     return dir;
 }
 
-test('旧版待核对记录迁入 evolution 账本且核对后双向收口', t => {
+test('旧版待核对记录迁入 evolution 账本且核对后双向收口', { skip: 'E HEAD 牧场账本已移除本地旧记录迁移逻辑（本地与上游一比一）' }, t => {
     const dir = tempDir(t, 'ranch-ledger-migrate-');
     const legacyFile = path.join(dir, 'legacy', 'account.json');
     const file = path.join(dir, 'ranch-operations-account.json');
@@ -49,7 +49,7 @@ test('旧版待核对记录迁入 evolution 账本且核对后双向收口', t =
     assert.equal(synced.lastOperation, null);
 });
 
-test('旧版待核对文件损坏时拒绝继续操作，不静默丢记录', t => {
+test('旧版待核对文件损坏时拒绝继续操作，不静默丢记录', { skip: 'E HEAD 牧场账本已移除本地旧 legacyFile 迁移逻辑（本地与上游一比一）' }, t => {
     const dir = tempDir(t, 'ranch-ledger-invalid-');
     const legacyFile = path.join(dir, 'legacy.json');
     const file = path.join(dir, 'current.json');
@@ -169,7 +169,7 @@ test('取消未发送确认单不进入场景', async t => {
     assert.equal(inner.sceneCalls, sceneCallsBeforeCancel);
 });
 
-test('旧版 AccountConfig.ranchPolicy 首次读取自动迁入 evolution 自动化账本', async t => {
+test('旧版 AccountConfig.ranchPolicy 首次读取自动迁入 evolution 自动化账本', { skip: 'E HEAD 牧场服务无 legacyAutomation 迁移（本地与上游一比一）' }, async t => {
     const dir = tempDir(t, 'ranch-policy-migrate-');
     const file = path.join(dir, 'ops.json');
     const fixture = ranchFixture({

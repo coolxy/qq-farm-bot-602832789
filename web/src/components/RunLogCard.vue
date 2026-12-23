@@ -21,8 +21,8 @@ const props = withDefaults(defineProps<{
 </script>
 
 <template>
-  <div class="dash-logs flex flex-1 flex-col gap-6 md:w-3/4" :style="{ '--dash-logs-min-height': `${props.minHeight}px` }">
-    <div class="dash-logs__card flex flex-1 flex-col farm-card rounded-2xl bg-[var(--surface-1)] p-5 shadow-md md:overflow-hidden">
+  <div class="dash-logs min-w-0 w-full flex flex-1 flex-col gap-6" :style="{ '--dash-logs-min-height': `${props.minHeight}px` }">
+    <div class="dash-logs__card min-w-0 flex flex-1 flex-col farm-card rounded-2xl bg-[var(--surface-1)] p-5 shadow-md">
       <RunLogPanel
         :default-module="props.defaultModule"
         :max-logs="props.maxLogs"
@@ -34,9 +34,13 @@ const props = withDefaults(defineProps<{
 </template>
 
 <style scoped>
+.dash-logs {
+  position: relative;
+  z-index: 1;
+}
+
 @media (min-width: 768px) {
   .dash-logs {
-    position: relative;
     min-height: var(--dash-logs-min-height, 480px);
   }
 

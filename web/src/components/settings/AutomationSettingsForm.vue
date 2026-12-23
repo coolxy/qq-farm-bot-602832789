@@ -741,6 +741,9 @@ const ranchFeedStages = [
         <div class="automation-setting-item">
           <BaseSwitch v-model="settings.automation.qingmei_auto_brew_sell" label="自动三轮酿造并在分享后出售" />
         </div>
+        <div class="automation-setting-item">
+          <BaseSwitch v-model="settings.automation.qingmei_auto_plant" label="自动巡田时优先在空地播种黑布林" />
+        </div>
       </div>
       <details class="automation-notes">
         <summary>运行细节</summary>

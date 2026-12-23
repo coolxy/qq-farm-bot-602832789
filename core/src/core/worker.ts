@@ -1093,6 +1093,15 @@ let qingMeiAutomation: any = null;
 async function runQingMeiTick(): Promise<void> {
     if (!loginReady) return;
     const automation = getAutomation() || {};
+    const qingmeiPlantOn = automation.qingmei_auto_plant === true;
+    if (!isQingMeiAutomationEnabled(automation) && !qingmeiPlantOn) return;
+    if (qingmeiPlantOn) {
+        try {
+            await require('../services/qingmei-planter').runQingmeiPlanting({ apply: true, log });
+        } catch (e: any) {
+            log('活动', `琼酿播种器失败: ${e && e.message}`, { module: 'activity', event: '琼酿播种', result: 'error' });
+        }
+    }
     if (!isQingMeiAutomationEnabled(automation)) return;
     if (!qingMeiAutomation) {
         const {
@@ -1916,6 +1925,7 @@ const READ_ONLY_PANEL_METHODS: ReadonlySet<string> = new Set([
     'getAnalytics',
     'getLands',
     'getIllustratedSnapshot',
+    'getGameUpdateEvidence',
     'getCollectionsSnapshot',
     'getSolarCalendar',
     'getFriends',
@@ -1935,6 +1945,7 @@ const READ_ONLY_PANEL_METHODS: ReadonlySet<string> = new Set([
     'getRanchState',
     'getLegacyRanchState',
     'getRanchFriends',
+    'getEmailOverview',
     'getRanchFriend',
     'getRanchOperation',
     'getRanchCleanOperation',
@@ -2037,6 +2048,9 @@ async function handleApiCall(msg: any): Promise<void> {
                 case 'getRanchFriends':
                     result = await require('../services/ranch').getRanchFriends();
                     break;
+                case 'getEmailOverview':
+                    result = await require('../services/email').getEmailOverview();
+                    break;
                 case 'getRanchFriend':
                     result = await require('../services/ranch').getRanchFriend(String(args[0] || ''), args[1] === true);
                     break;
@@ -2085,6 +2099,11 @@ async function handleApiCall(msg: any): Promise<void> {
                     break;
                 case 'getIllustratedSnapshot':
                     result = await require('../services/illustrated').getIllustratedSnapshot();
+                    break;
+                case 'getGameUpdateEvidence':
+                    result = await require('../services/game-update-evidence').collectGameUpdateEvidence({
+                        deps: require('../services/game-update-evidence-local').evidenceDeps(),
+                    });
                     break;
                 case 'getCareerProfile':
                     // 个人页（角色生涯）：按当前账号自己的 GID 拉取完整收获明细。

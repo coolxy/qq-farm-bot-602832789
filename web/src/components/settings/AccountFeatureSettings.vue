@@ -1155,6 +1155,8 @@ function cancel() {
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_settle" label="自动领取游历结算 / 日记奖励" />
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_initial" label="自动领取初始道具（见面礼）" />
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_card" label="自动收取好友赠送的明信片" />
+                  <BaseSwitch v-model="automation.automation.travel_auto_claim_book_progress" label="自动领取图鉴进度奖励" />
+                  <BaseSwitch v-model="automation.automation.travel_auto_activate_collection" label="自动激活收集到的文创藏品" />
                   <BaseSwitch v-model="automation.automation.travel_auto_claim_collection_score" label="自动领取藏品评分奖励" />
                 </div>
 
@@ -1518,6 +1520,7 @@ function cancel() {
                 <div class="grid gap-3 sm:grid-cols-2">
                   <BaseSwitch v-model="automation.automation.qingmei_auto_claim_seed" label="每天自动领取黑布林种子" />
                   <BaseSwitch v-model="automation.automation.qingmei_auto_brew_sell" label="自动三轮酿造并在分享后出售" />
+                  <BaseSwitch v-model="automation.automation.qingmei_auto_plant" label="自动巡田时优先在空地播种黑布林" />
                 </div>
               </section>
             </div>

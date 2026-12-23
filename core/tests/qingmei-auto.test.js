@@ -94,20 +94,25 @@ function harness({ state, settleError } = {}) {
 }
 
 test('琼酿换万金自动化开关默认开启，配置归一化与定时参数正确', () => {
-    assert.deepEqual([...QINGMEI_AUTOMATION_KEYS], ['qingmei_auto_claim_seed', 'qingmei_auto_brew_sell']);
+    assert.deepEqual([...QINGMEI_AUTOMATION_KEYS], ['qingmei_auto_claim_seed', 'qingmei_auto_brew_sell', 'qingmei_auto_plant']);
     for (const key of QINGMEI_AUTOMATION_KEYS) {
         assert.equal(ALLOWED_AUTOMATION_KEYS.has(key), true, `${key} 应在白名单里`);
-        assert.equal(DEFAULT_ACCOUNT_CONFIG.automation[key], true, `${key} 默认开`);
     }
+    // 领种 / 酿造出售默认开；空地播种（写操作）默认关，需面板显式开启。
+    assert.equal(DEFAULT_ACCOUNT_CONFIG.automation.qingmei_auto_claim_seed, true);
+    assert.equal(DEFAULT_ACCOUNT_CONFIG.automation.qingmei_auto_brew_sell, true);
+    assert.equal(DEFAULT_ACCOUNT_CONFIG.automation.qingmei_auto_plant, false);
     const saved = normalizeAccountConfig({
-        automation: { qingmei_auto_claim_seed: false, qingmei_auto_brew_sell: 'yes' },
+        automation: { qingmei_auto_claim_seed: false, qingmei_auto_brew_sell: 'yes', qingmei_auto_plant: true },
     }, { automation: DEFAULT_ACCOUNT_CONFIG.automation }).automation;
     assert.equal(saved.qingmei_auto_claim_seed, false);
     assert.equal(saved.qingmei_auto_brew_sell, true);
+    assert.equal(saved.qingmei_auto_plant, true);
     assert.equal(QINGMEI_CHECK_INTERVAL_MS, 10 * 60 * 1000);
     assert.equal(isQingMeiAutomationEnabled({ qingmei_auto_claim_seed: true }), true);
     assert.equal(isQingMeiAutomationEnabled({ qingmei_auto_brew_sell: true }), true);
-    assert.equal(isQingMeiAutomationEnabled({ qingmei_auto_claim_seed: false, qingmei_auto_brew_sell: false }), false);
+    assert.equal(isQingMeiAutomationEnabled({ qingmei_auto_plant: true }), true);
+    assert.equal(isQingMeiAutomationEnabled({ qingmei_auto_claim_seed: false, qingmei_auto_brew_sell: false, qingmei_auto_plant: false }), false);
 });
 
 test('两开关全关时只发查询，不领种子也不酿造', async () => {

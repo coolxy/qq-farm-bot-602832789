@@ -70,6 +70,8 @@ export const useStatusStore = defineStore('status', () => {
   const accountLogs = ref<any[]>([])
   /** 最近一次收到当前账号状态的时间；倒计时组件据此本地推进秒数。 */
   const statusReceivedAt = ref(0)
+  /** 最近一次成功写入 status 快照的账号 id；活动页据此判断 qingmei 收成时间是否属于当前账号。 */
+  const statusAccountId = ref('')
   /** 状态快照是否已经属于当前选中的账号（切换账号后、首个快照到达前为 false）。 */
   const currentStatusReady = computed(() => {
     const snapshot = status.value
@@ -93,6 +95,7 @@ export const useStatusStore = defineStore('status', () => {
     loading.value = false
     error.value = ''
     statusReceivedAt.value = 0
+    statusAccountId.value = ''
   }
 
   async function fetchAccountLogs(accountId: string) {
@@ -224,6 +227,7 @@ export const useStatusStore = defineStore('status', () => {
       loading.value = false
       status.value = next
       statusReceivedAt.value = Date.now()
+      statusAccountId.value = accountId || currentRealtimeAccountId.value
       error.value = ''
     }
   }
@@ -414,6 +418,7 @@ export const useStatusStore = defineStore('status', () => {
       if (data.ok) {
         status.value = normalizeStatusPayload(data.data)
         statusReceivedAt.value = Date.now()
+        statusAccountId.value = accountId
         error.value = ''
       }
       else {
@@ -523,6 +528,7 @@ export const useStatusStore = defineStore('status', () => {
     logs,
     accountLogs,
     statusReceivedAt,
+    statusAccountId,
     currentStatusReady,
     clearAccountScopedData,
     fetchAccountLogs,

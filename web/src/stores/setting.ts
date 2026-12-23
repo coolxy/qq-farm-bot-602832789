@@ -144,6 +144,8 @@ export interface AutomationConfig {
   solar_calendar_answer_quiz?: boolean
   qingmei_auto_claim_seed?: boolean
   qingmei_auto_brew_sell?: boolean
+  /** 自动巡田时优先在空地播种黑布林（默认关闭） */
+  qingmei_auto_plant?: boolean
   close_friend_auto_enabled?: boolean
   close_friend_auto_interval_minutes?: number
   close_friend_auto_gids?: string[]

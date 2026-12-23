@@ -52,7 +52,7 @@ defineProps<{
 }
 .farm-page-header h1 {
   /* 整页唯一的大标题档 */
-  font-size: var(--text-large-title, 34px);
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -78,7 +78,7 @@ defineProps<{
   }
   .farm-page-header h1 {
     /* 窄屏跟着令牌走，同时用 clamp 防止超长标题撑破 320px */
-    font-size: clamp(1.75rem, 6vw, var(--text-large-title, 34px));
+    font-size: clamp(1.25rem, 5vw, 1.5rem);
   }
   .farm-page-header-icon {
     width: 40px;

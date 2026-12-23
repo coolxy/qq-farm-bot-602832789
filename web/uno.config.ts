@@ -21,6 +21,8 @@ export default defineConfig({
     'i-carbon-gift',
     'i-carbon-dog-walker',
     'i-fas-paw',
+    // 牧场「我的牧场」页签 / 页面标题统一使用线条风格的马图标（Tabler 线条集）。
+    'i-tabler-horse',
     'i-carbon-calendar',
     'i-carbon-arrow-right',
     'i-carbon-locked',
@@ -55,6 +57,17 @@ export default defineConfig({
     'i-carbon-close',
     'i-fas-leaf',
     'i-fas-crown',
+    // 活动 / 牧场页面用到的图标补充进 safelist（部分通过 :class 动态绑定，静态扫描可能漏，漏了会渲染成空白）。
+    'i-fas-dog', 'i-fas-star',
+    'i-carbon-add', 'i-carbon-arrow-down', 'i-carbon-arrow-left', 'i-carbon-arrow-up', 'i-carbon-arrow-up-right',
+    'i-carbon-batch-job', 'i-carbon-book', 'i-carbon-box', 'i-carbon-catalog', 'i-carbon-checkmark',
+    'i-carbon-checkmark-filled', 'i-carbon-checkmark-outline', 'i-carbon-chevron-down', 'i-carbon-chevron-right',
+    'i-carbon-chevron-up', 'i-carbon-compass', 'i-carbon-cube', 'i-carbon-document', 'i-carbon-document-protected',
+    'i-carbon-edit', 'i-carbon-email', 'i-carbon-events', 'i-carbon-face-satisfied', 'i-carbon-group',
+    'i-carbon-image', 'i-carbon-information', 'i-carbon-launch', 'i-carbon-location', 'i-carbon-location-filled',
+    'i-carbon-map', 'i-carbon-roadmap', 'i-carbon-search', 'i-carbon-security', 'i-carbon-settings',
+    'i-carbon-settings-adjust', 'i-carbon-share', 'i-carbon-shopping-bag', 'i-carbon-store', 'i-carbon-subtract',
+    'i-carbon-time', 'i-carbon-trophy', 'i-carbon-user', 'i-carbon-wallet', 'i-carbon-warning-alt',
   ],
   theme: {
     fontFamily: {
@@ -97,6 +110,7 @@ export default defineConfig({
       collections: {
         'carbon': () => import('@iconify-json/carbon/icons.json').then(i => i.default),
         'fas': () => import('@iconify-json/fa-solid/icons.json').then(i => i.default),
+        'tabler': () => import('@iconify-json/tabler/icons.json').then(i => i.default),
         'svg-spinners': () => import('@iconify-json/svg-spinners/icons.json').then(i => i.default),
       },
     }),

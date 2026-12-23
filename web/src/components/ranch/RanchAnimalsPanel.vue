@@ -107,7 +107,7 @@ function target(animal: any) {
       <div class="personal-panel__card farm-card rounded-2xl !p-0">
         <div class="ranch-head panel-sticky">
           <h3 class="flex items-center gap-2 text-lg font-bold">
-            <span class="i-carbon-pet-image-o text-[var(--ui-success)]" /> 动物详情
+            <span class="i-fas-paw text-[var(--ui-success)]" /> 动物详情
             <small class="ranch-head__count">{{ animals.length }} / {{ capacity }}</small>
           </h3>
           <div class="ranch-actions">
@@ -299,7 +299,7 @@ function target(animal: any) {
   padding: 14px;
   border: 1px solid var(--glass-border);
   border-radius: var(--ui-radius-card);
-  background: color-mix(in srgb, var(--tint-green) 10%, var(--glass-fill));
+  background: color-mix(in srgb, var(--theme-primary) 5%, var(--glass-fill));
   box-shadow: var(--glass-edge), var(--glass-shadow);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);

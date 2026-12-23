@@ -296,9 +296,11 @@ onUnmounted(() => {
             @pointermove="onOptionPointerMove(index)"
             @click="selectOption(option)"
           >
-            <slot name="option" :option="option" :selected="model === option.value">
-              {{ option.label }}
-            </slot>
+            <span class="base-select__option-label">
+              <slot name="option" :option="option" :selected="model === option.value">
+                {{ option.label }}
+              </slot>
+            </span>
             <svg class="base-select__check" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.5 3.5L14 6" /></svg>
           </li>
           <li v-if="!visibleOptions.length" class="base-select__empty">
@@ -329,9 +331,12 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
   width: 100%;
   padding: 8px 12px;
-  font-size: var(--text-subhead, 15px);
+  /* 与 E 版一致：触发器 14px、常规字重，文字不再又粗又大 */
+  font-size: 0.875rem;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
   transition:
@@ -358,6 +363,7 @@ onUnmounted(() => {
   opacity: 0.6;
 }
 .base-select__value {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -396,15 +402,20 @@ onUnmounted(() => {
 .base-select__panel {
   position: absolute;
   left: 0;
-  right: 0;
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(92vw, 32rem);
   top: calc(100% + 8px);
-  z-index: 50;
+  z-index: 80;
   padding: 6px;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--surface-1) 97%, transparent);
+  background: var(--glass-fill-strong, var(--surface-1));
   box-shadow:
     0 0 0 1px var(--surface-border-strong),
     0 28px 56px -24px rgba(15, 23, 42, 0.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
   transform-origin: 50% 0;
   opacity: 0;
   transform: translateY(-6px) scaleY(0.92);
@@ -466,13 +477,21 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 46px;
-  padding: 0 10px;
+  min-height: 46px;
+  height: auto;
+  padding: 10px;
   border-radius: 12px;
-  color: var(--theme-text);
-  font-size: var(--text-subhead, 15px);
-  font-weight: 620;
+  /* 对照 E 版下拉：14px、400 字重、柔和中性色，避免又黑又重 */
+  color: var(--muted-text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.35;
   cursor: pointer;
+}
+.base-select__option-label {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
 }
 .base-select__option.is-disabled {
   cursor: not-allowed;
@@ -480,6 +499,7 @@ onUnmounted(() => {
 }
 .base-select__check {
   margin-left: auto;
+  margin-block: auto;
   width: 18px;
   height: 18px;
   flex: none;

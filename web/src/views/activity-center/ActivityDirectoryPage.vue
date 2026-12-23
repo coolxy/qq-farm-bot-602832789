@@ -16,6 +16,8 @@ const emit = defineEmits<{
   back: []
   open: [activity: ActivityDirectoryItemDto]
   openSolar: []
+  openEmail: []
+  openGuard: []
 }>()
 
 const accountStore = useAccountStore()
@@ -420,6 +422,20 @@ function openActivity(activity: ActivityDirectoryItemDto) {
             <span class="standing-chip__icon i-carbon-calendar" aria-hidden="true" />
             <strong>节令日历</strong>
             <span class="standing-chip__desc">二十四节气与节令奖励一览</span>
+            <span class="standing-chip__meta">长期开放</span>
+            <span class="i-carbon-arrow-right" aria-hidden="true" />
+          </button>
+          <button type="button" class="standing-chip standing-chip--supported" @click="emit('openEmail')">
+            <span class="standing-chip__icon i-carbon-email" aria-hidden="true" />
+            <strong>邮箱概览</strong>
+            <span class="standing-chip__desc">查看两盒邮件的可领数量与最近邮件</span>
+            <span class="standing-chip__meta">长期开放</span>
+            <span class="i-carbon-arrow-right" aria-hidden="true" />
+          </button>
+          <button type="button" class="standing-chip standing-chip--supported" @click="emit('openGuard')">
+            <span class="standing-chip__icon i-carbon-security" aria-hidden="true" />
+            <strong>宠物守护 · 珍藏室</strong>
+            <span class="standing-chip__desc">守卫犬状态与珍藏室收集进度</span>
             <span class="standing-chip__meta">长期开放</span>
             <span class="i-carbon-arrow-right" aria-hidden="true" />
           </button>

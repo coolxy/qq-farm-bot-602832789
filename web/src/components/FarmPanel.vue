@@ -218,7 +218,6 @@ const currentAccountRunning = computed(() => (
 
 const operating = ref(false)
 // ---- 催熟全部（老版方案）：预览普通/有机化肥消耗 → 确认 → 逐批执行 ----
-const ripenAllPreviewLoading = ref(false)
 const ripenAllRunning = ref(false)
 const ripenAllProgress = ref('')
 const pendingRipenAll = ref<{ preview: RipenAllPreview, accountId: string, ticket: RequestTicket } | null>(null)
@@ -241,6 +240,7 @@ const confirmConfig = ref({
   title: '',
   message: '',
   opType: '',
+  bulkAction: '',
 })
 
 const selectedInteractionItemId = ref<string>()
@@ -254,27 +254,6 @@ const selectedIds = ref<string[]>([])
 const batchPending = ref(false)
 /** 施肥请求序号：用于丢弃过期响应（同一按钮连点时只认最后一次）。 */
 const fertilizerUiGuard = createRequestGuard()
-
-/** 催熟全部预览：读取可催熟地块数与普通/有机化肥预计消耗。 */
-async function requestRipenAll() {
-  const accountId = currentAccountId.value
-  if (!accountId || !currentAccountRunning.value || operating.value || fertilizePending.value || batchPending.value || ripenAllRunning.value || ripenAllPreviewLoading.value)
-    return
-  const ticket = ripenGuard.next()
-  ripenAllPreviewLoading.value = true
-  try {
-    const preview = await farmStore.previewRipenAll(accountId)
-    if (!ripenGuard.isStale(ticket))
-      pendingRipenAll.value = { preview, accountId, ticket }
-  }
-  catch (cause: any) {
-    if (!ripenGuard.isStale(ticket))
-      toast.error(String(cause?.response?.data?.error || cause?.message || '催熟预览失败'))
-  }
-  finally {
-    ripenAllPreviewLoading.value = false
-  }
-}
 
 /** 确认后逐批催熟：普通肥+有机肥组合，任一步异常即停止。 */
 async function executeRipenAll() {
@@ -370,12 +349,41 @@ function isLandFarmingCandidate(land: any) {
 }
 
 async function executeOperate() {
-  if (!currentAccountId.value || !confirmConfig.value.opType)
+  const config = confirmConfig.value
+  if (!currentAccountId.value || (!config.opType && !config.bulkAction))
     return
   confirmVisible.value = false
+  if (config.bulkAction === 'removeAll') {
+    operating.value = true
+    const accountId = currentAccountId.value
+    let done = 0
+    let failed = 0
+    try {
+      const targets = lands.value.filter(land => land?.unlocked !== false && !land?.occupiedByMaster && !['empty', 'locked'].includes(String(land?.status || '')))
+      for (const land of targets) {
+        try {
+          await farmStore.removePlant(accountId, Number(land.id))
+          done++
+        }
+        catch {
+          failed++
+        }
+        if (currentAccountId.value !== accountId)
+          return
+      }
+    }
+    finally {
+      operating.value = false
+    }
+    if (failed)
+      toast.warning(`已铲除 ${done} 块，${failed} 块失败`)
+    else
+      toast.success(`已铲除 ${done} 块作物`)
+    return
+  }
   operating.value = true
   try {
-    await farmStore.operate(currentAccountId.value, confirmConfig.value.opType)
+    await farmStore.operate(currentAccountId.value, config.opType)
   }
   finally {
     operating.value = false
@@ -398,6 +406,20 @@ function handleOperate(opType: string) {
     title: '确认操作',
     message: confirmMap[opType] || '确定执行此操作吗？',
     opType,
+    bulkAction: '',
+  }
+  confirmVisible.value = true
+}
+
+/** 一键铲除：确认后逐块铲除所有已种植作物。 */
+function handleRemoveAllPlants() {
+  if (!currentAccountId.value || operating.value || fertilizePending.value)
+    return
+  confirmConfig.value = {
+    title: '确认一键铲除',
+    message: '确定要铲除全部已种植作物吗？此操作不可恢复。',
+    opType: '',
+    bulkAction: 'removeAll',
   }
   confirmVisible.value = true
 }
@@ -680,6 +702,27 @@ const gridColumns = computed(() => {
   return maxCols
 })
 
+function beijingMinute(ms: number) {
+  if (!Number.isFinite(ms) || ms <= 0)
+    return ''
+  const d = new Date(ms + 8 * 3600 * 1000)
+  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
+}
+
+/** 下一批成熟：最早成熟的一批作物及倒计时（对照 E 版 farm panel）。 */
+const nextHarvest = computed(() => {
+  const plots = lands.value.filter(land => String(land?.status || '') === 'growing' && !land?.occupiedByMaster && Number(land?.matureInSec) > 0)
+  if (!plots.length)
+    return null
+  const seconds = Math.min(...plots.map(land => Number(land.matureInSec)))
+  const batch = plots.filter(land => Number(land.matureInSec) === seconds)
+  const crops = [...new Set(batch.map(land => land.plantName || '作物'))]
+  const cells = batch.reduce((sum, land) => sum + (Array.isArray(land.occupiedLandIds) && land.occupiedLandIds.length ? land.occupiedLandIds.length : 1), 0)
+  const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(part => String(part).padStart(2, '0')).join(':')
+  const at = beijingMinute(Date.now() + seconds * 1000)
+  return { time, at, count: batch.length, cells, name: crops.length > 1 ? `${crops[0]}等${crops.length}种` : crops[0] }
+})
+
 function isFertilizeCandidate(land: any) {
   return !!land?.unlocked
     && !land?.occupiedByMaster
@@ -719,6 +762,43 @@ async function fertilizeSelected(fertilizerType: FertilizerType) {
   const skipped = result.skippedCount ? `，${result.skippedCount} 株未施肥` : ''
   const remaining = formatFertilizerRemaining(Number(result.fertilizerRemainingSec || 0))
   toast.success(`已为 ${result.successCount} 株作物施${typeName}${skipped}${remaining ? `，${remaining}` : ''}`)
+}
+
+/**
+ * 一键施肥（普通 / 有机）：不依赖先手动选地，直接对全农场所有可施肥地块执行，
+ * 与 E 版「一键施肥」的行为一致。
+ */
+async function oneClickFertilize(fertilizerType: FertilizerType) {
+  const candidates = lands.value.filter(isFertilizeCandidate)
+  const targets = fertilizerType === 'organic' ? candidates.filter(canOrganicFertilize) : candidates
+  if (!currentAccountId.value || fertilizePending.value || batchPending.value)
+    return
+  const typeName = fertilizerType === 'organic' ? '有机化肥' : '普通化肥'
+  if (!targets.length) {
+    toast.info('当前没有可施肥的作物')
+    return
+  }
+  const ticket = fertilizerUiGuard.next()
+  batchPending.value = true
+  try {
+    const result = await farmStore.fertilizeAll(currentAccountId.value, fertilizerType, targets.map(land => Number(land.id)))
+    if (fertilizerUiGuard.isStale(ticket))
+      return
+    if (!result) {
+      toast.error(fertilizeError.value || `${typeName}使用失败，请刷新土地确认最新状态`)
+      return
+    }
+    if (!result.successCount) {
+      toast.info('所选土地当前都无需施肥')
+      return
+    }
+    const skipped = result.skippedCount ? `，${result.skippedCount} 株未施肥` : ''
+    const remaining = formatFertilizerRemaining(Number(result.fertilizerRemainingSec || 0))
+    toast.success(`已为 ${result.successCount} 株作物施${typeName}${skipped}${remaining ? `，${remaining}` : ''}`)
+  }
+  finally {
+    batchPending.value = false
+  }
 }
 
 /** 逐块务农，前一块结束再处理下一块；任一失败不影响其余地块。 */
@@ -929,11 +1009,17 @@ onUnmounted(() => {
                   <CareerHarvestSteal :career="career" compact />
                 </div>
                 <div class="grid grid-cols-2 gap-2 border-t border-[var(--surface-border)] pt-3">
-                  <BaseButton variant="secondary" size="sm" :loading="ripenAllPreviewLoading || ripenAllRunning" :disabled="operating || fertilizePending || farmingLandId !== null || batchPending || !currentAccountRunning || !loaded || !!error" :title="ripenAllRunning ? ripenAllProgress : '催熟全部作物，先预览化肥消耗'" @click="requestRipenAll">
-                    催熟
+                  <BaseButton variant="primary" size="sm" :loading="batchPending" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="oneClickFertilize('normal')">
+                    一键施肥（普通）
+                  </BaseButton>
+                  <BaseButton variant="primary" size="sm" :loading="batchPending" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="oneClickFertilize('organic')">
+                    一键施肥（有机）
                   </BaseButton>
                   <BaseButton v-for="op in operations" :key="op.type" variant="secondary" size="sm" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="handleOperate(op.type)">
                     {{ op.label }}
+                  </BaseButton>
+                  <BaseButton variant="secondary" size="sm" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="handleRemoveAllPlants">
+                    一键铲除
                   </BaseButton>
                 </div>
                 <div class="border-t border-[var(--surface-border)] pt-3">
@@ -950,18 +1036,18 @@ onUnmounted(() => {
             </template>
           </BaseButton>
         </div>
-        <div class="farm-actions" :class="{ 'is-selecting': selecting }">
-          <BaseButton :variant="selecting ? 'secondary' : 'primary'" :disabled="selectionBusy || !currentAccountRunning || !loaded || !!error" @click="selecting ? exitSelecting() : enterSelecting()">
-            <span class="i-carbon-checkbox-checked" />
-            {{ selecting ? '退出选择' : '批量操作' }}
+        <div class="farm-actions">
+          <BaseButton variant="primary" :loading="batchPending" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="oneClickFertilize('normal')">
+            <span class="i-carbon-chemistry" />一键施肥（普通）
           </BaseButton>
-          <BaseButton v-if="!selecting" variant="secondary" :loading="ripenAllPreviewLoading || ripenAllRunning" :disabled="operating || fertilizePending || farmingLandId !== null || batchPending || !currentAccountRunning || !loaded || !!error" :title="ripenAllRunning ? ripenAllProgress : '催熟全部作物，先预览化肥消耗'" @click="requestRipenAll">
-            <span class="i-carbon-chemistry" />
-            催熟
+          <BaseButton variant="primary" :loading="batchPending" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="oneClickFertilize('organic')">
+            <span class="i-carbon-chemistry" />一键施肥（有机）
           </BaseButton>
-          <BaseButton v-for="op in (selecting ? [] : operations)" :key="op.type" :variant="op.variant" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="handleOperate(op.type)">
-            <span :class="op.icon" />
-            {{ op.label }}
+          <BaseButton v-for="op in operations" :key="op.type" :variant="op.variant" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="handleOperate(op.type)">
+            <span :class="op.icon" />{{ op.label }}
+          </BaseButton>
+          <BaseButton variant="secondary" class="farm-remove-all" :disabled="operating || fertilizePending || farmingLandId !== null || !currentAccountRunning" @click="handleRemoveAllPlants">
+            <span class="i-carbon-trash-can" />一键铲除
           </BaseButton>
         </div>
         <!-- 自动刷新独立整行：手机上不再和标题/按钮挤在一起，避免显示不全 -->
@@ -1017,6 +1103,23 @@ onUnmounted(() => {
             </div>
           </NPopover>
         </template>
+      </div>
+
+      <!-- 下一批成熟（移植自 E 版）：最早成熟的一批作物 + 倒计时 -->
+      <div v-if="nextHarvest" class="farm-next-harvest">
+        <span class="farm-next-harvest__icon i-carbon-time" aria-hidden="true" />
+        <div class="farm-next-harvest__main">
+          <span class="farm-next-harvest__label">
+            下一批成熟
+            <time v-if="nextHarvest.at">{{ nextHarvest.at }}</time>
+          </span>
+          <span class="farm-next-harvest__crop">
+            {{ nextHarvest.name }}
+            <template v-if="nextHarvest.cells > nextHarvest.count"> · {{ nextHarvest.count }} 株占 {{ nextHarvest.cells }} 格</template>
+            <template v-else> · {{ nextHarvest.count }} 块</template>
+          </span>
+        </div>
+        <span class="farm-next-harvest__time" role="timer">{{ nextHarvest.time }}</span>
       </div>
 
       <!-- Grid -->
@@ -1120,6 +1223,7 @@ onUnmounted(() => {
             <FarmScene
               v-if="landView === 'scene'"
               :lands="lands"
+              :selected-id="detailBubbleOpen ? detailLandId : null"
               @open="selecting ? toggleLand($event) : openLandBubble($event)"
             />
             <div
@@ -1567,6 +1671,60 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+.farm-next-harvest {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 16px 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--ui-success) 24%, transparent);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-success-soft);
+  color: var(--theme-text);
+}
+.farm-next-harvest__icon {
+  flex: none;
+  font-size: var(--text-title, 20px);
+  color: var(--ui-success);
+}
+.farm-next-harvest__main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: var(--text-footnote, 13px);
+}
+.farm-next-harvest__label {
+  flex: none;
+  font-weight: 650;
+}
+.farm-next-harvest__label time {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.farm-next-harvest__crop {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted-text);
+}
+.farm-next-harvest__time {
+  flex: none;
+  font-family: var(--ui-font-mono);
+  font-size: var(--text-headline, 17px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-actions .farm-remove-all {
+  border-color: color-mix(in srgb, var(--ui-danger) 40%, transparent) !important;
+  background: var(--ui-danger-soft) !important;
+  color: var(--ui-danger) !important;
 }
 
 /* 自动刷新控件独占一行：始终完整可见，不与标题/按钮争宽度 */

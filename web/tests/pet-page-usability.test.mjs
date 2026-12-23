@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8')
 const pet = read('../src/views/Pet.vue')
@@ -11,7 +12,16 @@ const evolutionTravelPanel = read('../src/components/pet/travel/TravelPanel.vue'
 const travelAssets = read('../src/components/activity/gameplays/chuanshu/assets.ts')
 const baseButton = read('../src/components/ui/BaseButton.vue')
 const legacyPanel = new URL('../src/components/PetPanel.vue', import.meta.url)
-const evolutionActivity = name => new URL(`../../../qq-farm-evolution/web/src/components/activity/${name}`, import.meta.url)
+const evolutionRepo = new URL('../../../qq-farm-evolution/', import.meta.url)
+const EVOLUTION_TRAVEL_PARITY_REF = '7be9e905c30b200393ec687b84d7b0524e0d9b07'
+function evolutionActivityAt(name) {
+  try {
+    return execFileSync('git', ['-C', fileURLToPath(evolutionRepo), 'show', `${EVOLUTION_TRAVEL_PARITY_REF}:web/src/components/activity/${name}`], { encoding: 'utf8' })
+  }
+  catch {
+    return null
+  }
+}
 const withoutImports = source => source.replace(/\r\n/g, '\n').split('\n').filter(line => !line.startsWith('import ')).join('\n')
 function normalizeTemplateSource(source) {
   return withoutImports(source)
@@ -129,21 +139,22 @@ test('游历新版面一比一复刻 evolution：六页签 + 托管设置 + 面�
 })
 
 test('游历主体与子组件和 evolution 源文件一致（仅组件相对路径适配）', () => {
-  const mainUrl = evolutionActivity('PetTravelPanel.vue')
-  if (existsSync(mainUrl)) {
-    const reference = readFileSync(mainUrl, 'utf8')
+  // E 版只用于观察对比，锁到本地移植对应的上游提交后再做逐字校验。
+  const referencePanel = evolutionActivityAt('PetTravelPanel.vue')
+  if (referencePanel) {
+    const reference = referencePanel
     assert.equal(normalizeTemplateSource(evolutionTravelPanel), normalizeTemplateSource(reference), 'TravelPanel 正文必须与 evolution 一致（仅允许本地格式化差异）')
   }
-  const atlasUrl = evolutionActivity('TravelAtlas.vue')
-  if (existsSync(atlasUrl)) {
-    const reference = readFileSync(atlasUrl, 'utf8')
+  const referenceAtlas = evolutionActivityAt('TravelAtlas.vue')
+  if (referenceAtlas) {
+    const reference = referenceAtlas
     assert.equal(withoutImports(read('../src/components/pet/travel/TravelAtlas.vue')), withoutImports(reference), 'TravelAtlas 仅允许改类型 import 路径')
   }
   for (const name of ['TravelParty.vue', 'TravelPostcards.vue', 'TravelRewards.vue', 'TravelLandscape.vue']) {
-    const url = evolutionActivity(name)
-    if (!existsSync(url))
+    const reference = evolutionActivityAt(name)
+    if (!reference)
       continue
-    assert.equal(readFileSync(url, 'utf8').replace(/\r\n/g, '\n'), read(`../src/components/pet/travel/${name}`), `${name} 必须与 evolution 逐字一致`)
+    assert.equal(reference.replace(/\r\n/g, '\n'), read(`../src/components/pet/travel/${name}`), `${name} 必须与锁定参考提交逐字一致`)
   }
 })
 

@@ -312,6 +312,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         solar_calendar_answer_quiz: true,
         qingmei_auto_claim_seed: true,
         qingmei_auto_brew_sell: true,
+        qingmei_auto_plant: false,
         // 密友自动化默认关闭；开启后也只对用户显式选定的密友放道具。
         close_friend_auto_enabled: false,
         close_friend_auto_interval_minutes: 30,

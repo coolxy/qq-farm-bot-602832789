@@ -347,13 +347,17 @@ watch(
 <style scoped>
 .farm-sidebar {
   position: fixed;
+  /* 顶部与底部一致：四周留 12px，整块做圆角悬浮板，不再贴窗口顶边 */
   inset: 12px auto 12px 12px;
   z-index: 50;
   display: flex;
   flex-direction: column;
   width: min(272px, 90vw);
-  height: calc(100dvh - 24px);
-  padding: 16px 12px;
+  /* 高度交给 top / bottom 两条 inset 决定（各 12px），
+     这样底部留白与顶部严格对称，不再依赖 dvh 计算导致底部贴边。 */
+  height: auto;
+  /* 顶部/底部内边距一致，底部再加一点，让页脚与圆角之间留出和顶部品牌区等同的空隙 */
+  padding: 16px 12px 20px;
   border: 1px solid var(--glass-border);
   border-radius: var(--ui-radius-card);
   background: var(--surface-1);
@@ -534,6 +538,10 @@ watch(
 @media (min-width: 1024px) {
   .farm-sidebar {
     position: relative;
+    /* 桌面端回到文档流：必须清掉移动端的 fixed inset，否则 top:12 会和 margin:12
+       叠加、height:calc(100%-24px) 再叠 margin-bottom，整块超出 shell 被裁掉，
+       底部留白就消失了。清掉后由 margin 统一给上下各 12px。 */
+    inset: auto;
     z-index: 35;
     flex-shrink: 0;
     width: 240px;

@@ -7,7 +7,7 @@ import { useToastStore } from '@/stores/toast'
 /**
  * 通知（Lucian UX/UI Prompt #435 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#435）。
  *
- * 从底部弹出、图标自绘勾/叹号/叉、底部一条计时条；最多叠三条，再多就挤掉最旧的。
+ * 固定在右上角弹出、图标自绘勾/叹号/叉、底部一条计时条；最多叠三条，再多就挤掉最旧的。
  * 悬停或键盘聚焦时展开成列表，并把每条的剩余时间冻住；离开后继续倒数。
  * 库里的「撤销」按钮没有移植：本项目的通知没有可撤销的动作。
  */
@@ -154,7 +154,7 @@ function onKeydown(event: KeyboardEvent) {
 
 function stackStyle(index: number) {
   const depth = visible.value.length - 1 - index
-  const y = expanded.value ? -depth * (H + GAP) : -depth * 11
+  const y = expanded.value ? depth * (H + GAP) : depth * 11
   const scale = expanded.value ? 1 : 1 - depth * 0.055
   return {
     '--y': `${y}px`,
@@ -224,7 +224,8 @@ onBeforeUnmount(() => {
 .toast-region {
   position: fixed;
   right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  top: calc(72px + env(safe-area-inset-top));
+  bottom: auto;
   z-index: 9997;
   width: min(360px, calc(100vw - 32px));
   min-height: 56px;
@@ -234,7 +235,8 @@ onBeforeUnmount(() => {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  top: 0;
+  bottom: auto;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -247,7 +249,7 @@ onBeforeUnmount(() => {
     0 0 0 1px var(--surface-border-strong),
     0 14px 30px -14px rgba(31, 45, 90, 0.3),
     0 2px 6px -2px rgba(31, 45, 90, 0.14);
-  transform-origin: 50% 100%;
+  transform-origin: 50% 0;
   transform: translate3d(0, var(--y, 0), 0) scale(var(--s, 1));
   opacity: var(--o, 1);
   transition:
@@ -376,16 +378,17 @@ onBeforeUnmount(() => {
 }
 .toast-enter-from {
   opacity: 0;
-  transform: translate3d(0, 84px, 0) scale(0.9);
+  transform: translate3d(0, -84px, 0) scale(0.9);
 }
 .toast-leave-to {
   opacity: 0;
-  transform: translate3d(0, 14px, 0) scale(0.94);
+  transform: translate3d(0, -14px, 0) scale(0.94);
 }
 @media (max-width: 639px) {
   .toast-region {
     right: 12px;
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    top: calc(66px + env(safe-area-inset-top));
+    bottom: auto;
     width: calc(100vw - 24px);
   }
 }

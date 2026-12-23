@@ -7,6 +7,7 @@ export {};
 const QINGMEI_AUTOMATION_KEYS = [
     'qingmei_auto_claim_seed',
     'qingmei_auto_brew_sell',
+    'qingmei_auto_plant',
 ] as const;
 
 const QINGMEI_CHECK_INTERVAL_MS = 10 * 60 * 1000;

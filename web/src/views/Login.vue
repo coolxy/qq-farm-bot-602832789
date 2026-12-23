@@ -231,34 +231,13 @@ onBeforeUnmount(() => clearInterval(ticker))
 <template>
   <main class="login-container">
     <section ref="cardRef" class="login-card" :class="{ 'is-shaking': shaking }" @animationend.self="shaking = false">
-      <!-- 锁定倒计时（#067）：时间到之前不显示表单，到点后自动回到表单 -->
-      <div v-if="isLocked" class="lockout">
-        <div class="lockout__dial" role="timer" :aria-label="`还剩 ${lockoutText}`">
-          <svg viewBox="0 0 168 168" aria-hidden="true">
-            <circle class="lockout__ring-bg" cx="84" cy="84" r="78" />
-            <circle class="lockout__ring" cx="84" cy="84" r="78" pathLength="100" :style="{ '--p': lockoutRatio }" />
-          </svg>
-          <span class="lockout__ticks" aria-hidden="true" />
-          <span class="lockout__lock" aria-hidden="true">
-            <svg viewBox="0 0 62 70"><path class="lockout__shackle" d="M16 32V22a15 15 0 0 1 30 0v10" /><rect class="lockout__body" x="6" y="30" width="50" height="38" rx="10" /><circle class="lockout__keyhole" cx="31" cy="47" r="5" /><rect class="lockout__keyhole" x="29" y="49" width="4" height="9" rx="2" /></svg>
-          </span>
-          <span class="lockout__time" aria-hidden="true">{{ lockoutText }}</span>
-        </div>
-        <h2 class="lockout__title">
-          暂时锁定
-        </h2>
-        <p class="lockout__text">
-          连续密码错误次数过多。<br>时间到后自动回到登录。
-        </p>
-      </div>
-
-      <!-- 登录表单 -->
-      <div v-else-if="!signedIn" class="login-pane">
-        <header class="logo-area">
+      <!-- 左栏插画（对照 E 版）：品牌 + 农场风景，纯装饰，不进无障碍树 -->
+      <header class="farm-cover">
+        <div class="brand">
           <span class="logo-icon">
             <BrandMark :size="34" />
           </span>
-          <div class="logo-text">
+          <div class="brand-copy">
             <span class="logo-kicker">QQ FARM</span>
             <h1 class="logo-title">
               QQ农场智能助手
@@ -267,95 +246,155 @@ onBeforeUnmount(() => clearInterval(ticker))
               超级管理员登录
             </p>
           </div>
-        </header>
+        </div>
 
-        <form class="form-area" @submit.prevent="handleSubmit">
-          <div class="form-group" :class="{ 'is-bad': errorField === 'username' }">
-            <label class="form-label" for="username">
-              <span class="i-carbon-user" />
-              用户名
-            </label>
-            <BaseInput
-              id="username"
-              v-model="username"
-              type="text"
-              placeholder="请输入用户名"
-              autocomplete="username"
-              :aria-invalid="errorField === 'username' || undefined"
-              aria-describedby="username-error"
-              required
-              @input="clearError"
-            />
-            <p id="username-error" class="field-error" :class="{ 'is-on': !!usernameError || (!!username && !usernameValid.valid) }">
-              <span>{{ usernameError || (username && !usernameValid.valid ? usernameValid.message : '') }}</span>
-            </p>
+        <svg class="landscape" viewBox="0 0 440 214" aria-hidden="true" focusable="false">
+          <circle class="sun" cx="359" cy="47" r="28" />
+          <g class="clouds">
+            <path d="M53 77a13 13 0 0 1 14-12 20 20 0 0 1 38 3 10 10 0 0 1 14 9Z" />
+            <path d="M252 40a10 10 0 0 1 12-9 15 15 0 0 1 29 1 9 9 0 0 1 12 8Z" />
+          </g>
+          <path class="ridge" d="M0 109Q80 67 168 107T320 98Q403 60 440 71V214H0Z" />
+          <path class="meadow" d="M0 105Q130 161 243 114T440 93V214H0Z" />
+          <path class="orchard" d="M0 131Q132 96 287 138T440 121V214H0Z" />
+          <path class="wheat" d="M440 128Q345 119 267 149T132 214H440Z" />
+          <path class="furrows" fill="none" stroke-width="5" d="M417 128Q312 143 187 214M441 135Q352 153 253 214M441 153Q389 173 325 214M441 177Q419 188 387 214" />
+          <g class="poplars">
+            <path d="M62 131Q72 61 83 127ZM78 128Q93 35 108 124ZM291 133Q304 42 316 129ZM308 129Q318 67 328 128Z" />
+            <path d="M352 127Q362 68 373 125ZM363 126Q381 34 394 125Z" />
+          </g>
+          <g stroke-linecap="round" stroke-linejoin="round">
+            <path fill="#fdf0d4" d="M145 130V96L175 72 203 97V130Z" />
+            <path fill="#edc18a" d="M203 97H263V131H203Z" />
+            <path fill="#b4553f" d="M173 72H242L271 98H202Z" />
+            <path fill="#d37553" d="M136 100L173 66H240L245 72H176L145 100Z" />
+            <path fill="#435665" d="M162 130V108h22v22ZM169 88h10v10h-10ZM216 108h12v12h-12ZM239 108h12v12h-12Z" />
+            <path fill="none" stroke="#fff6dc" stroke-width="2" d="M173 110v19M222 109v10M245 109v10" />
+            <path class="fence" stroke-width="3" d="M24 127l108-9M24 133l108-9M34 121v16M63 117v18M92 115v18M121 113v16" />
+          </g>
+          <path class="path" d="M163 130C75 145 179 157 148 170Q126 183 23 214H137C301 141 54 156 183 130Z" />
+          <path class="field" d="M0 156Q89 172 154 214H0ZM222 214Q328 170 440 193V214Z" />
+          <g class="sprigs" fill="none" stroke-width="3" stroke-linecap="round">
+            <path d="M25 189l5 8 5-13M50 197l5 8 6-13M72 184l4 6 4-8M386 200l5 7 5-10M412 201l6 8 4-9" />
+          </g>
+        </svg>
+      </header>
+
+      <div class="login-pane-wrap">
+        <!-- 锁定倒计时（#067）：时间到之前不显示表单，到点后自动回到表单 -->
+        <div v-if="isLocked" class="lockout">
+          <div class="lockout__dial" role="timer" :aria-label="`还剩 ${lockoutText}`">
+            <svg viewBox="0 0 168 168" aria-hidden="true">
+              <circle class="lockout__ring-bg" cx="84" cy="84" r="78" />
+              <circle class="lockout__ring" cx="84" cy="84" r="78" pathLength="100" :style="{ '--p': lockoutRatio }" />
+            </svg>
+            <span class="lockout__ticks" aria-hidden="true" />
+            <span class="lockout__lock" aria-hidden="true">
+              <svg viewBox="0 0 62 70"><path class="lockout__shackle" d="M16 32V22a15 15 0 0 1 30 0v10" /><rect class="lockout__body" x="6" y="30" width="50" height="38" rx="10" /><circle class="lockout__keyhole" cx="31" cy="47" r="5" /><rect class="lockout__keyhole" x="29" y="49" width="4" height="9" rx="2" /></svg>
+            </span>
+            <span class="lockout__time" aria-hidden="true">{{ lockoutText }}</span>
           </div>
+          <h2 class="lockout__title">
+            暂时锁定
+          </h2>
+          <p class="lockout__text">
+            连续密码错误次数过多。<br>时间到后自动回到登录。
+          </p>
+        </div>
 
-          <div class="form-group" :class="{ 'is-bad': errorField === 'password' }">
-            <label class="form-label" for="password">
-              <span class="i-carbon-locked" />
-              密码
-            </label>
-            <span class="caps-hint" :class="{ 'is-on': capsLockOn }" aria-live="polite">大写锁定已开启</span>
-            <BaseInput
-              id="password"
-              ref="passwordRef"
-              v-model="password"
-              type="password"
-              placeholder="请输入密码"
-              autocomplete="current-password"
-              :aria-invalid="errorField === 'password' || undefined"
-              aria-describedby="password-error"
-              required
-              @input="clearError"
-              @keyup="onPasswordKeyup"
-            />
-            <p id="password-error" class="field-error" :class="{ 'is-on': !!passwordError }" role="alert">
-              <span>{{ passwordError }}<template v-if="passwordError && remainingAttempts !== null"> · 还剩 {{ remainingAttempts }} 次</template></span>
-            </p>
-          </div>
+        <!-- 登录表单 -->
+        <div v-else-if="!signedIn" class="login-pane">
+          <h2 class="panel-heading">
+            登录面板
+          </h2>
+          <form class="form-area" @submit.prevent="handleSubmit">
+            <div class="form-group" :class="{ 'is-bad': errorField === 'username' }">
+              <label class="form-label" for="username">
+                <span class="i-carbon-user" />
+                用户名
+              </label>
+              <BaseInput
+                id="username"
+                v-model="username"
+                type="text"
+                placeholder="请输入用户名"
+                autocomplete="username"
+                :aria-invalid="errorField === 'username' || undefined"
+                aria-describedby="username-error"
+                required
+                @input="clearError"
+              />
+              <p id="username-error" class="field-error" :class="{ 'is-on': !!usernameError || (!!username && !usernameValid.valid) }">
+                <span>{{ usernameError || (username && !usernameValid.valid ? usernameValid.message : '') }}</span>
+              </p>
+            </div>
 
-          <!-- 整体错误：网络异常、限流 -->
-          <div class="message error-message" :class="{ 'is-on': !!formError }" role="alert">
-            <span><span class="i-carbon-warning-alt" aria-hidden="true" />{{ formError }}<template v-if="formError && isRateLimited">（{{ rateLimitText }}后可重试）</template></span>
-          </div>
+            <div class="form-group" :class="{ 'is-bad': errorField === 'password' }">
+              <label class="form-label" for="password">
+                <span class="i-carbon-locked" />
+                密码
+              </label>
+              <span class="caps-hint" :class="{ 'is-on': capsLockOn }" aria-live="polite">大写锁定已开启</span>
+              <BaseInput
+                id="password"
+                ref="passwordRef"
+                v-model="password"
+                type="password"
+                placeholder="请输入密码"
+                autocomplete="current-password"
+                :aria-invalid="errorField === 'password' || undefined"
+                aria-describedby="password-error"
+                required
+                @input="clearError"
+                @keyup="onPasswordKeyup"
+              />
+              <p id="password-error" class="field-error" :class="{ 'is-on': !!passwordError }" role="alert">
+                <span>{{ passwordError }}<template v-if="passwordError && remainingAttempts !== null"> · 还剩 {{ remainingAttempts }} 次</template></span>
+              </p>
+            </div>
 
-          <button
-            type="submit"
-            class="submit-btn"
-            :class="{ 'is-busy': loading, 'is-ok': succeeded }"
-            :disabled="loading || succeeded || blocked"
-            :aria-label="loading ? '正在验证' : succeeded ? '登录成功' : undefined"
-          >
-            <span class="submit-btn__label"><span class="i-carbon-login" />登录</span>
-            <i class="submit-btn__spinner" aria-hidden="true" />
-            <svg class="submit-btn__check" viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5" /></svg>
-          </button>
-        </form>
+            <!-- 整体错误：网络异常、限流 -->
+            <div class="message error-message" :class="{ 'is-on': !!formError }" role="alert">
+              <span>{{ formError }}<template v-if="formError && isRateLimited">（{{ rateLimitText }}后可重试）</template></span>
+            </div>
 
-        <footer class="card-footer">
-          <div class="footer-info">
-            <span>Web {{ appVersionLabel }}</span>
-            <span v-if="gameVersion">QQ {{ gameVersion }}</span>
-            <span v-if="wxGameVersion">微信 {{ wxGameVersion }}</span>
-          </div>
-          <a href="https://github.com/602832789/qq-farm-bot" target="_blank" rel="noopener noreferrer" class="github-link" aria-label="GitHub">
-            <span class="i-carbon-logo-github" />
-          </a>
-        </footer>
-      </div>
+            <button
+              type="submit"
+              class="submit-btn"
+              :class="{ 'is-busy': loading, 'is-ok': succeeded }"
+              :disabled="loading || succeeded || blocked"
+              :aria-label="loading ? '正在验证' : succeeded ? '登录成功' : undefined"
+            >
+              <span class="submit-btn__label"><span class="i-carbon-login" />登录</span>
+              <i class="submit-btn__spinner" aria-hidden="true" />
+              <svg class="submit-btn__check" viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5" /></svg>
+            </button>
+          </form>
 
-      <!-- 登录成功（#062）：对勾画完后滑进来 -->
-      <div v-else class="welcome" role="status">
-        <span class="welcome__mark">
-          <BrandMark :size="44" />
-        </span>
-        <h2 class="welcome__title">
-          欢迎回来
-        </h2>
-        <p class="welcome__text">
-          {{ mustChangePassword ? '登录成功，请修改默认密码' : '登录成功，正在进入面板' }}
-        </p>
+          <footer class="card-footer">
+            <div class="footer-info">
+              <span>Web {{ appVersionLabel }}</span>
+              <span v-if="gameVersion">QQ {{ gameVersion }}</span>
+              <span v-if="wxGameVersion">微信 {{ wxGameVersion }}</span>
+            </div>
+            <a href="https://github.com/602832789/qq-farm-bot" target="_blank" rel="noopener noreferrer" class="github-link" aria-label="GitHub">
+              <span class="i-carbon-logo-github" />
+            </a>
+          </footer>
+        </div>
+
+        <!-- 登录成功（#062）：对勾画完后滑进来 -->
+        <div v-else class="welcome" role="status">
+          <span class="welcome__mark">
+            <BrandMark :size="44" />
+          </span>
+          <h2 class="welcome__title">
+            欢迎回来
+          </h2>
+          <p class="welcome__text">
+            {{ mustChangePassword ? '登录成功，请修改默认密码' : '登录成功，正在进入面板' }}
+          </p>
+        </div>
       </div>
     </section>
   </main>
@@ -381,11 +420,118 @@ onBeforeUnmount(() => clearInterval(ticker))
 .login-card {
   position: relative;
   z-index: 1;
-  width: min(430px, 100%);
+  width: min(100%, 56rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   border: 1px solid var(--glass-border);
   border-radius: var(--ui-radius-card);
   background: var(--surface-1);
   box-shadow: var(--glass-edge), var(--glass-shadow);
+  overflow: hidden;
+}
+
+.login-pane-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 左栏：品牌 + 农场风景（对照 E 版登录页） */
+.farm-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-primary) 10%, var(--surface-1)), var(--surface-1));
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  align-items: flex-start;
+  padding: 3rem 2.75rem 0;
+}
+
+.brand-copy {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.brand-copy .logo-title {
+  font-size: clamp(1.5rem, 3vw, 1.85rem);
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.brand-copy .logo-subtitle {
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.landscape {
+  display: block;
+  width: 100%;
+  margin-top: auto;
+}
+.sun {
+  fill: #ffcc75;
+}
+.clouds {
+  fill: var(--surface-1);
+}
+.ridge {
+  fill: #b5d8cb;
+}
+.meadow {
+  fill: #83bd9c;
+}
+.orchard {
+  fill: #47997a;
+}
+.wheat {
+  fill: #f7cd83;
+}
+.furrows {
+  stroke: #db995e;
+}
+.poplars {
+  fill: #256f5f;
+}
+.path {
+  fill: #f9e4b4;
+}
+.fence {
+  stroke: #f7ecce;
+}
+.field {
+  fill: #245c52;
+}
+.sprigs {
+  stroke: #8cc38d;
+}
+
+.dark .landscape {
+  filter: brightness(0.82) saturate(0.87);
+}
+.dark .sun {
+  fill: #fff3ce;
+}
+.dark .ridge {
+  fill: #507d83;
+}
+.dark .meadow {
+  fill: #448376;
+}
+.dark .orchard {
+  fill: #296357;
+}
+.dark .poplars {
+  fill: #173e3e;
+}
+.dark .field {
+  fill: #143e41;
 }
 
 .login-card.is-shaking {
@@ -414,6 +560,14 @@ onBeforeUnmount(() => clearInterval(ticker))
 .lockout,
 .welcome {
   padding: 30px;
+}
+
+.panel-heading {
+  margin: 0;
+  padding-bottom: 18px;
+  font-size: var(--text-title, 20px);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .lockout,
@@ -882,6 +1036,44 @@ onBeforeUnmount(() => clearInterval(ticker))
   box-shadow:
     0 0 0 6px var(--surface-1),
     0 0 0 8px var(--ui-success);
+}
+
+/* 窄屏：左栏插画收起，只留单列表单（与 E 版一致） */
+@media (max-width: 760px) {
+  .login-card {
+    width: min(100%, 27rem);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brand {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1.35rem 1.25rem 0.85rem;
+  }
+
+  .brand-copy .logo-title {
+    font-size: 1.22rem;
+  }
+
+  .brand-copy .logo-subtitle {
+    margin-top: 0.15rem;
+    font-size: 0.8rem;
+  }
+
+  .landscape {
+    display: none;
+  }
+
+  .login-pane,
+  .lockout,
+  .welcome {
+    padding: 1.3rem clamp(1rem, 5vw, 1.75rem) 1rem;
+  }
+
+  .welcome {
+    min-height: 0;
+  }
 }
 
 @media (max-width: 480px) {

@@ -141,6 +141,8 @@ export interface AutomationConfig extends RanchAutomationConfig {
   qingmei_auto_claim_seed: boolean;
   /** 琼酿换万金：有黑布林时自动三轮酿造，分享后按 1.5 倍出售 */
   qingmei_auto_brew_sell: boolean;
+  /** 琼酿换万金：把黑布林种子种到空地（默认关闭，需在面板显式开启） */
+  qingmei_auto_plant: boolean;
   // 密友自动化：对选定密友放农场级互动道具、领取互动/等级奖励；间隔由用户自定。
   close_friend_auto_enabled: boolean;
   /** 执行间隔（分钟），5 ~ 1440，默认 30。 */

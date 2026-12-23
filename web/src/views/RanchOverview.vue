@@ -2,21 +2,14 @@
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
-import CheckCountdowns from '@/components/CheckCountdowns.vue'
-import FarmHeader from '@/components/overview/FarmHeader.vue'
 import RanchPanel from '@/components/ranch/RanchPanel.vue'
 import RanchStats from '@/components/ranch/RanchStats.vue'
+import CheckCountdowns from '@/components/CheckCountdowns.vue'
+import FarmHeader from '@/components/overview/FarmHeader.vue'
 import { useAccountStore } from '@/stores/account'
 import { useRanchConsoleStore } from '@/stores/ranch-console'
 import { useStatusStore } from '@/stores/status'
 
-/**
- * 牧场概览（一比一移植 qq-farm-evolution `views/Ranch.vue`）。
- *
- * 页面结构、组件、指标、文案与操作行为与 evolution 完全一致；数据由本地的
- * `stores/ranch-console.ts` 通过 evolution 的 `/api/ranch/state|prepare|operate`
- * 服务端确认链接入。旧 `/api/ranch` 子页面兼容由后端单独保留。
- */
 const accountStore = useAccountStore()
 const ranch = useRanchConsoleStore()
 const status = useStatusStore()
@@ -38,7 +31,10 @@ const claimable = computed(() => tasks.value.filter(row => row.canClaim).length)
 const saleBatches = computed(() => inventory.value.filter(row => row.canSell === true).length)
 const cubTotal = computed(() => cubs.value.reduce((n, row) => n + Number(row.count || 0), 0))
 const grass = computed(() => snapshot.value?.grass ?? '—')
-const level = computed(() => snapshot.value?.level || 0)
+const level = computed(() => {
+  const value = snapshot.value?.level || 0
+  return value && snapshot.value?.neededExp === null && snapshot.value.levelState !== 'max' ? String(value) + '+' : value
+})
 watchEffect(() => {
   const data = snapshot.value
   const day = status.currentStatusReady && status.status?.ranchClaimedGiftDay
@@ -71,11 +67,11 @@ const giftReady = computed(() => snapshot.value?.mallGift?.status === 'ready')
 const connected = computed(() => !!(snapshot.value && !ranch.error))
 
 const metrics = computed(() => [
-  { key: 'grass', label: '牧草库存', value: connected.value ? String(grass.value) : '—', icon: 'i-fas-seedling', tone: 'text-[var(--ui-success)]' },
-  { key: 'produce', label: '可生产', value: connected.value ? String(producers.value) : '—', icon: 'i-fas-egg', tone: 'text-[var(--ui-blue)]' },
-  { key: 'harvest', label: '可收获', value: connected.value ? String(harvests.value) : '—', icon: 'i-fas-box-open', tone: 'text-[var(--ui-blue)]' },
-  { key: 'clean', label: '待清理', value: connected.value ? String(hazards.value) : '—', icon: 'i-fas-broom', tone: 'text-[var(--ui-danger)]' },
-  { key: 'task', label: '任务可领', value: connected.value && snapshot.value?.tasksState === 'known' ? String(claimable.value) : '—', icon: 'i-fas-clipboard-check', tone: 'text-[var(--ui-violet)]' },
+  { key: 'grass', label: '牧草库存', value: connected.value ? String(grass.value) : '—', icon: 'i-fas-seedling', tone: 'text-emerald-500' },
+  { key: 'produce', label: '可生产', value: connected.value ? String(producers.value) : '—', icon: 'i-fas-egg', tone: 'text-sky-500' },
+  { key: 'harvest', label: '可收获', value: connected.value ? String(harvests.value) : '—', icon: 'i-fas-box-open', tone: 'text-indigo-500' },
+  { key: 'clean', label: '待清理', value: connected.value ? String(hazards.value) : '—', icon: 'i-fas-broom', tone: 'text-rose-500' },
+  { key: 'task', label: '任务可领', value: connected.value && snapshot.value?.tasksState === 'known' ? String(claimable.value) : '—', icon: 'i-fas-clipboard-check', tone: 'text-violet-500' },
 ])
 
 function refresh() {
@@ -100,12 +96,7 @@ function refresh() {
           <button type="button" class="farm-action primary" :aria-busy="ranch.loading" :disabled="!currentAccountId || ranch.loading || ranch.operating" @click="refresh">
             <span class="i-carbon-renew" />{{ ranch.loading ? '同步中' : '刷新牧场' }}
           </button>
-          <!-- evolution 的 `views/Ranch.vue:96` 跳 `/activity?panel=dog`，由 `Activity.vue` 里的
-               `GameUpdatePanel` 读 `$route.query.panel === 'dog'` 展开守卫犬区。本地既没有
-               `GameUpdatePanel.vue`，`ActivityCenter.vue` 也不读 `route.query`，照抄会变成死链。
-               本地的守卫犬状态与喂食补给实际落在宠物小屋页（守护剩余时长 + 喂食补给 + 同气连枝礼包），
-               这里改为直达 `/pet?section=feed`，由 `Pet.vue` 读 section 滚动到喂食补给区。 -->
-          <RouterLink :to="{ path: '/pet', query: { section: 'feed' } }" class="farm-action">
+          <RouterLink :to="{ path: '/activity', query: { panel: 'dog' } }" class="farm-action">
             <span class="i-fas-dog" />守卫犬与喂食
           </RouterLink>
           <RouterLink to="/personal" class="farm-action">
@@ -118,34 +109,34 @@ function refresh() {
       </template>
     </div>
 
-    <div v-if="!currentAccountId" class="rounded-xl bg-[var(--surface-1)] p-10 text-center text-sm text-[var(--muted-text)] shadow-sm">
+    <div v-if="!currentAccountId" class="rounded-xl bg-white p-10 text-center text-sm text-gray-500 shadow-sm dark:bg-gray-800">
       请先选择账号，再查看牧场数据。
     </div>
     <template v-else>
       <section class="ui-card min-w-0 rounded-2xl p-4 lg:p-5" aria-label="牧场生产情况">
         <div class="ranch-metrics">
           <article v-for="item in metrics" :key="item.key" class="min-w-0">
-            <div class="flex items-center justify-between text-xs text-[var(--muted-text)]">
+            <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
               <span>{{ item.label }}</span>
               <span :class="[item.icon, item.tone]" />
             </div>
-            <div class="[overflow-wrap:anywhere] mt-1.5 text-xl tabular-nums font-bold">
+            <div class="[overflow-wrap:anywhere] mt-1.5 text-xl font-bold tabular-nums">
               {{ item.value }}
             </div>
           </article>
         </div>
 
         <div class="ranch-meta mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 pt-3">
-          <div class="flex items-center gap-2 text-sm text-[var(--muted-text)]">
-            <span class="i-fas-horse text-[var(--ui-success)]" />
+          <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+            <span class="i-fas-horse text-emerald-500" />
             幼崽库存 <strong class="tabular-nums">{{ connected ? cubTotal : '—' }}</strong>
           </div>
-          <div class="flex items-center gap-2 text-sm text-[var(--muted-text)]">
-            <span class="i-fas-shopping-basket text-[var(--ui-warning)]" />
+          <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+            <span class="i-fas-shopping-basket text-amber-500" />
             可出售批次 <strong class="tabular-nums">{{ connected ? saleBatches : '—' }}</strong>
           </div>
-          <div class="flex items-center gap-2 text-sm text-[var(--muted-text)]">
-            <span class="i-fas-gift text-[var(--ui-danger)]" />
+          <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+            <span class="i-fas-gift text-rose-500" />
             每日礼包
             <button type="button" class="gift-link" :class="{ ready: giftReady }" :disabled="ranch.loading || ranch.operating || ranch.preparing || ranch.acknowledging" @click="panel?.refresh('mallGift')">
               {{ ranch.mallGiftLabel }}
@@ -164,14 +155,6 @@ function refresh() {
   min-width: 0;
   container: ranch-page / inline-size;
 }
-
-/* 牧场页头是 evolution 一比一组件，只在外层加游戏化外框。 */
-.ranch-page :deep(.farm-header) {
-  border: var(--game-stroke-width) solid var(--game-stroke);
-  border-radius: var(--ui-radius-card);
-  box-shadow: var(--game-press-shadow-sm);
-}
-
 .ranch-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -193,9 +176,8 @@ function refresh() {
   background: var(--surface-3);
 }
 .gift-link.ready {
-  /* 状态色走 danger 令牌，深浅模式都能读 */
-  color: var(--ui-danger);
-  background: var(--ui-danger-soft);
+  color: #b33750;
+  background: #ffe3e8;
 }
 .gift-link:hover {
   text-decoration: underline;
