@@ -15,10 +15,10 @@ import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import { useGamePanel } from '@/composables/useGamePanel'
 import { formatDuration } from '@/utils/duration'
 
-interface Supply { id: number, name: string, count: number }
-interface FoodCatalogEntry { id: number, name: string, goldSupply: boolean }
+interface Supply { id: number, name: string, count: number, image?: string }
+interface FoodCatalogEntry { id: number, name: string, goldSupply: boolean, image?: string }
 interface Food extends Supply, FoodCatalogEntry { destination: string, unlocked: boolean, order?: { goods: number, price: number, remaining: number } | null }
-interface Dog { id: number, name: string, skill: string, state: 'idle' | 'rest' | 'guard' | 'away' | 'unknown', rest: number }
+interface Dog { id: number, name: string, skill: string, state: 'idle' | 'rest' | 'guard' | 'away' | 'unknown', rest: number, image?: string }
 interface Reward { name: string, count: string }
 interface DiaryReceipt { ref: string, kind: 'letter' | 'settle', at: number, rewards: Reward[] }
 interface DiaryPage { entries: Diary[], otherReceipts?: DiaryReceipt[], notice?: string, next?: string }
@@ -131,6 +131,13 @@ const { data, busy, error, message, request } = useGamePanel<Panel>(props.accoun
 const state = computed(() => data.value?.travel)
 const foodCatalog = computed(() => state.value?.foods ?? data.value?.foodCatalog ?? [])
 const goldFoods = computed(() => foodCatalog.value.filter(row => row.goldSupply))
+
+// 宠物游历图标素材（/activity-assets/chuanshu/…）。后端下发 icon 资源名，前端拼成图片地址。
+const TRAVEL_ASSET_BASE = '/activity-assets/chuanshu'
+function travelIcon(kind: 'petTravelIcon' | 'petTravelDogIcon', name?: string): string {
+  const n = String(name || '').trim()
+  return n ? `${TRAVEL_ASSET_BASE}/${kind}/${n}.png` : ''
+}
 const tabs = [
   { key: 'trip', label: '行程与行囊', icon: 'i-carbon-map' },
   { key: 'party', label: '好友同游', icon: 'i-carbon-user-multiple' },
@@ -935,6 +942,7 @@ defineExpose({ refresh, busy })
         </div>
         <div class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
           <article v-for="row in state.dogs" :key="row.id" class="pet-slot" :class="{ 'pet-guard': row.state === 'guard' }">
+            <img v-if="row.image" :src="travelIcon('petTravelDogIcon', row.image)" alt="" loading="lazy" class="mx-auto mb-2 h-12 w-12 object-contain">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-1">
               <span class="pet-mark" :class="row.state === 'guard' ? 'i-carbon-security' : row.state === 'away' ? 'i-carbon-map' : 'i-fas-paw'" />
               <span class="text-xs font-semibold">{{ dogStatus(row) }}</span>
@@ -1112,6 +1120,7 @@ defineExpose({ refresh, busy })
                 v-for="row in state.dogs" :key="row.id" class="dog-choice flex flex-col items-start gap-1 p-3 text-left"
                 :aria-pressed="row.id === dogId && state.stage === 'home'" :disabled="busy || row.state !== 'idle' || !state.canStart" @click="dogId = row.id"
               >
+                <img v-if="row.image" :src="travelIcon('petTravelDogIcon', row.image)" alt="" loading="lazy" class="h-8 w-8 object-contain">
                 <span class="flex flex-wrap items-center gap-2 text-sm font-semibold">
                   <span class="i-fas-paw" :class="row.state === 'idle' ? 'text-amber-500' : 'text-slate-400'" />
                   {{ row.name }}
@@ -1138,6 +1147,7 @@ defineExpose({ refresh, busy })
             </h3>
             <div class="grid grid-cols-[minmax(0,1fr)_5rem] gap-2.5">
               <label>食物
+                <img v-if="food?.image" :src="travelIcon('petTravelIcon', food.image)" alt="" loading="lazy" class="mb-1 h-7 w-7 object-contain">
                 <select v-model="foodId" :disabled="busy">
                   <option v-for="row in state.foods" :key="row.id" :value="row.id" :disabled="!row.unlocked">{{ row.name }} × {{ row.count }} · {{ row.unlocked ? row.destination : '未解锁' }}</option>
                 </select>
@@ -1146,6 +1156,7 @@ defineExpose({ refresh, busy })
                 <select v-model="count" :disabled="busy"><option v-for="n in 9" :key="n" :value="n">{{ n }}</option></select>
               </label>
               <label class="col-span-2">玩具
+                <img v-if="toy?.image" :src="travelIcon('petTravelIcon', toy.image)" alt="" loading="lazy" class="mb-1 h-7 w-7 object-contain">
                 <select v-model="toyId" :disabled="busy">
                   <option :value="0">不带玩具</option>
                   <option v-for="row in state.toys" :key="row.id" :value="row.id" :disabled="!row.count">{{ row.name }} × {{ row.count }}</option>
@@ -1601,6 +1612,7 @@ defineExpose({ refresh, busy })
               </label>
               <ol class="space-y-2">
                 <li v-for="(id, index) in policy.foodPriority" :key="id" class="flex flex-wrap items-center gap-2 text-sm">
+                  <img v-if="foodCatalog.find(f => f.id === id)?.image" :src="travelIcon('petTravelIcon', foodCatalog.find(f => f.id === id)?.image)" alt="" loading="lazy" class="h-6 w-6 object-contain">
                   <span>{{ index + 1 }}. {{ foodNames([id]) }} · {{ stockStatus(id) }}</span>
                   <BaseButton :disabled="index === 0" :aria-label="`上移${foodNames([id])}`" @click="moveFood(index, -1)">
                     上移
@@ -1625,6 +1637,7 @@ defineExpose({ refresh, busy })
             <div class="food-options">
               <label v-for="row in goldFoods" :key="row.id" class="food-check">
                 <input type="checkbox" :aria-label="`补购${row.name}`" :checked="policy.buyFoodIds?.includes(row.id) ?? true" @change="toggleGoldFood(row.id)">
+                <img v-if="row.image" :src="travelIcon('petTravelIcon', row.image)" alt="" loading="lazy" class="h-5 w-5 object-contain">
                 {{ row.name }} · {{ stockStatus(row.id) }}
                 <span v-if="state && !state.foods.find(food => food.id === row.id)?.order" class="travel-hint">· 暂无有效报价</span>
               </label>

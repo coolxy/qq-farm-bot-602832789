@@ -371,7 +371,9 @@ watch(() => filter.keyword, () => {
 interface ActiveFilterChip { key: keyof typeof filter, label: string }
 const activeFilterChips = computed<ActiveFilterChip[]>(() => {
   const chips: ActiveFilterChip[] = []
-  if (filter.module)
+  // 默认模块（如仪表盘农场页传 farm）是隐式过滤，不显示成「筛选中 模块：农场 ×」芯片，
+  // 避免默认打开就出现一条无法理解的筛选条；用户手动切到别的模块时仍会出现芯片便于清除。
+  if (filter.module && filter.module !== props.defaultModule)
     chips.push({ key: 'module', label: `模块：${modules.find(m => m.value === filter.module)?.label || filter.module}` })
   if (filter.submodule)
     chips.push({ key: 'submodule', label: `子模块：${submoduleOptions.value.find(s => s.value === filter.submodule)?.label || filter.submodule}` })
