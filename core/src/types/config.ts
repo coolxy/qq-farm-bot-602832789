@@ -96,6 +96,10 @@ export interface AutomationConfig extends RanchAutomationConfig {
    * 但同种道具同时在场上限为 1，不清理就无法继续放置。
    */
   skip_auto_social_cleanup: boolean;
+  /** 巡田自动清理自家放置道具（小兔子/发疯大葱/青蛙等）。默认开启以保持既有行为。 */
+  farm_clear_props: boolean;
+  /** 巡田自动点燃自家烟花（点燃后移除，可拿经验）。默认开启以保持既有行为。 */
+  farm_light_fireworks: boolean;
   show_manual_fertilizer: boolean;
   // 以薯换福：领种子 / 分享 / 自动按好友收购价卖薯，数值项控制比价频率与分摊风险。
   // 开关只为对齐上游：上游只有这 4 个子开关（任一为真即视为启用），没有总开关、

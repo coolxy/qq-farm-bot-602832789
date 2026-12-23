@@ -1044,6 +1044,8 @@ function cancel() {
                       v-model="automation.automation.skip_auto_social_cleanup"
                       label="巡田时保留农场放置道具"
                     />
+                    <BaseSwitch v-model="automation.automation.farm_clear_props" label="巡田时清理自家小兔子和发疯大葱" />
+                    <BaseSwitch v-model="automation.automation.farm_light_fireworks" label="巡田时点燃自家烟花（点燃后移除）" />
                   </div>
                   <p class="mt-2 text-xs text-[var(--muted-text)]">
                     自动购买关闭时，下面勾选的货币不会生效；「保留农场放置道具」开启后，巡田清理不会移除自己农场上摆放的道具（烟花、兔子、大葱、青蛙等）。

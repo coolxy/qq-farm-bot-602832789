@@ -105,6 +105,8 @@ export interface AutomationConfig {
   skip_own_weed_bug?: boolean
   /** 巡田时跳过清理农场里已放置的互动道具（烟花/兔子/大葱），留给农场主手动点燃。 */
   skip_auto_social_cleanup?: boolean
+  farm_clear_props?: boolean
+  farm_light_fireworks?: boolean
   show_manual_fertilizer?: boolean
   // 宠物（自动喂狗粮）
   pet_feed_dog_food?: boolean

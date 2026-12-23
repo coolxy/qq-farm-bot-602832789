@@ -312,7 +312,15 @@ async function runFarmOperation(
     // 于是刚放上去的烟花下一轮就被清掉，农场页也看不到待清理项。
     // 打开 skip_auto_social_cleanup 后自动模式不再清理，留给农场主手动点燃；手动「一键务农」不受影响。
     const skipAutoSocialCleanup = opType === 'all' && isAutomationOn('skip_auto_social_cleanup');
-    const socialEventItemIds: number[] = skipAutoSocialCleanup ? [] : getCleanableFarmSocialEventItemIds(landsReply);
+    // 「分开授权」：烟花(6001/6002) 受 farm_light_fireworks 控制，其余放置道具受 farm_clear_props 控制。
+    // 仅在自动巡田的 all 操作上应用；手动操作保持原样。默认两开关均开，行为与之前一致。
+    const FARM_FIREWORK_ITEM_IDS = new Set([6001, 6002]);
+    let socialEventItemIds: number[] = skipAutoSocialCleanup ? [] : getCleanableFarmSocialEventItemIds(landsReply);
+    if (opType === 'all' && socialEventItemIds.length > 0) {
+        const clearProps = isAutomationOn('farm_clear_props');
+        const lightFireworks = isAutomationOn('farm_light_fireworks');
+        socialEventItemIds = socialEventItemIds.filter(id => (FARM_FIREWORK_ITEM_IDS.has(id) ? lightFireworks : clearProps));
+    }
     const hasTargetLandId = targetLandIdInput !== null
         && targetLandIdInput !== undefined
         && String(targetLandIdInput).trim() !== '';
