@@ -411,6 +411,7 @@ function buildSocial(dto: any, state: any, owner: string, now: number, quietHour
         return {
             ref: `join:${String(row.uid)}`,
             name: cleanName(row.nickname),
+            avatar: String(row.avatar || ''),
             count,
             ends,
             available: !reason,
@@ -427,6 +428,7 @@ function buildSocial(dto: any, state: any, owner: string, now: number, quietHour
             key: contactKey(owner, uid),
             ref: uid,
             name: cleanName(row.nickname),
+            avatar: String(row.avatar || ''),
             level: Number(row.level) || 0,
             stateName,
             available: Number(row.state) === 1 && row.pending !== true && inviteOpen && until > now + 15,
