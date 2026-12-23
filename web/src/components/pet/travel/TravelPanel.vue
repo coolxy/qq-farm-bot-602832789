@@ -14,9 +14,9 @@ import TravelParty from './TravelParty.vue'
 import TravelPostcards from './TravelPostcards.vue'
 import TravelRewards from './TravelRewards.vue'
 
-interface Supply { id: number, name: string, count: number }
+interface Supply { id: number, name: string, count: number, image?: string }
 interface Food extends Supply { destination: string, unlocked: boolean, order?: { goods: number, price: number, remaining: number } }
-interface Dog { id: number, name: string, skill: string, state: 'idle' | 'rest' | 'guard' | 'away' | 'unknown', rest: number }
+interface Dog { id: number, name: string, skill: string, state: 'idle' | 'rest' | 'guard' | 'away' | 'unknown', rest: number, image?: string }
 interface Reward { name: string, count: string }
 interface Diary {
   title: string
@@ -139,6 +139,12 @@ let timer: ReturnType<typeof setInterval> | undefined
 const dog = computed(() => state.value?.dogs.find(row => row.id === dogId.value))
 const food = computed(() => state.value?.foods.find(row => row.id === foodId.value))
 const toy = computed(() => state.value?.toys.find(row => row.id === toyId.value))
+
+const TRAVEL_ASSET_BASE = '/activity-assets/chuanshu'
+function travelIcon(kind: 'petTravelIcon' | 'petTravelDogIcon', name?: string): string {
+  const n = String(name || '').trim()
+  return n ? `${TRAVEL_ASSET_BASE}/${kind}/${n}.png` : ''
+}
 const startReady = computed(() => !stale.value && state.value?.canStart && dog.value?.state === 'idle' && food.value
   && food.value.unlocked && count.value <= food.value.count && (!toyId.value || (toy.value?.count || 0) > 0))
 const now = computed(() => (state.value?.now || 0) + Math.max(0, Math.floor((clock.value - synced.value) / 1000)))
@@ -693,6 +699,7 @@ defineExpose({ refresh, busy })
                 v-for="row in state.dogs" :key="row.id" class="dog-choice flex flex-col items-start gap-1 p-3 text-left"
                 :aria-pressed="row.id === dogId && state.stage === 'home'" :disabled="busy || row.state !== 'idle' || !state.canStart" @click="dogId = row.id"
               >
+                <img v-if="row.image" :src="travelIcon('petTravelDogIcon', row.image)" alt="" loading="lazy" class="h-8 w-8 object-contain">
                 <span class="flex flex-wrap items-center gap-2 text-sm font-semibold">
                   <span class="i-fas-paw" :class="row.state === 'idle' ? 'text-amber-500' : 'text-slate-400'" />
                   {{ row.name }}
@@ -719,6 +726,7 @@ defineExpose({ refresh, busy })
             </h3>
             <div class="grid grid-cols-[minmax(0,1fr)_5rem] gap-2.5">
               <label>食物
+                <img v-if="food?.image" :src="travelIcon('petTravelIcon', food.image)" alt="" loading="lazy" class="mb-1 h-7 w-7 object-contain">
                 <select v-model="foodId" :disabled="busy">
                   <option v-for="row in state.foods" :key="row.id" :value="row.id" :disabled="!row.unlocked">{{ row.name }} × {{ row.count }} · {{ row.unlocked ? row.destination : '未解锁' }}</option>
                 </select>
@@ -727,6 +735,7 @@ defineExpose({ refresh, busy })
                 <select v-model="count" :disabled="busy"><option v-for="n in 9" :key="n" :value="n">{{ n }}</option></select>
               </label>
               <label class="col-span-2">玩具
+                <img v-if="toy?.image" :src="travelIcon('petTravelIcon', toy.image)" alt="" loading="lazy" class="mb-1 h-7 w-7 object-contain">
                 <select v-model="toyId" :disabled="busy">
                   <option :value="0">不带玩具</option>
                   <option v-for="row in state.toys" :key="row.id" :value="row.id" :disabled="!row.count">{{ row.name }} × {{ row.count }}</option>

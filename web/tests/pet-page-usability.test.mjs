@@ -30,6 +30,33 @@ function normalizeTemplateSource(source) {
     .trim()
 }
 
+// 本地面板在 evolution 基础上新增了 /activity-assets 取图（<img> 行、image?/avatar? 字段、travelIcon 助手）。
+// 比对 E 源前把这些“新增取图”归一去掉，守卫仍校验其余结构逐字一致。
+function stripTravelImageExtras(source) {
+  const out = []
+  let inHelper = false
+  for (const line of source.replace(/\r\n/g, '\n').split('\n')) {
+    const t = line.trim()
+    if (t.startsWith('<img'))
+      continue
+    if (t === 'image?: string' || t === 'avatar?: string')
+      continue
+    if (/^const TRAVEL_ASSET_BASE = /.test(t))
+      continue
+    if (/^function travelIcon\(/.test(t)) {
+      inHelper = true
+      continue
+    }
+    if (inHelper) {
+      if (t === '}')
+        inHelper = false
+      continue
+    }
+    out.push(line.replace(/,\s*image\?: string/g, ''))
+  }
+  return out.join('\n')
+}
+
 // 上游 PR #125 重写的是 components/PetPanel.vue，本地在 4dacc149 里刻意删掉了它，
 // 改用自研的 views/Pet.vue（带资本模式页签）。这里锁住这个决策，避免下次同步误把旧组件捡回来。
 test('本地宠物页仍是 views/Pet.vue，不重新引入上游 PetPanel.vue', () => {
@@ -138,23 +165,29 @@ test('游历新版面一比一复刻 evolution：六页签 + 托管设置 + 面�
   assert.doesNotMatch(evolutionTravelPanel, /ChuanshuMemoryTab|useTravelStore|useCollectionsStore/, '游历页不再内嵌藏品 / 旧 404 面板 store')
 })
 
-test('游历主体与子组件和 evolution 源文件一致（仅组件相对路径适配）', () => {
-  // E 版只用于观察对比，锁到本地移植对应的上游提交后再做逐字校验。
+test('游历主体与子组件和 evolution 源文件一致（仅组件相对路径适配 + 本地新增取图）', () => {
+  // E 版只用于观察对比；本地在 E 基础上新增了 /activity-assets 取图，用 stripTravelImageExtras 归一后再比对。
   const referencePanel = evolutionActivityAt('PetTravelPanel.vue')
   if (referencePanel) {
-    const reference = referencePanel
-    assert.equal(normalizeTemplateSource(evolutionTravelPanel), normalizeTemplateSource(reference), 'TravelPanel 正文必须与 evolution 一致（仅允许本地格式化差异）')
+    assert.equal(
+      normalizeTemplateSource(stripTravelImageExtras(evolutionTravelPanel)),
+      normalizeTemplateSource(stripTravelImageExtras(referencePanel)),
+      'TravelPanel 正文须与 evolution 一致（除本地新增取图）',
+    )
   }
   const referenceAtlas = evolutionActivityAt('TravelAtlas.vue')
   if (referenceAtlas) {
-    const reference = referenceAtlas
-    assert.equal(withoutImports(read('../src/components/pet/travel/TravelAtlas.vue')), withoutImports(reference), 'TravelAtlas 仅允许改类型 import 路径')
+    assert.equal(
+      withoutImports(stripTravelImageExtras(read('../src/components/pet/travel/TravelAtlas.vue'))),
+      withoutImports(stripTravelImageExtras(referenceAtlas)),
+      'TravelAtlas 仅允许改类型 import 路径与本地新增取图',
+    )
   }
   for (const name of ['TravelParty.vue', 'TravelPostcards.vue', 'TravelRewards.vue', 'TravelLandscape.vue']) {
     const reference = evolutionActivityAt(name)
     if (!reference)
       continue
-    assert.equal(reference.replace(/\r\n/g, '\n'), read(`../src/components/pet/travel/${name}`), `${name} 必须与锁定参考提交逐字一致`)
+    assert.equal(stripTravelImageExtras(reference), stripTravelImageExtras(read(`../src/components/pet/travel/${name}`)), `${name} 须与锁定参考提交一致（除本地新增取图）`)
   }
 })
 

@@ -17,7 +17,7 @@ interface Source {
   tiers: Tier[]
 }
 export interface TravelProgress {
-  atlas?: { id: number, name: string, visits: number | null, collected: number | null, total: number, food: number }[]
+  atlas?: { id: number, name: string, image?: string, visits: number | null, collected: number | null, total: number, food: number }[]
   skills?: { level: number, name: string, effect: string }[]
   keepsakes?: { id: number, name: string }[]
   nextExp?: number | null
