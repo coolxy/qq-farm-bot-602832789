@@ -15,6 +15,7 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.72.3 | #566 | 2026-12-23 | 完整移植 upstream li 微信登录 channels 架构（appstore/gameassist/ldplayer/registry/ws 等 10 文件）+ 登录测试迁移；service 补本地兼容层（WX_LOGIN_PROVIDER/CHANNEL、guid、fetchUserInfo） | — |
 | v3.72.2 | #565 | 2026-12-23 | 宠物小屋『宠物旅行』tab 也加图片素材（狗/食物/玩具/城市/明信片）；活动版城市/卡面改直接取 image 修复显示；更新 E 比对守卫 | — |
 | v3.72.1 | #563 | 2026-12-23 | 宠物游历后端 DTO 补 image 字段（狗/食物/玩具/城市/明信片），修复页面不显示图片素材 | — |
 | v3.72.0 | #562 | 2026-12-23 | 运行日志默认模块不再显示筛选芯片；宠物游历补狗/食物/玩具/探索地图城市图/明信片卡面图/好友同游头像图标素材 | — |
@@ -415,6 +416,13 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-23 · v3.72.3（#566） · 完整移植 li 微信登录 channels 架构
+
+- 按 upstream li 原版引入 `services/wx-login/channels/*`（appstore/gameassist/ldplayer/registry/types/http/credentials/device-identity/ws/callback-probe，共 10 文件），并以 li 版 `service.ts` 替换本地原生单文件实现。
+- 为兼容本地调用方，在 `service.ts` 补最小兼容层：`WX_LOGIN_PROVIDER`/`WX_LOGIN_CHANNEL` 导出、`WxLoginSession.guid`、`fetchUserInfo()`。
+- 登录测试迁移到 li 版（`wx-login.test.js` + `wx-login-channels.test.js` + `wx-login-ws.test.js`），并把本地“应用宝 guid 链路”守卫改为校验 li channels 等价实现。
+- 验证：core tsc 绿、core 测试 1726/0、web 测试 556/0。**登录行为需在隔离实例(3008)实机扫码验证后再切换 3007。**
 
 ### 2026-12-23 · v3.72.2（#565） · 宠物小屋「宠物旅行」也加图片素材
 

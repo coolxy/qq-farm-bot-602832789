@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 72,
-  "patch": 2,
-  "build": 565,
-  "version": "3.72.2",
-  "updatedAt": "2026-12-23T10:03:50.830Z",
+  "patch": 3,
+  "build": 566,
+  "version": "3.72.3",
+  "updatedAt": "2026-12-23T10:20:16.562Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.72.3",
+      "build": 566,
+      "date": "2026-12-23",
+      "summary": "完整移植 upstream li 微信登录 channels 架构（appstore/gameassist/ldplayer/registry/ws 等 10 文件）+ 登录测试迁移；service 补本地兼容层（WX_LOGIN_PROVIDER/CHANNEL、guid、fetchUserInfo）",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.72.2",
       "build": 565,

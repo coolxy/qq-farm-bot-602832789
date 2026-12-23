@@ -66,18 +66,15 @@ test('川蜀纪行战令由独立活动开关和调度领取，不与常驻旅�
     assert.doesNotMatch(travelAutoSrc, /automation\.travel_auto_claim_pass === true/);
 });
 
-test('应用宝 guid 注册链路：subscribe 域名、长连接注册与 evolution 版 service 都在', () => {
-    assert.match(appstoreSrc, /wss:\/\/yybadaccessuse\.3g\.qq\.com\/pcyyb\/subscribe/);
-    assert.match(appstoreSrc, /export function registerQrSession\(/);
-    assert.match(appstoreSrc, /export function assertRegistration\(/);
-    // 注册是贯穿整个扫码流程的长连接：收到 PONG 后 resolve，不主动关闭，release() 才 terminate。
-    assert.match(appstoreSrc, /socket\.once\('pong', \(\) => \{[\s\S]{0,300}resolve\(\{/);
-    assert.match(appstoreSrc, /if \(socket && socket\.readyState !== WebSocket\.CLOSED\) socket\.terminate\(\);/);
-    // service：建码前注册、poll / 回调前校验、回调结束才释放。
-    assert.match(wsSrc, /export const WX_LOGIN_PROVIDER = 'appstore';/);
-    assert.match(wsSrc, /const registration = await registerQrSession\(\);/);
-    assert.match(wsSrc, /\}\)\.finally\(\(\) => session\.registration\?\.release\(\)\);/);
-    assert.match(wsSrc, /new Map<string, string>\(\[\['guid', guid\]\]\)/);
-    // 域名勘误：HTTP 与 WS 不是同一主机，别把 use 写丢
-    assert.ok(!appstoreSrc.includes('wss://yybadaccess.3g.qq.com'));
+test('应用宝 guid 注册链路（li channels 版）：subscribe 域名、guid 注册与 service 接入都在', () => {
+    const appstoreChannel = fs.readFileSync(path.resolve(__dirname, '../src/services/wx-login/channels/appstore.ts'), 'utf8');
+    const serviceSrc = fs.readFileSync(path.resolve(__dirname, '../src/services/wx-login/service.ts'), 'utf8');
+    // subscribe 域名：wss 用 yybadaccessuse（多一个 use），HTTP 用 yybadaccess，别写混。
+    assert.match(appstoreChannel, /wss:\/\/yybadaccessuse\.3g\.qq\.com\/pcyyb\/subscribe/);
+    assert.ok(!appstoreChannel.includes('wss://yybadaccess.3g.qq.com/pcyyb'));
+    // guid 注册：PING 控制帧 {"guid","type":2}，收到 PONG 才算激活。
+    assert.match(appstoreChannel, /export async function registerAppStoreGuid\(/);
+    assert.match(appstoreChannel, /JSON\.stringify\(\{ guid, type: 2 \}\)/);
+    // service 通过渠道建码（应用宝 buildOAuth 内部注册 guid 并令 state=guid）。
+    assert.match(serviceSrc, /channel\.buildOAuth\(\)/);
 });
