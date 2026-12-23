@@ -6,10 +6,10 @@ import { isRanchMenuActive, ranchMenu } from '@/router/ranch-menu'
 import { useSceneStore } from '@/stores/scene'
 
 /**
- * 手机底部导航（Lucian UX/UI Prompt #041 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#041）。
+ * 手机底部导航（贴底平栏 + #039 滑动药丸）。
  *
- * 选中项的圆形按钮升到栏的上方，栏的顶边用径向渐变遮罩挖出一个缺口，缺口跟着选中项滑过去。
- * 入口仍按场景区分：农场取菜单里带手机标签的五项，牧场取牧场菜单。
+ * 铺满宽度、紧贴屏幕底部；选中项是 #039 的主题色实心药丸，随当前页面在各项之间滑动。
+ * 入口按场景区分：农场取带手机标签的菜单，牧场取牧场菜单。
  */
 const sceneStore = useSceneStore()
 const route = useRoute()
@@ -38,113 +38,113 @@ const items = computed(() => {
     }))
 })
 
-const rootRef = ref<HTMLElement | null>(null)
-const linkRefs = ref<(HTMLElement | null)[]>([])
-/** 缺口与圆形按钮的横坐标（px）。 */
-const notchX = ref(0)
+const innerRef = ref<HTMLElement | null>(null)
+const highlight = ref<Record<string, string>>({
+  width: '0px',
+  height: '0px',
+  top: '0px',
+  transform: 'translateX(0px)',
+  opacity: '0',
+})
 
-const activeIndex = computed(() => items.value.findIndex(item => item.active))
-
-function setLinkRef(el: unknown, index: number) {
-  linkRefs.value[index] = (el as HTMLElement | null) ?? null
+/** 把药丸对齐到当前选中项：读它的真实尺寸与位置，窗口缩放 / 切场景都会重算。 */
+function layoutHighlight() {
+  const inner = innerRef.value
+  if (!inner)
+    return
+  const tab = inner.querySelector<HTMLElement>('.notched-tabbar__tab.is-active')
+  if (!tab || tab.offsetWidth === 0) {
+    highlight.value = { ...highlight.value, opacity: '0' }
+    return
+  }
+  const innerRect = inner.getBoundingClientRect()
+  const tabRect = tab.getBoundingClientRect()
+  const insetX = 2
+  const insetY = 2
+  highlight.value = {
+    width: `${Math.max(0, tabRect.width - insetX * 2)}px`,
+    height: `${Math.max(0, tabRect.height - insetY * 2)}px`,
+    top: `${tabRect.top - innerRect.top + insetY}px`,
+    transform: `translateX(${tabRect.left - innerRect.left + insetX}px)`,
+    opacity: '1',
+  }
 }
 
-/** 把缺口对到当前选中项的中心：读它的 offsetLeft 与宽度。 */
-function measure() {
-  const el = linkRefs.value[activeIndex.value]
-  if (!el)
-    return
-  notchX.value = el.offsetLeft + el.offsetWidth / 2
-}
+let resizeObserver: ResizeObserver | undefined
 
-watch(activeIndex, () => nextTick(measure))
-watch(items, () => nextTick(measure))
+onMounted(() => {
+  nextTick(layoutHighlight)
+  if (typeof ResizeObserver !== 'undefined' && innerRef.value) {
+    resizeObserver = new ResizeObserver(() => layoutHighlight())
+    resizeObserver.observe(innerRef.value)
+  }
+})
 
-let observer: ResizeObserver | null = null
+onBeforeUnmount(() => resizeObserver?.disconnect())
 
-onMounted(() => nextTick(() => {
-  measure()
-  if (typeof ResizeObserver === 'undefined' || !rootRef.value)
-    return
-  observer = new ResizeObserver(() => measure())
-  observer.observe(rootRef.value)
-}))
-
-onBeforeUnmount(() => observer?.disconnect())
+watch(
+  () => [route.path, sceneStore.scene],
+  () => nextTick(layoutHighlight),
+)
 </script>
 
 <template>
-  <nav
-    ref="rootRef"
-    class="notched-tabbar"
-    aria-label="快捷导航"
-    :style="{ '--notch-x': `${notchX}px` }"
-  >
-    <span class="notched-tabbar__shadow" aria-hidden="true" />
-    <span class="notched-tabbar__bar" aria-hidden="true" />
-    <span class="notched-tabbar__bubble" aria-hidden="true" />
-    <ul class="notched-tabbar__tabs">
-      <li v-for="(item, index) in items" :key="item.key">
-        <RouterLink
-          :ref="el => setLinkRef(el, index)"
-          :to="item.to"
-          class="notched-tabbar__tab"
-          :class="{ 'is-active': item.active }"
-          :aria-current="item.active ? 'page' : undefined"
-        >
-          <span class="notched-tabbar__ic" aria-hidden="true"><span :class="item.icon" /></span>
-          <span class="notched-tabbar__lab">{{ item.label }}</span>
-        </RouterLink>
-      </li>
-    </ul>
+  <nav class="notched-tabbar" aria-label="快捷导航">
+    <div ref="innerRef" class="notched-tabbar__inner">
+      <span class="notched-tabbar__hl" aria-hidden="true" :style="highlight" />
+      <ul class="notched-tabbar__tabs">
+        <li v-for="item in items" :key="item.key">
+          <RouterLink
+            :to="item.to"
+            class="notched-tabbar__tab"
+            :class="{ 'is-active': item.active }"
+            :aria-current="item.active ? 'page' : undefined"
+          >
+            <span class="notched-tabbar__ic" aria-hidden="true"><span :class="item.icon" /></span>
+            <span class="notched-tabbar__lab">{{ item.label }}</span>
+          </RouterLink>
+        </li>
+      </ul>
+    </div>
   </nav>
 </template>
 
 <style scoped>
 .notched-tabbar {
-  --notch-x: 34px;
-  position: relative;
   flex-shrink: 0;
-  height: 84px;
-  margin: 0 12px calc(12px + env(safe-area-inset-bottom));
+  width: 100%;
+  margin: 0;
+  padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--surface-border);
+  background: var(--surface-1);
 }
-.notched-tabbar__shadow {
+.notched-tabbar__inner {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+.notched-tabbar__hl {
   position: absolute;
-  inset: 0;
-  border-radius: 28px;
-  box-shadow: 0 24px 40px -24px rgba(31, 45, 90, 0.3);
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--theme-primary);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--theme-primary) 70%, transparent);
+  transition:
+    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    height 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.25s ease;
   pointer-events: none;
 }
-.notched-tabbar__bar {
-  position: absolute;
-  inset: 0;
-  border-radius: 28px;
-  background: var(--surface-1);
-  box-shadow: 0 0 0 1px var(--surface-border);
-  -webkit-mask: radial-gradient(circle 42px at var(--notch-x) -4px, transparent 96%, #000 100%);
-  mask: radial-gradient(circle 42px at var(--notch-x) -4px, transparent 96%, #000 100%);
-}
-.notched-tabbar__bubble {
-  position: absolute;
-  left: var(--notch-x);
-  top: -35px;
-  width: 62px;
-  height: 62px;
-  margin-left: -31px;
-  border-radius: 50%;
-  /* 实色强调，不再用渐变和彩色投影 */
-  background: var(--theme-primary);
-  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.35);
-  transition:
-    left 0.5s cubic-bezier(0.34, 1.45, 0.64, 1),
-    box-shadow 0.3s;
-}
 .notched-tabbar__tabs {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  z-index: 1;
   display: flex;
+  width: 100%;
   margin: 0;
-  padding: 0 14px;
+  padding: 0;
+  gap: 2px;
   list-style: none;
 }
 .notched-tabbar__tabs > li {
@@ -153,67 +153,45 @@ onBeforeUnmount(() => observer?.disconnect())
   min-width: 0;
 }
 .notched-tabbar__tab {
-  position: relative;
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-width: 0;
-  text-decoration: none;
+  min-height: 46px;
+  padding: 4px 2px;
+  border-radius: 999px;
   color: var(--ui-subtle);
+  font-size: 11px;
+  text-decoration: none;
+  transition: color 0.3s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .notched-tabbar__tab:focus-visible {
   outline: 2px solid var(--theme-primary);
-  outline-offset: -6px;
-  border-radius: 18px;
+  outline-offset: -2px;
+  border-radius: 999px;
 }
 .notched-tabbar__ic {
-  position: absolute;
-  left: 50%;
-  top: 22px;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  margin-left: -13px;
-  font-size: 24px;
+  width: 22px;
+  height: 22px;
+  font-size: 22px;
   line-height: 1;
-  transition:
-    transform 0.55s cubic-bezier(0.34, 1.45, 0.64, 1),
-    color 0.3s;
 }
 .notched-tabbar__lab {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 12px;
+  max-width: 100%;
   overflow: hidden;
-  color: var(--theme-text);
-  font-size: var(--text-caption, 12px);
-  font-weight: 700;
-  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0;
-  transform: translateY(6px);
-  transition:
-    opacity 0.3s,
-    transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
 }
-.notched-tabbar__tab:hover .notched-tabbar__ic {
-  color: var(--theme-text);
-}
-.notched-tabbar__tab.is-active .notched-tabbar__ic {
-  color: var(--theme-on-gradient, #fff);
-  transform: translateY(-39px);
-}
-.notched-tabbar__tab.is-active .notched-tabbar__lab {
-  opacity: 1;
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .notched-tabbar__bubble,
-  .notched-tabbar__ic,
-  .notched-tabbar__lab {
-    transition: none;
-  }
+.notched-tabbar__tab.is-active {
+  color: #fff;
 }
 </style>

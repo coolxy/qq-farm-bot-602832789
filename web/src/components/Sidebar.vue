@@ -535,6 +535,12 @@ watch(
   padding: 12px 8px 0;
   border-top: 1px solid var(--surface-border);
 }
+/* 移动端是抽屉模式：抽屉收起时这个折叠箭头只会从侧栏右侧探出，成了多余的悬浮小圆点，隐藏掉。 */
+@media (max-width: 1023px) {
+  .farm-nav-toggle {
+    display: none;
+  }
+}
 @media (min-width: 1024px) {
   .farm-sidebar {
     position: relative;

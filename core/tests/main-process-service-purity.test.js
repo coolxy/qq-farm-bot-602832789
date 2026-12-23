@@ -58,6 +58,8 @@ const ALLOWED_SPECIFIERS = {
     '../services/wx-credential': '微信凭证续期，走 HTTP 换码，不碰游戏 WS',
     '../services/qq-credential': 'QQ 凭证重签，同上',
     '../config/gameConfig': 'loadConfigs() 重读配置表，纯 fs',
+    '../services/ranch/policy': '牧场槽位策略的正/反投影纯函数，顶层只 import gameConfig 的 JSON 配置，不碰游戏连接层',
+    '../services/activity-center/pet-travel-policy': '宠物游历托管策略的正/反投影纯函数，顶层只用 node:crypto，不碰游戏连接层',
 };
 
 /** 已废弃的直调写法：出现过即红（防止有人改回去）。 */

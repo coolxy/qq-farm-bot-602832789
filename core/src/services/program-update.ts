@@ -614,6 +614,16 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
      *   - **根本没有 git**（容器 / 打包）：用版本号比较出 `available` / `current`，
      *     装不装得成由 `canInstall`（执行器回答：助手在不在）决定。
      */
+    /** 「这套部署能不能在面板里一键装」——问执行器（容器看更新助手，源码看 git）。 */
+    function canInstallNow(): boolean {
+        try {
+            return options.canInstall ? Boolean(options.canInstall()) : false;
+        }
+        catch {
+            return false;
+        }
+    }
+
     async function check(): Promise<ProgramUpdateState> {
         let trusted = false;
         let untrustedReason = '';
@@ -664,6 +674,11 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
                         phase = 'available';
                     else if (same)
                         phase = 'current';
+                    // 容器/打包部署读不到远端版本号（出网受限），但挂了宿主机更新助手：
+                    // 无法在线核验是否有新版本，助手却能 git pull 后再判定。给「可安装」的
+                    // available，否则这类部署会永久卡在 manual，一键更新形同虚设。
+                    else if (canInstallNow())
+                        phase = 'available';
                 }
                 else if (same) {
                     // 来源不可信但版本一致：告知「已是最新」，比说「只能手动」准确。
@@ -683,14 +698,17 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
                 return state;
             }
             catch (error: any) {
+                // 读不到官方发布版本（断网 / 仓库没发 Release）。容器/打包部署若挂了宿主机
+                // 更新助手，仍应允许「安装」——由助手 git pull 后再判定有无更新。
+                const fallbackAvailable = noGit && canInstallNow();
                 const state = writeState({
                     ...readState(),
-                    phase: 'manual',
+                    phase: fallbackAvailable ? 'available' : 'manual',
                     runId: '',
                     currentCommit: await currentCommit(),
                     targetCommit: '',
                     latestVersion: null,
-                    reason: describeFailure(untrustedReason || error?.reason),
+                    reason: fallbackAvailable ? '' : describeFailure(untrustedReason || error?.reason),
                     connectionPreserved: false,
                     releasePage: '',
                 });
@@ -878,15 +896,20 @@ function createProgramUpdateService(options: ProgramUpdateOptions) {
          * 源码部署（有 git）：提交号不同即可 —— 此时远端版本号可能读不出来，
          * 不能因此否认「有更新」。
          */
+        // 容器/打包部署：没有提交号、又读不到远端版本号，但只要宿主机更新助手可用，
+        // 就允许「安装」——由助手 git pull 后再判定是否真的需要重建。
+        const agentCanVerify = installable && !state.currentCommit && !state.targetCommit;
         const updateAvailable = state.phase === 'available'
-            && (hasNewCommit || (hasNewVersion && !sameVersion));
+            && (hasNewCommit || (hasNewVersion && !sameVersion) || agentCanVerify);
         return {
             phase: currentVersion ? state.phase : 'unavailable',
             phaseLabel: PHASE_LABELS[state.phase] || PHASE_LABELS.idle,
             currentVersion,
             latestVersion,
             updateAvailable,
-            message: messages[state.phase] || '',
+            message: (state.phase === 'available' && !latestVersion)
+                ? '已启用宿主机更新助手：点击安装将拉取最新代码，有变化时自动重建，无变化则提示已最新。'
+                : (messages[state.phase] || ''),
             updatedAt: state.updatedAt || 0,
             releasePage: state.releasePage || '',
             canUpdate: true,

@@ -15,6 +15,9 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.72.9 | #571 | 2026-12-24 | 程序更新修复 + 自动化开关反向同步 + 底部导航贴底 | — |
+| v3.72.8 | #570 | 2026-12-24 | 同步上游 li/evolution + 前端交互优化 | — |
+| v3.72.7 | #569 | 2026-12-23 | 前端优化：添加账号弹窗输入框光标行高修复；手机底部导航改为简洁贴底平栏（去蓝色半圆/缺口/图标上浮，选中项主题色高亮） | — |
 | v3.72.6 | #568 | 2026-12-23 | 回退微信扫码登录到原生 qr-registration 方案（撤销 li wx-login channels 登录） | — |
 | v3.72.5 | #567 | 2026-12-23 | 修复 Docker 生产镜像启动崩溃：core/Dockerfile 补拷 src/config 下运行时需要的 JSON/JS（UpdateCatalog.json 等）到 dist/config | — |
 | v3.72.3 | #566 | 2026-12-23 | 完整移植 upstream li 微信登录 channels 架构（appstore/gameassist/ldplayer/registry/ws 等 10 文件）+ 登录测试迁移；service 补本地兼容层（WX_LOGIN_PROVIDER/CHANNEL、guid、fetchUserInfo） | — |
@@ -418,6 +421,28 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-24 · v3.72.9（#571） · 程序更新修复 + 自动化开关反向同步 + 底部导航贴底
+
+- **程序更新（源码部署）**：工作区脏判定改为只统计已跟踪文件（`git status --porcelain -uno`），不再被未跟踪的备份 / 临时产物（`*.bak`、`*.patch`、`data-iso`、`docs/previews` 等）误判为「有未提交改动」而拒绝更新。
+- **程序更新（docker 部署）**：容器里没有 git，且容器出网到 GitHub 受限时会读不到远端版本，原来会卡死在 `manual` 阶段、一键更新按钮永远是死的。现改为：容器部署下只要**宿主机更新助手心跳可用**就允许「安装」，由助手 `git pull` 后再判定——有变化则重建镜像、无变化则提示已最新。
+- **设置页自动化开关 → 牧场 / 宠物游历面板反向同步**：新增 `applySwitchesToPolicy`、`applySwitchesToPetTravelPolicy`，设置页保存扁平 `ranch_*` / `travel_auto_*` 后回写对应槽位策略（保留额度参数；宠物侧绝不擅自打开智能托管 / 自动出发），并在 `saveSettings` 中仅在与现有投影不一致时回写，避免无关保存误改策略。
+- **移动端底部导航**：改为铺满宽度、紧贴屏幕底部（去掉悬浮间隙与圆角外壳），内部保留 #039 主题色滑动药丸。
+- 验证：core 全量测试 1831 / 0；更新相关单测 74 / 0（新增「容器出网失败但助手可用仍可安装」回归用例）。
+
+### 2026-12-23 · v3.72.8（#570） · 同步上游 li/evolution + 前端交互优化
+
+- **同步 li（muyuewang/qq-farm-bot-li，313b5d43→0b8e4abb，7 提交）**：移植牧场装扮「光环搭配建议 + 推荐组合一键替换」（新增 `web/src/utils/decor-optimizer.ts` 及其单测，`RanchDecorPanel.vue` 叠加建议区块；保留本地无逐卡收回/礼包、BaseButton 定制）；`BigFarmLevel.json` 扩到 90 级并新增等级配置测试。
+- **同步 evolution（Xb-Fishing/qq-farm-evolution，1fc229c9→0318104）**：合并 `core/src/evolution-ranch/ranch-shine.js`（巨大兔幼崽匹配、成色摘要、部分展示、礼包身份/复核，0 冲突），移植其 ranch-shine 测试（112 项）；v2.9.19 依赖 evolution 独有的 read-cache/capturePanelAccess/getGamePanelReadScope 基础设施，本项目无对应缓存层，按准则跳过。
+- **前端交互修复**：登录框聚焦只留一圈（去双环）；`BaseSelect` 触发器文字不省略、完整单行；`.game-btn` 按钮文字不换行；自动刷新秒数输入框加宽不再裁字；移动端土地详情去掉「批量操作」按钮、侧栏去掉探出的折叠箭头。
+- **底部导航**：手机端改为「悬浮圆角胶囊 + #039 主题色滑动药丸」，图标与文字等宽对齐、间距加大。
+- **宠物旅行好友同游**：`pet/travel/TravelParty.vue` 好友列表与收到的邀请补头像图片（缺失回退首字母），并扩展 `pet-page-usability` 守卫识别头像取图新增。
+- 验证：web `vue-tsc` + 构建通过、测试 565/0；core 构建通过、测试 1828/0（3 跳过）；ranch-shine 112/0、等级配置 2/0。
+
+### 2026-12-23 · v3.72.7（#569） · 前端优化：输入框光标 + 手机底部导航
+
+- 添加账号弹窗输入框光标显示不全：`BaseInput`/`BaseTextarea` 加合理 `line-height`（1.5/1.6）与主题色 `caret-color`，光标完整可见。
+- 手机底部导航改为**简洁贴底平栏**：移除 Lucian #041 的蓝色半圆/缺口遮罩/图标上浮（上浮后白色图标看不清），铺满宽度、贴底、选中项主题色高亮，图标常显清晰；同步更新设计守卫。
 
 ### 2026-12-23 · v3.72.6（#568） · 回退微信扫码登录到原生 qr-registration 方案
 

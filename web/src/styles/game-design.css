@@ -116,6 +116,8 @@
   border-radius: var(--ui-radius-control);
   box-shadow: var(--game-press-shadow);
   font-weight: 600;
+  /* 按钮文字保持单行：手机上不被挤成两行，配合省略号/完整显示由容器控制 */
+  white-space: nowrap;
   transition:
     transform var(--motion-press) ease,
     box-shadow var(--motion-press) ease,

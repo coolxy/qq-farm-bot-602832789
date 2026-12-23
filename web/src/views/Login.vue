@@ -666,11 +666,13 @@ onBeforeUnmount(() => clearInterval(ticker))
     box-shadow 0.25s;
 }
 
-.login-card :deep(.base-input:focus) {
+/* 聚焦只留一圈：压掉全局 focus-visible 的 outline 和输入框内嵌环，只保留一层柔和外环 */
+.login-card :deep(.base-input:focus),
+.login-card :deep(.base-input:focus-visible) {
+  outline: none;
   background: var(--surface-1);
-  box-shadow:
-    inset 0 0 0 1.5px var(--theme-primary),
-    0 0 0 4px color-mix(in srgb, var(--theme-primary) 12%, transparent);
+  border-color: var(--theme-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-primary) 16%, transparent);
 }
 
 .form-group.is-bad :deep(.base-input) {
