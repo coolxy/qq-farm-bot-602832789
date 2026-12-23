@@ -316,7 +316,7 @@ const moduleInfo: Record<ModuleKey, { title: string, description: string, icon: 
  * 与 `core/src/config/ranch-automation.ts` 的 key 一一对应，分组只影响展示与批量开关。
  */
 const RANCH_MODULE_SWITCHES: Record<string, string[]> = {
-  ranch_husbandry: ['ranch_harvest', 'ranch_buy', 'ranch_activate_shed', 'ranch_sell', 'ranch_clean'],
+  ranch_husbandry: ['ranch_harvest', 'ranch_buy', 'ranch_activate_shed', 'ranch_sell', 'ranch_clean', 'ranch_lab_auto', 'ranch_decor_place', 'ranch_decor_gift'],
   ranch_feed: ['ranch_grass', 'ranch_grass_buy', 'ranch_fill_cans', 'ranch_feed_normal', 'ranch_feed_organic', 'ranch_upgrade'],
   ranch_friends: ['ranch_stroke', 'ranch_friend_produce', 'ranch_friend_clean', 'ranch_friend_mosquito'],
   ranch_steal: ['ranch_friend_steal'],

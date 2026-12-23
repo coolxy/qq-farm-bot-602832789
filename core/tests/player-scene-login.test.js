@@ -1,6 +1,3 @@
-// 数据目录指向临时区：否则测试会通过真实 logger 往 core/data/logs 里追加日志。
-require('./helpers/isolate-data');
-
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -23,7 +20,15 @@ async function harness(platform) {
         '../services/ace': { startAceRuntime: () => steps.push('ace') },
         '../services/status': { updateStatusFromLogin() {} },
         './crypto-wasm': { bindUser: async () => steps.push('bind'), getEncryptedInitInfo: () => '' },
-        './utils': { toLong: Number, toNum: Number, log() {}, logWarn() {}, syncServerTime() {}, getServerTimeSec: () => 0, formatDateKeyInTimeZone: () => '1970-01-01' },
+        // network.ts 会从 './utils' 取这批工具函数；mock 必须补齐，
+        // 否则登录回调里的 applyShareInfos 会因 getServerTimeSec 缺失而抛错，
+        // 握手断在 PlayerLogin 之后（2026-12-19 修复）。
+        './utils': {
+            toLong: Number, toNum: Number, log() {}, logWarn() {}, syncServerTime() {},
+            getServerTimeSec: () => 0,
+            formatDateKeyInTimeZone: () => '1970-01-01',
+            sleep: async () => {},
+        },
     };
     const sandbox = { require: name => overrides[name] || realRequire(name), module: { exports: {} }, exports: {}, Buffer, console: { warn() {} }, process, steps };
     vm.runInNewContext(`${fs.readFileSync(file, 'utf8')}
