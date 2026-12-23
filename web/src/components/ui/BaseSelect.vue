@@ -363,9 +363,8 @@ onUnmounted(() => {
   opacity: 0.6;
 }
 .base-select__value {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .base-select__value.is-placeholder {

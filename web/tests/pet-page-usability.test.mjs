@@ -33,6 +33,12 @@ function normalizeTemplateSource(source) {
 // 本地面板在 evolution 基础上新增了 /activity-assets 取图（<img> 行、image?/avatar? 字段、travelIcon 助手）。
 // 比对 E 源前把这些“新增取图”归一去掉，守卫仍校验其余结构逐字一致。
 function stripTravelImageExtras(source) {
+  // 头像取图新增：把「overflow-hidden + <img> + <template v-else>首字母</template>」的圆形头像
+  // 还原成参考里的单行首字母 span，让“本地新增取图”不影响结构比对。
+  source = source.replace(
+    /<span ([^>]*?)>\s*<img\b[^>]*>\s*<template v-else>([\s\S]*?)<\/template>\s*<\/span>/g,
+    (_, attrs, inner) => `<span ${attrs.replace(/\soverflow-hidden\b/, '')}>${inner.trim()}</span>`,
+  )
   const out = []
   let inHelper = false
   for (const line of source.replace(/\r\n/g, '\n').split('\n')) {

@@ -5,6 +5,7 @@ import { formatDuration } from '@/utils/duration'
 
 export interface TravelOffer {
   name: string
+  avatar?: string
   count: number
   available: boolean
   reason?: string
@@ -15,6 +16,7 @@ export interface TravelOffer {
 export interface TravelContact {
   key: string
   name: string
+  avatar?: string
   stateName: string
   available: boolean
   level: number
@@ -106,6 +108,7 @@ const headline = computed(() => {
           暂无有效邀请。
         </p>
         <div v-for="offer in info.incoming" :key="offer.ref" class="mb-2 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-3 dark:bg-amber-900/20">
+          <img v-if="offer.avatar" :src="offer.avatar" alt="" referrerpolicy="no-referrer" loading="lazy" class="h-10 w-10 shrink-0 rounded-full object-cover">
           <div class="min-w-0 flex-1 basis-40">
             <h4 class="break-words font-bold">
               {{ offer.name }}
@@ -137,7 +140,10 @@ const headline = computed(() => {
       </p>
       <ul v-else class="grid gap-2 md:grid-cols-2">
         <li v-for="person in people.slice(0, visible)" :key="person.ref" class="min-w-0 flex items-center gap-3 border border-slate-200 rounded-xl p-3 dark:border-slate-600">
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teal-50 text-teal-800 font-bold dark:bg-teal-950 dark:text-teal-200">{{ Array.from(person.name)[0] }}</span>
+          <span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-teal-50 text-teal-800 font-bold dark:bg-teal-950 dark:text-teal-200">
+            <img v-if="person.avatar" :src="person.avatar" alt="" referrerpolicy="no-referrer" loading="lazy" class="h-full w-full object-cover">
+            <template v-else>{{ Array.from(person.name)[0] }}</template>
+          </span>
           <div class="min-w-0 flex-1">
             <p class="break-words font-semibold">
               {{ person.name }}

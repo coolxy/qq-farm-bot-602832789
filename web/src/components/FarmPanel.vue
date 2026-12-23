@@ -516,19 +516,6 @@ function selectAllLands() {
     .slice(0, selectionLimit.value)
 }
 
-function exitSelecting() {
-  if (selectionBusy.value)
-    return
-  selecting.value = false
-  selectedIds.value = []
-}
-
-function enterSelecting() {
-  if (selectionBusy.value)
-    return
-  selecting.value = true
-}
-
 function chooseBatchAction(action: BatchAction) {
   if (selectionBusy.value)
     return
@@ -987,9 +974,6 @@ onUnmounted(() => {
             </button>
           </div>
           <div class="farm-mobile-actions">
-            <BaseButton :variant="selecting ? 'secondary' : 'primary'" size="sm" :disabled="selectionBusy || !currentAccountRunning || !loaded || !!error" @click="selecting ? exitSelecting() : enterSelecting()">
-              {{ selecting ? '退出选择' : '批量操作' }}
-            </BaseButton>
             <NPopover v-if="!selecting" trigger="click" placement="bottom-end" :show-arrow="false">
               <template #trigger>
                 <BaseButton variant="ghost" size="sm" title="土地概况与操作" aria-label="土地概况与操作" circle>
@@ -1056,21 +1040,21 @@ onUnmounted(() => {
             <span class="i-carbon-renew" aria-hidden="true" />自动刷新
           </span>
           <BaseSwitch v-model="autoRefreshEnabled" :disabled="!currentAccountId" aria-label="自动刷新开关" />
-          <BaseInput
-            v-if="autoRefreshEnabled"
-            v-model="autoRefreshSeconds"
-            type="number"
-            class="!w-24"
-            :min="10"
-            :max="600"
-            :step="10"
-            :disabled="!currentAccountId"
-            aria-label="自动刷新秒数"
-          >
-            <template #suffix>
-              <span class="text-xs text-[var(--muted-text)]">秒</span>
-            </template>
-          </BaseInput>
+          <span v-if="autoRefreshEnabled" class="farm-auto-refresh__seconds">
+            <BaseInput
+              v-model="autoRefreshSeconds"
+              type="number"
+              :min="10"
+              :max="600"
+              :step="10"
+              :disabled="!currentAccountId"
+              aria-label="自动刷新秒数"
+            >
+              <template #suffix>
+                <span class="text-xs text-[var(--muted-text)]">秒</span>
+              </template>
+            </BaseInput>
+          </span>
         </div>
         <p v-if="ripenAllRunning" class="ripen-progress" role="status">
           {{ ripenAllProgress }}
@@ -1743,6 +1727,23 @@ onUnmounted(() => {
   color: var(--ui-muted);
   font-size: var(--text-caption, 12px);
   white-space: nowrap;
+}
+
+/* 秒数输入框：加宽并收紧右侧内边距，确保「秒」后缀前数字完整可见，不被裁切 */
+.farm-auto-refresh__seconds {
+  flex: none;
+  display: block;
+  width: 5.75rem;
+}
+
+.farm-auto-refresh__seconds :deep(.base-field) {
+  width: 100%;
+}
+
+.farm-auto-refresh__seconds :deep(.base-input) {
+  padding-right: 1.85rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .farm-mobile-actions {
