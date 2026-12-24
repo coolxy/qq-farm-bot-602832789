@@ -158,6 +158,28 @@ test('首屏脚本按 ui_theme 上色，并兼容旧 theme_mode', () => {
   assert.match(html, /<meta name="theme-color" content="#f4f7fb" \/>/)
 })
 
+test('首屏脚本认识 auto 档位，且配对表与 theme.ts 一致', () => {
+  // 首帧和 main.ts 的 resolveInitialTheme() 必须同口径：只认 ui_theme 会在
+  // 「跟随系统」下先闪一帧浅色，这正是这次要杜绝的体验。
+  assert.match(html, /localStorage\.getItem\('ui_theme_mode'\) === 'auto'/)
+  assert.match(html, /localStorage\.getItem\('ui_theme_light'\)/)
+  assert.match(html, /localStorage\.getItem\('ui_theme_dark'\)/)
+  assert.match(html, /prefers-color-scheme: dark/)
+
+  // 从 theme.ts 抽出 pairedTheme 的真值表，和 index.html 里的表逐项比对，
+  // 避免两边各写一份、改了一边忘另一边。
+  const fnBody = theme.slice(theme.indexOf('export function pairedTheme'))
+  const tsPairs = {}
+  for (const m of fnBody.matchAll(/'([a-z-]+)': '([a-z-]+)'/g))
+    tsPairs[m[1]] = m[2]
+  const htmlBody = html.slice(html.indexOf('var pairs = {'))
+  const htmlPairs = {}
+  for (const m of htmlBody.slice(0, htmlBody.indexOf('}')).matchAll(/'([a-z-]+)': '([a-z-]+)'/g))
+    htmlPairs[m[1]] = m[2]
+
+  assert.deepEqual(htmlPairs, tsPairs, '首屏配对表必须与 theme.ts 的 pairedTheme 完全一致')
+})
+
 test('主题 store 接主题系统，并守住服务端回包', () => {
   assert.match(store, /from '@\/utils\/theme'/)
   assert.match(store, /createRequestGuard\(\)/)

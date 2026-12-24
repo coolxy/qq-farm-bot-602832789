@@ -32,7 +32,38 @@
       'dark-orange': { bg: '#241e19', text: '#fff3e2', primary: '#fcd34d', secondary: '#fde68a', gradient: '#b45309', dark: true },
       'dark-red': { bg: '#271b20', text: '#fff0f2', primary: '#fda4af', secondary: '#fecdd3', gradient: '#e11d48', dark: true }
           }
-          var key = localStorage.getItem('ui_theme')
+          // 明暗配对：与 src/utils/theme.ts 的 pairedTheme 保持一致。
+          // 3 浅 5 深无法全对称，多出来的深色借用最近邻浅色，与运行时同一张表。
+          var pairs = {
+            'light-blue': 'dark-blue',
+            'light-green': 'dark-teal',
+            'light-pink': 'dark-red',
+            'dark-blue': 'light-blue',
+            'dark-purple': 'light-pink',
+            'dark-teal': 'light-green',
+            'dark-orange': 'light-green',
+            'dark-red': 'light-pink'
+          }
+          var saved = localStorage.getItem('ui_theme')
+          var key = themes[saved] ? saved : null
+          // 自动档位：首帧就要按系统深浅选边，否则切到深色系统时先闪一帧浅色。
+          // 这里必须和 main.ts 的 resolveInitialTheme() 同口径，两边不同步就会闪。
+          if (localStorage.getItem('ui_theme_mode') === 'auto') {
+            var lightKey = localStorage.getItem('ui_theme_light')
+            var darkKey = localStorage.getItem('ui_theme_dark')
+            var paired = lightKey && darkKey && themes[lightKey] && themes[darkKey]
+              && !themes[lightKey].dark && themes[darkKey].dark
+              ? { light: lightKey, dark: darkKey }
+              : null
+            var base = key || 'light-blue'
+            var baseDark = themes[base].dark
+            var fallbackDark = baseDark ? base : pairs[base]
+            var fallbackLight = baseDark ? pairs[base] : base
+            var preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+            key = preferDark
+              ? (paired ? paired.dark : fallbackDark)
+              : (paired ? paired.light : fallbackLight)
+          }
           if (!themes[key]) {
             var legacy = String(localStorage.getItem('theme_mode') || '').replace(/"/g, '')
             key = legacy === 'dark' || (legacy === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)

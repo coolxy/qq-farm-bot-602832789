@@ -1,12 +1,68 @@
 {
   "major": 3,
-  "minor": 72,
-  "patch": 9,
-  "build": 571,
-  "version": "3.72.9",
-  "updatedAt": "2026-12-23T18:59:58.868Z",
+  "minor": 76,
+  "patch": 1,
+  "build": 579,
+  "version": "3.76.1",
+  "updatedAt": "2026-12-24T16:00:53.741Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.76.1",
+      "build": 579,
+      "date": "2026-12-25",
+      "summary": "交接文档补录「版本号空转」坑位",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.76.0",
+      "build": 578,
+      "date": "2026-12-24",
+      "summary": "整理交接文档与版本摘要",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.75.0",
+      "build": 577,
+      "date": "2026-12-24",
+      "summary": "修正 v3.73.1 提交摘要（常规更新 → 实际内容）",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.73.1",
+      "build": 576,
+      "date": "2026-12-24",
+      "summary": "交接文档去掉硬编码版本号，改为一句话自检命令",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.73.0",
+      "build": 575,
+      "date": "2026-12-24",
+      "summary": "新增 `docs/HANDOVER.md` 新会话交接文档",
+      "commit": "—",
+      "type": "minor"
+    },
+    {
+      "version": "3.72.11",
+      "build": 573,
+      "date": "2026-12-24",
+      "summary": "首屏脚本补齐 auto 档位（修「跟随系统」首帧闪色）",
+      "commit": "—",
+      "type": "patch"
+    },
+    {
+      "version": "3.72.10",
+      "build": 572,
+      "date": "2026-12-24",
+      "summary": "主题跟随系统（auto/manual）+ 首帧防闪色 + 主题模式专项测试",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.72.9",
       "build": 571,

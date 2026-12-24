@@ -15,6 +15,13 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.76.1 | #579 | 2026-12-25 | 交接文档补录「版本号空转」坑位 | — |
+| v3.76.0 | #578 | 2026-12-24 | 整理交接文档与版本摘要 | — |
+| v3.75.0 | #577 | 2026-12-24 | 修正 v3.73.1 提交摘要（常规更新 → 实际内容） | — |
+| v3.73.1 | #576 | 2026-12-24 | 交接文档去掉硬编码版本号，改为一句话自检命令 | — |
+| v3.73.0 | #575 | 2026-12-24 | 新增 `docs/HANDOVER.md` 新会话交接文档 | — |
+| v3.72.11 | #573 | 2026-12-24 | 首屏脚本补齐 auto 档位（修「跟随系统」首帧闪色） | — |
+| v3.72.10 | #572 | 2026-12-24 | 主题跟随系统（auto/manual）+ 首帧防闪色 + 主题模式专项测试 | — |
 | v3.72.9 | #571 | 2026-12-24 | 程序更新修复 + 自动化开关反向同步 + 底部导航贴底 | — |
 | v3.72.8 | #570 | 2026-12-24 | 同步上游 li/evolution + 前端交互优化 | — |
 | v3.72.7 | #569 | 2026-12-23 | 前端优化：添加账号弹窗输入框光标行高修复；手机底部导航改为简洁贴底平栏（去蓝色半圆/缺口/图标上浮，选中项主题色高亮） | — |
@@ -421,6 +428,40 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-24 · v3.76.1（#579） · 交接文档补录「版本号空转」坑位
+
+- `docs/HANDOVER.md` §3.1 与 §7 补写版本钩子的真实机制：摘要取自 CHANGELOG「详细记录」而非 `git commit -m`，找不到新条目时回退复用上一条标题，导致版本号白跳、摘要同名。给出正确姿势（先写 CHANGELOG 条目 → 合并小改 → 必要时 `--no-verify` 修元数据）。
+- 同步更新「新会话开场白」模板里的约定描述。
+
+### 2026-12-24 · v3.76.0（#578） · 整理交接文档与版本摘要
+
+- 交接文档改为不硬编码版本号：`docs/HANDOVER.md` 里「当前版本」不再写死 `vX.Y.Z / #N`，改成提示跑 `node scripts/version.mjs`，避免文档一提交就过时。
+- 修正 v3.73.1、v3.75.0、v3.76.0 三条被钩子误记成「常规更新 / 重复标题」的更新摘要，改为各自真实内容。原因是没有预先在「详细记录」写本次条目时，`version.mjs` 的 `collectSummary()` 会回退取上一条已打标记录的标题。
+- 教训入册：**连续小改要合并成一次提交**；每次提交前务必先在「详细记录」顶部写好本条目的 `### YYYY-MM-DD · 标题`，否则摘要会被复用、版本号空转。
+
+### 2026-12-24 · v3.73.0（#575） · 新增 `docs/HANDOVER.md` 新会话交接文档
+
+- 面向「换一个全新会话继续开发」的场景，写一份不依赖历史对话上下文的交接文档：三十秒速览、一分钟上手命令、目录地图、五条硬约定（Git/版本/验证/样式/后端）、本地→GitHub→NAS 部署链路与四条完工判据、七个已知坑位、当前状态与四项待办、本轮两个真实教训、与 Codex/网关项目的边界。
+- 关键坑位入册：`vite build` 撞本机 safe-delete 垫片需换 `--outDir`、容器内查字符串要用 base64 传脚本、`docs/CHANGELOG.md` 有 966 KB 只能 grep 不能整读、旧笔记里「提交用 `--no-verify`」已过时（会让 commit-msg 拿错摘要）。
+- 附「新会话开场白」模板，可直接复制粘贴到新会话首条消息。
+
+### 2026-12-24 · v3.72.11（#573） · 首屏脚本补齐 auto 档位（修「跟随系统」首帧闪色）
+
+- **问题**：`web/index.html` 的首屏内联脚本只读 `ui_theme`，不认识 `ui_theme_mode`。上一版把 auto/manual 做进了 `theme.ts` 与 `main.ts`，首帧却仍按 `ui_theme` 上色 —— 系统是深色时用户会先看到一帧浅色再跳深色，正是 `main.ts` 里那句「避免挂载瞬间闪错色」想解决的问题，实际没生效。
+- **修复**：首屏脚本按与 `resolveInitialTheme()` 完全相同的规则解析：`ui_theme_mode === 'auto'` 时读 `ui_theme_light` / `ui_theme_dark` 配对并按 `prefers-color-scheme` 选边；配对缺失则用内联的 `pairs` 表兜底（与 `theme.ts` 的 `pairedTheme` 同表）。手动档位行为不变，旧 `theme_mode` 兼容分支保留在最后。
+- **防回归**：`design-system.test.mjs` 新增守卫，从 `theme.ts` 抽出 `pairedTheme` 真值表与 `index.html` 里的 `pairs` 逐项 `deepEqual` 比对，两边不同步会直接红。
+- 验证：web 测试 595 / 0（新增 1）；`vue-tsc -b` 通过；生产构建通过。
+
+### 2026-12-24 · v3.72.10（#572） · 主题跟随系统（auto/manual）+ 首帧防闪色 + 主题模式专项测试
+
+- **主题模式（新增 `auto` / `manual` 双档）**：`utils/theme.ts` 新增 `THEME_MODE_KEY='ui_theme_mode'`、`ThemeMode` 类型、`readSavedThemeMode/saveThemeMode`；旧用户没有这个键时一律按 `manual` 处理，不会因为系统是深色就突然变脸。
+- **明暗配对记忆**：新增 `THEME_LIGHT_KEY='ui_theme_light'` / `THEME_DARK_KEY='ui_theme_dark'` 与 `readSavedThemePair/saveThemePair`。`app.ts` 每次 `syncTheme` 都把当前用到的明、暗两边一起落盘，auto 模式下切换系统深浅直接取对应槽位，不再靠 `pairedTheme()` 硬映射（3 浅 5 深无法全对称，`dark-purple → light-pink → dark-red` 会漂移，记住实际配对即可规避）。
+- **系统配色监听**：`systemPrefersDark()` 读 `matchMedia('(prefers-color-scheme: dark)')`；`watchSystemTheme()` 注册 change 并返回注销函数，同时兼容只有 `addListener` 的老 WebView。`app.ts` 在 auto 模式下挂监听，`onScopeDispose` 里注销，避免热更新反复叠加。
+- **首帧不闪错色**：`main.ts` 在 `app.use(pinia)/(router)` 之后、挂载之前调用 `applyThemeToDocument(resolveInitialTheme())`，按「手动档位优先，auto 则解析系统深浅」直接算出第一帧配色，不再先渲染默认浅色再跳深色。
+- **面板交互**：`ThemePalette.vue` 顶部加「自动 · 跟随系统」一组，按钮文案随状态变化（「系统当前为深色，点击启用」/「✓ 当前深色，点击停止跟随」）；`ThemeToggle.vue` 透传 `mode` 与 `select-mode`，选配色只改对应明暗槽位、不改 auto/manual 档位。
+- **测试**：新增 `web/tests/theme-mode.test.mjs`（18 项），用仓库自带的 `typescript` 转译 `.ts` 后动态 import，覆盖模式存取降级、配对校验、`matchMedia` 替身下的监听注册/注销、首帧解析四种组合、`applyThemeToDocument` 写变量与 `dark` 类切换。
+- 验证：web 测试 594 / 0（新增 18）；`vue-tsc -b` 通过；生产构建通过。
 
 ### 2026-12-24 · v3.72.9（#571） · 程序更新修复 + 自动化开关反向同步 + 底部导航贴底
 
