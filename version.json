@@ -11,7 +11,7 @@
       "version": "3.76.0",
       "build": 578,
       "date": "2026-12-24",
-      "summary": "新增 `docs/HANDOVER.md` 新会话交接文档",
+      "summary": "整理交接文档与版本摘要",
       "commit": "—",
       "type": "minor"
     },
