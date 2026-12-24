@@ -11,13 +11,19 @@
 | 项 | 值 |
 |---|---|
 | 仓库 | `C:\Users\60283\WorkBuddy\2026-11-02-04-05-57\qq-farm-bot` |
-| 分支 / HEAD | `main` / `7a990694` · **v3.72.11 · 第 573 次更新** |
+| 分支 / 当前版本 | `main` —— **跑 `node scripts/version.mjs` 看**（本文撰写于 v3.73.0 / #575，之后每次提交都会自动前进） |
 | 远端 | `origin` = `git@github.com:602832789/qq-farm-bot.git`（私密仓库） |
 | 线上 | NAS `http://192.168.31.183:3007` · 容器 `qq-farm-bot`（healthy） |
 | 本地 | `http://127.0.0.1:3007`（当前在跑，PID 见 `app_dev.pid`） |
 | 技术栈 | 后端 `core`：Node.js 20.19+ / CommonJS / Express / Socket.IO；前端 `web`：Vue 3 + Vite 7 + TS + Pinia + UnoCSS |
 | 工具链 | Node **v22.23.4**、pnpm **10.30.2** |
 | 规模 | 已跟踪文件 6285；core 测试 195 个文件 / 约 1831 项；web 测试 86 个文件 / 595 项 |
+
+**查当前状态的两条命令**（比任何文档都快）：
+
+```bash
+git log --oneline -3 && node scripts/version.mjs && git status --short
+```
 
 **最容易踩的一条**：`vite build` 默认输出到 `dist` 会撞上本机 WorkBuddy 的 `node-safe-delete` 垫片超时（`genie-trash ETIMEDOUT`），**这不是代码问题**。加 `--outDir dist-verify` 即可，验证完删掉该目录。
 
@@ -241,13 +247,15 @@ bash scripts/nas-deploy.sh report     # 只读诊断
 | v3.72.9 (#571) | 程序更新修复（脏判定只统计已跟踪文件）+ 自动化开关反向同步 + 底部导航贴底 |
 | v3.72.10 (#572) | 主题 auto/manual + 明暗配对记忆 + 系统配色监听 + 首帧防闪色 + `theme-mode.test.mjs` 18 项 |
 | v3.72.11 (#573) | 首屏内联脚本补齐 auto 档位（真修复首帧闪色）+ 配对表交叉比对守卫 |
+| v3.73.0 (#575) | 新增 `docs/HANDOVER.md`（本文） |
 
 ### 6.2 明确待办（按优先级）
 
 1. **`pairedTheme` 对称性**（P2）：要不要补两套浅色主题凑成 5 对 5，或改成多对多映射。目前靠记忆实际配对绕过，不影响使用。
-2. **本地服务版本落后**（P3）：本地 3007 跑的还是 v3.72.8，需要 `bash start.sh --rebuild` 才与仓库一致。
+2. **本地服务版本落后**（P3）：本地 3007 跑的还是旧版本，需要 `bash start.sh --rebuild` 才与仓库一致。
 3. **`docs/previews/` 去留**（P3）：里面是底部导航对比页、NAS 诊断脚本等临时产物，一直未入库。确认无价值后删，或归档到 `docs/` 正式目录。
 4. **`.trial/`、`core/data-iso/`、`*.patch`**（P3）：同属临时产物，可清理但**不要提交**。
+5. **视觉人工验收**（等你）：主题「跟随系统」的实际观感（系统切深色时是否还有闪色）需要你在手机/电脑上亲眼看一次，AI 不做视觉验收。
 
 ### 6.3 前端最近一轮主题相关改动落在哪
 
@@ -285,10 +293,10 @@ bash scripts/nas-deploy.sh report     # 只读诊断
 
 ```text
 项目：QQ Farm Bot（C:\Users\60283\WorkBuddy\2026-11-02-04-05-57\qq-farm-bot）
-当前版本：v3.72.11 / #573，分支 main，HEAD 7a990694
+先读：docs/HANDOVER.md（交接文档，含全部约定与坑位）
 技术栈：core = Node20+Express+Socket.IO；web = Vue3+Vite7+TS+Pinia+UnoCSS
 约定：禁 git add -A；版本号由 git 钩子自动 bump 不用手改；未跟踪的 .trial/ core/data-iso/
-     docs/previews/ *.patch dist.bak-* 严禁入库；CHANGELOG 太大要 grep 不要整读。
+     docs/previews/ *.patch dist.bak-* 严禁入库；CHANGELOG 有 966KB 要 grep 不要整读。
 验证：web 595/0 + vue-tsc + vite build --outDir dist-verify；core 约 1831/0（pnpm test）
 部署：NAS 192.168.31.183:/root/qq-farm-bot，sudo docker compose up -d --build
 完工判据：容器 healthy + /version.json 版本对上 + 局域网 HTTP 200 + 产物含新代码字符串
