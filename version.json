@@ -1,17 +1,25 @@
 {
   "major": 3,
-  "minor": 73,
-  "patch": 1,
-  "build": 576,
-  "version": "3.73.1",
-  "updatedAt": "2026-12-24T15:53:14.600Z",
+  "minor": 75,
+  "patch": 0,
+  "build": 577,
+  "version": "3.75.0",
+  "updatedAt": "2026-12-24T15:53:52.458Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.75.0",
+      "build": 577,
+      "date": "2026-12-24",
+      "summary": "新增 `docs/HANDOVER.md` 新会话交接文档",
+      "commit": "—",
+      "type": "minor"
+    },
     {
       "version": "3.73.1",
       "build": 576,
       "date": "2026-12-24",
-      "summary": "常规更新",
+      "summary": "交接文档去掉硬编码版本号，改为一句话自检命令",
       "commit": "—",
       "type": "patch"
     },
