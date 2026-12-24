@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 72,
-  "patch": 9,
-  "build": 571,
-  "version": "3.72.9",
-  "updatedAt": "2026-12-23T18:59:58.868Z",
+  "patch": 10,
+  "build": 572,
+  "version": "3.72.10",
+  "updatedAt": "2026-12-24T14:21:55.827Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.72.10",
+      "build": 572,
+      "date": "2026-12-24",
+      "summary": "主题跟随系统（auto/manual）+ 首帧防闪色 + 主题模式专项测试",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.72.9",
       "build": 571,

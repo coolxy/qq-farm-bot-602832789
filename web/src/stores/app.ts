@@ -1,10 +1,25 @@
-import type { Theme } from '@/utils/theme'
+import type { Theme, ThemeMode } from '@/utils/theme'
 import { useStorage } from '@vueuse/core'
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import api from '@/api'
 import { createRequestGuard } from '@/utils/request-guard'
-import { applyThemeToDocument, DEFAULT_THEME, isTheme, normalizeTheme, pairedTheme, readSavedTheme, saveTheme, THEMES } from '@/utils/theme'
+import {
+  applyThemeToDocument,
+  DEFAULT_THEME,
+  isTheme,
+  normalizeTheme,
+  pairedTheme,
+  readSavedTheme,
+  readSavedThemeMode,
+  readSavedThemePair,
+  saveTheme,
+  saveThemeMode,
+  saveThemePair,
+  systemPrefersDark,
+  THEMES,
+  watchSystemTheme,
+} from '@/utils/theme'
 
 export type { Theme } from '@/utils/theme'
 
@@ -28,13 +43,18 @@ export const useAppStore = defineStore('app', () => {
   const activityDetailOpen = ref(false)
   const sidebarCollapsed = useStorage('sidebar_collapsed', false)
   const restoredTheme = readSavedTheme()
+  const restoredMode = readSavedThemeMode()
+  const restoredPair = readSavedThemePair()
   const currentTheme = ref<Theme>(restoredTheme || legacyTheme())
+  const themeMode = ref<ThemeMode>(restoredMode)
   const showThemePanel = ref(false)
   // 主题是全局单例：本地选择一旦发生，服务端回包就不能再覆盖它。
   const themeGuard = createRequestGuard()
-  let hasLocalChoice = restoredTheme !== null
-  let lastLight: Theme = THEMES[currentTheme.value].isDark ? pairedTheme(currentTheme.value) : currentTheme.value
-  let lastDark: Theme = THEMES[currentTheme.value].isDark ? currentTheme.value : pairedTheme(currentTheme.value)
+  let hasLocalChoice = restoredTheme !== null || restoredMode === 'auto'
+  let lastLight: Theme = restoredPair?.light ?? (THEMES[currentTheme.value].isDark ? pairedTheme(currentTheme.value) : currentTheme.value)
+  let lastDark: Theme = restoredPair?.dark ?? (THEMES[currentTheme.value].isDark ? currentTheme.value : pairedTheme(currentTheme.value))
+  let stopSystemWatch: (() => void) | null = null
+  onScopeDispose(() => stopSystemWatch?.())
 
   const isDark = computed(() => THEMES[currentTheme.value]?.isDark ?? false)
 
@@ -45,14 +65,35 @@ export const useAppStore = defineStore('app', () => {
       lastDark = theme
     else
       lastLight = theme
+    saveThemePair({ light: lastLight, dark: lastDark })
   }
 
   function applyTheme(value: Theme) {
     themeGuard.invalidate()
     hasLocalChoice = true
     const theme = normalizeTheme(value)
+    // 选择配色只更新对应的明/暗槽位，不改变 auto/manual 模式。
     currentTheme.value = theme
     syncTheme(theme)
+  }
+
+  function applySystemTheme() {
+    if (themeMode.value === 'auto')
+      currentTheme.value = systemPrefersDark() ? lastDark : lastLight
+  }
+
+  function setThemeMode(mode: ThemeMode) {
+    themeGuard.invalidate()
+    themeMode.value = mode
+    saveThemeMode(mode)
+    hasLocalChoice = true
+    stopSystemWatch?.()
+    stopSystemWatch = null
+    if (mode === 'auto') {
+      applySystemTheme()
+      stopSystemWatch = watchSystemTheme(applySystemTheme)
+    }
+    syncTheme(currentTheme.value)
   }
 
   async function fetchTheme() {
@@ -107,10 +148,17 @@ export const useAppStore = defineStore('app', () => {
   })
 
   applyThemeToDocument(currentTheme.value)
+  // 恢复 auto 模式时启动系统配色监听（首帧 resolveInitialTheme 已按系统取色）。
+  if (themeMode.value === 'auto') {
+    applySystemTheme()
+    stopSystemWatch = watchSystemTheme(applySystemTheme)
+  }
 
   return {
     isDark,
     currentTheme,
+    themeMode,
+    setThemeMode,
     showThemePanel,
     themes: THEMES,
     applyTheme,

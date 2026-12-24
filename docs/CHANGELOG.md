@@ -15,6 +15,7 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.72.10 | #572 | 2026-12-24 | 主题跟随系统（auto/manual）+ 首帧防闪色 + 主题模式专项测试 | — |
 | v3.72.9 | #571 | 2026-12-24 | 程序更新修复 + 自动化开关反向同步 + 底部导航贴底 | — |
 | v3.72.8 | #570 | 2026-12-24 | 同步上游 li/evolution + 前端交互优化 | — |
 | v3.72.7 | #569 | 2026-12-23 | 前端优化：添加账号弹窗输入框光标行高修复；手机底部导航改为简洁贴底平栏（去蓝色半圆/缺口/图标上浮，选中项主题色高亮） | — |
@@ -421,6 +422,16 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-24 · v3.72.10（#572） · 主题跟随系统（auto/manual）+ 首帧防闪色 + 主题模式专项测试
+
+- **主题模式（新增 `auto` / `manual` 双档）**：`utils/theme.ts` 新增 `THEME_MODE_KEY='ui_theme_mode'`、`ThemeMode` 类型、`readSavedThemeMode/saveThemeMode`；旧用户没有这个键时一律按 `manual` 处理，不会因为系统是深色就突然变脸。
+- **明暗配对记忆**：新增 `THEME_LIGHT_KEY='ui_theme_light'` / `THEME_DARK_KEY='ui_theme_dark'` 与 `readSavedThemePair/saveThemePair`。`app.ts` 每次 `syncTheme` 都把当前用到的明、暗两边一起落盘，auto 模式下切换系统深浅直接取对应槽位，不再靠 `pairedTheme()` 硬映射（3 浅 5 深无法全对称，`dark-purple → light-pink → dark-red` 会漂移，记住实际配对即可规避）。
+- **系统配色监听**：`systemPrefersDark()` 读 `matchMedia('(prefers-color-scheme: dark)')`；`watchSystemTheme()` 注册 change 并返回注销函数，同时兼容只有 `addListener` 的老 WebView。`app.ts` 在 auto 模式下挂监听，`onScopeDispose` 里注销，避免热更新反复叠加。
+- **首帧不闪错色**：`main.ts` 在 `app.use(pinia)/(router)` 之后、挂载之前调用 `applyThemeToDocument(resolveInitialTheme())`，按「手动档位优先，auto 则解析系统深浅」直接算出第一帧配色，不再先渲染默认浅色再跳深色。
+- **面板交互**：`ThemePalette.vue` 顶部加「自动 · 跟随系统」一组，按钮文案随状态变化（「系统当前为深色，点击启用」/「✓ 当前深色，点击停止跟随」）；`ThemeToggle.vue` 透传 `mode` 与 `select-mode`，选配色只改对应明暗槽位、不改 auto/manual 档位。
+- **测试**：新增 `web/tests/theme-mode.test.mjs`（18 项），用仓库自带的 `typescript` 转译 `.ts` 后动态 import，覆盖模式存取降级、配对校验、`matchMedia` 替身下的监听注册/注销、首帧解析四种组合、`applyThemeToDocument` 写变量与 `dark` 类切换。
+- 验证：web 测试 594 / 0（新增 18）；`vue-tsc -b` 通过；生产构建通过。
 
 ### 2026-12-24 · v3.72.9（#571） · 程序更新修复 + 自动化开关反向同步 + 底部导航贴底
 

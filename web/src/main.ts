@@ -3,6 +3,7 @@ import { createApp } from 'vue'
 import { getApiErrorMessage } from '@/api'
 import { vGlideTooltip } from '@/directives/glide-tooltip'
 import { useToastStore } from '@/stores/toast'
+import { applyThemeToDocument, resolveInitialTheme } from '@/utils/theme'
 import App from './App.vue'
 import router from './router'
 import '@unocss/reset/tailwind.css'
@@ -19,6 +20,10 @@ const pinia = createPinia()
 
 app.use(pinia)
 app.use(router)
+
+// 首帧就按「手动档位 / 跟随系统」解析出配色，避免挂载瞬间闪错色。
+applyThemeToDocument(resolveInitialTheme())
+
 // 图标按钮的滑行提示：v-glide-tooltip="文案"，页面底部用 v-glide-tooltip:bottom
 app.directive('glide-tooltip', vGlideTooltip)
 
