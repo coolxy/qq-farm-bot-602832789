@@ -122,9 +122,10 @@ node node_modules/vite/bin/vite.js build --outDir dist-verify
    web/dist.bak-20261223-135801/  web/dist.bak-build/
    ```
 3. **版本号不用手改**。`pre-commit` 自动跑 `node scripts/version.mjs bump --auto-stage`，`commit-msg` 自动把标题改写成 `vX.Y.Z · 第 N 次更新 · 内容`，`post-commit` 自动 `git push`。你只要正常 `git commit -m "描述"`。
+   ⚠ **但摘要取自 CHANGELOG，不取自你的 `-m`**。所以提交前必须先在「详细记录」顶部写好本次条目，否则摘要会被上一条复用、版本号白跳一圈。详见 §7 第 3 条。
 4. 版本号规则：修复 → PATCH+1；新增 → MINOR+1；**任何位置出现数字 4 就继续跳到下一个不含 4 的数**（4→5、14→15、39→50）。
-5. 提交前必须已在 `docs/CHANGELOG.md` 的「详细记录」顶部写好本次条目（格式 `### YYYY-MM-DD · 标题`，钩子会补版本号），否则 `version.test.mjs` 会红。
-6. 钩子已在 `core.hooksPath=.githooks` 生效，**不要用 `--no-verify`**（旧笔记里的这条已过时，会让 commit-msg 拿错摘要）。
+5. 提交前必须已在 `docs/CHANGELOG.md` 的「详细记录」顶部写好本次条目（格式 `### YYYY-MM-DD · 标题`，钩子会补版本号），否则 `version.test.mjs` 会红、摘要也会错。
+6. 钩子已在 `core.hooksPath=.githooks` 生效，**日常提交不要用 `--no-verify`**；唯一例外是修「版本号已跳歪」的元数据（§7 第 3 条）。
 
 ### 3.2 验证门槛
 
@@ -272,10 +273,19 @@ bash scripts/nas-deploy.sh report     # 只读诊断
 
 ---
 
-## 7. 本轮踩过的两个真实教训
+## 7. 踩过的真实教训
 
 1. **「首帧防闪色」只做了一半**。`main.ts` 在挂载前跑了 `applyThemeToDocument`，看起来很对；但浏览器解析 `<script type="module">` 之前就已完成首帧渲染，`index.html` 里的内联脚本才是真正决定第一帧的地方。内联脚本只读 `ui_theme`，所以 auto 模式下必然先闪一帧。**改主题逻辑时必须同时改两处**，现在有守卫测试盯着。
+
 2. **测试写错两处，反证代码没错**。写 `theme-mode.test.mjs` 时第一版把「往返对称」当成断言，跑出 3 个失败；核对后发现 2 个是我预期写错、1 个是 `pairedTheme` 真实缺陷。**测试失败先分辨是测试错还是代码错**，别直接改代码迁就测试。
+
+3. **版本号空转（这条最坑，务必看）**。`version.mjs` 的 `collectSummary()` 在「详细记录」里找不到新条目时，会**回退取上一条已打标记录的标题**。于是连续小改会产生一串同名摘要 + 版本号白跳（实测连跳 #575→#576→#577→#578，摘要全是同一句）。
+
+   正确姿势：
+
+   - **先在 `docs/CHANGELOG.md` 的「详细记录」顶部写好本次条目**（`### YYYY-MM-DD · 标题`，然后写正文），再 `git commit`。钩子会补版本号，摘要也取得对。
+   - **连续小改合并成一次提交**，别一个错别字一次提交。
+   - 万一已经跳歪：改 `version.json` 的 `history[0].summary` + CHANGELOG 总览对应行，然后 **`git commit --no-verify`** 提交（用 `--no-verify` 才不会再触发递增）。这是唯一该用 `--no-verify` 的场景，日常提交不要用。
 
 ---
 
