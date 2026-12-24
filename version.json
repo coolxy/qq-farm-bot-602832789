@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 72,
-  "patch": 10,
-  "build": 572,
-  "version": "3.72.10",
-  "updatedAt": "2026-12-24T14:21:55.827Z",
+  "patch": 11,
+  "build": 573,
+  "version": "3.72.11",
+  "updatedAt": "2026-12-24T15:46:27.712Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.72.11",
+      "build": 573,
+      "date": "2026-12-24",
+      "summary": "首屏脚本补齐 auto 档位（修「跟随系统」首帧闪色）",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.72.10",
       "build": 572,

@@ -15,6 +15,7 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.72.11 | #573 | 2026-12-24 | 首屏脚本补齐 auto 档位（修「跟随系统」首帧闪色） | — |
 | v3.72.10 | #572 | 2026-12-24 | 主题跟随系统（auto/manual）+ 首帧防闪色 + 主题模式专项测试 | — |
 | v3.72.9 | #571 | 2026-12-24 | 程序更新修复 + 自动化开关反向同步 + 底部导航贴底 | — |
 | v3.72.8 | #570 | 2026-12-24 | 同步上游 li/evolution + 前端交互优化 | — |
@@ -422,6 +423,13 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-12-24 · v3.72.11（#573） · 首屏脚本补齐 auto 档位（修「跟随系统」首帧闪色）
+
+- **问题**：`web/index.html` 的首屏内联脚本只读 `ui_theme`，不认识 `ui_theme_mode`。上一版把 auto/manual 做进了 `theme.ts` 与 `main.ts`，首帧却仍按 `ui_theme` 上色 —— 系统是深色时用户会先看到一帧浅色再跳深色，正是 `main.ts` 里那句「避免挂载瞬间闪错色」想解决的问题，实际没生效。
+- **修复**：首屏脚本按与 `resolveInitialTheme()` 完全相同的规则解析：`ui_theme_mode === 'auto'` 时读 `ui_theme_light` / `ui_theme_dark` 配对并按 `prefers-color-scheme` 选边；配对缺失则用内联的 `pairs` 表兜底（与 `theme.ts` 的 `pairedTheme` 同表）。手动档位行为不变，旧 `theme_mode` 兼容分支保留在最后。
+- **防回归**：`design-system.test.mjs` 新增守卫，从 `theme.ts` 抽出 `pairedTheme` 真值表与 `index.html` 里的 `pairs` 逐项 `deepEqual` 比对，两边不同步会直接红。
+- 验证：web 测试 595 / 0（新增 1）；`vue-tsc -b` 通过；生产构建通过。
 
 ### 2026-12-24 · v3.72.10（#572） · 主题跟随系统（auto/manual）+ 首帧防闪色 + 主题模式专项测试
 
