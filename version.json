@@ -1,17 +1,25 @@
 {
   "major": 3,
-  "minor": 75,
+  "minor": 76,
   "patch": 0,
-  "build": 577,
-  "version": "3.75.0",
-  "updatedAt": "2026-12-24T15:53:52.458Z",
+  "build": 578,
+  "version": "3.76.0",
+  "updatedAt": "2026-12-24T15:54:22.285Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.76.0",
+      "build": 578,
+      "date": "2026-12-24",
+      "summary": "新增 `docs/HANDOVER.md` 新会话交接文档",
+      "commit": "—",
+      "type": "minor"
+    },
     {
       "version": "3.75.0",
       "build": 577,
       "date": "2026-12-24",
-      "summary": "新增 `docs/HANDOVER.md` 新会话交接文档",
+      "summary": "修正 v3.73.1 提交摘要（常规更新 → 实际内容）",
       "commit": "—",
       "type": "minor"
     },
