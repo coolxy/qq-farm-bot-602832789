@@ -6,6 +6,12 @@ export const RESTAURANT_FALLBACK_STRATEGIES = ['level', 'exp', 'profit'] as cons
 export type RestaurantFallbackStrategy = typeof RESTAURANT_FALLBACK_STRATEGIES[number];
 export const RESTAURANT_SHELF_SLOT_MODES = ['all', 'single_best'] as const;
 export type RestaurantShelfSlotMode = typeof RESTAURANT_SHELF_SLOT_MODES[number];
+export const RESTAURANT_HIRE_SHIFT_HOURS = ['auto', '6', '12', '24'] as const;
+export type RestaurantHireShiftHours = typeof RESTAURANT_HIRE_SHIFT_HOURS[number];
+export const RESTAURANT_HIRE_REPLACE_GRADES = [0, 2, 3] as const;
+export type RestaurantHireReplaceGrade = typeof RESTAURANT_HIRE_REPLACE_GRADES[number];
+export const RESTAURANT_RESEARCH_ORDERS = ['level_desc', 'level_asc'] as const;
+export type RestaurantResearchOrder = typeof RESTAURANT_RESEARCH_ORDERS[number];
 
 export const RESTAURANT_AUTOMATION_DEFAULTS = {
     restaurant_auto_orders: true,
@@ -28,6 +34,10 @@ export const RESTAURANT_AUTOMATION_DEFAULTS = {
     restaurant_auto_staff_claim: true,
     restaurant_auto_hire: false,
     restaurant_auto_rebalance_staff: false,
+    restaurant_hire_shift_hours: 'auto' as RestaurantHireShiftHours,
+    restaurant_hire_allow_no_buff: false,
+    restaurant_hire_replace_below_grade: 0 as RestaurantHireReplaceGrade,
+    restaurant_research_order: 'level_desc' as RestaurantResearchOrder,
     restaurant_auto_trust_check: true,
     restaurant_auto_buy_takeout: false,
     restaurant_auto_buy_takeout_diamond: false,
@@ -190,6 +200,27 @@ export function normalizeRestaurantSetting(key: string, value: unknown): boolean
             throw Object.assign(new Error('餐厅低库存补货阈值必须是 1–100 的整数百分比'), { code: 'INVALID_CONFIG' });
         }
         return number;
+    }
+    if (key === 'restaurant_hire_shift_hours') {
+        const text = String(value === null || value === undefined || value === '' ? 'auto' : value).trim();
+        if (!(RESTAURANT_HIRE_SHIFT_HOURS as readonly string[]).includes(text)) {
+            throw Object.assign(new Error('请选择有效的雇佣班次时长'), { code: 'INVALID_CONFIG' });
+        }
+        return text;
+    }
+    if (key === 'restaurant_hire_replace_below_grade') {
+        const number = value === null || value === undefined || value === '' ? 0 : Number(value);
+        if (!(RESTAURANT_HIRE_REPLACE_GRADES as readonly number[]).includes(number)) {
+            throw Object.assign(new Error('员工替换品阶阈值仅支持 关闭 / 2 级 / 3 级'), { code: 'INVALID_CONFIG' });
+        }
+        return number;
+    }
+    if (key === 'restaurant_research_order') {
+        const text = String(value || 'level_desc').trim();
+        if (!(RESTAURANT_RESEARCH_ORDERS as readonly string[]).includes(text)) {
+            throw Object.assign(new Error('请选择有效的自动研发顺序'), { code: 'INVALID_CONFIG' });
+        }
+        return text;
     }
     if (key === 'restaurant_auto_buy_takeout_count') {
         const number = value === null || value === '' ? Number.NaN : Number(value);

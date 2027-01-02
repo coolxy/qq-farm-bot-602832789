@@ -400,6 +400,7 @@ function decorateDish(row: any, progress?: any, restaurantLevel = 0) {
         cookTime: toNum(idle?.cook_time),
         cond: idle?.cond || '',
         requiredLevel,
+        cuisineName: cfg.getRestaurantCuisine(toNum(idle?.cuisine_id))?.name || '',
         ...(levelUnlocked !== undefined ? { levelUnlocked } : {}),
         buyPrice: idle?.buy_price || '',
         sellPrice: idle?.sell_price || '',

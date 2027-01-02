@@ -7,7 +7,7 @@ interface LinkedStealDeps {
     getAutomation: () => any;
     enterFriendFarm: (gid: number) => Promise<any>;
     leaveFriendFarm: (gid: number) => Promise<void>;
-    stealHarvest: (gid: number, landIds: number[]) => Promise<any>;
+    stealHarvest: (gid: number, landIds: number[], opts?: { skipProtection?: boolean }) => Promise<any>;
     log: (...args: any[]) => void;
     logWarn: (...args: any[]) => void;
     sendToMaster: (message: any) => void;
@@ -74,7 +74,7 @@ async function onLinkedHarvestReady(msg: any, deps: LinkedStealDeps): Promise<vo
         }
         let reply: any = null;
         try {
-            reply = await deps.stealHarvest(Number(msg.smallGid), targets);
+            reply = await deps.stealHarvest(Number(msg.smallGid), targets, { skipProtection: true });
         } catch (error: any) {
             deps.logWarn('账号联动', `偷取小号 #${msg.smallId} 的土地失败：${String(error?.message || error)}`, {
                 module: 'friend', event: '联动巡查', result: 'error',

@@ -113,7 +113,7 @@ const RELEASE_FETCH_TIMEOUT_MS = 5000;
 
 function normalizeSemverTag(value: unknown): string {
     const raw = String(value || '').trim();
-    // 现行版本号为两段式 x.xx（如 3.86）；同时兼容历史三段式版本号（如 3.85.19）
+    // 现行版本号为三段式 x.x.xx（如 3.90.0）；同时兼容历史两段式（如 3.89）与更早版本号
     const match = raw.match(/^v?(\d+)\.(\d+)(?:\.(\d+))?$/i);
     if (!match) return '';
     return match[3] === undefined ? `v${match[1]}.${match[2]}` : `v${match[1]}.${match[2]}.${match[3]}`;

@@ -17,7 +17,11 @@ const {
 
 function normalizeOfflineReminder(input: unknown): OfflineReminder {
     const src: Record<string, any> = (input && typeof input === 'object') ? input as Record<string, any> : {};
-    let offlineDeleteSec = Number.parseInt(src.offlineDeleteSec, 10);
+        let offlineDeleteSec = Number.parseInt(src.offlineDeleteSec, 10);
+    const rawInterval = Number(src.ledgerPushIntervalMin);
+    const ledgerPushIntervalMin = Number.isFinite(rawInterval) && rawInterval > 0
+        ? Math.max(15, Math.min(1440, Math.round(rawInterval)))
+        : 60;
     if (!Number.isFinite(offlineDeleteSec) || offlineDeleteSec < 0) {
         offlineDeleteSec = DEFAULT_OFFLINE_REMINDER.offlineDeleteSec;
     }
@@ -41,6 +45,7 @@ function normalizeOfflineReminder(input: unknown): OfflineReminder {
         title,
         msg,
         offlineDeleteSec,
+        ledgerPushIntervalMin,
     };
 }
 
@@ -198,6 +203,29 @@ if (sharedState.systemConfigMigrated && !process.env.FARM_ACCOUNT_ID) {
 function normalizeQqQrMode(value: unknown): 'external' | 'companion' {
     return value === 'companion' ? 'companion' : 'external';
 }
+function normalizeProtectedGidList(input: unknown): number[] {
+    const seen = new Set<number>();
+    const out: number[] = [];
+    const rows = Array.isArray(input) ? input : String(input || '').split(/[\s,，;；]+/);
+    for (const row of rows) {
+        const gid = Number(String(row ?? '').trim());
+        if (!Number.isSafeInteger(gid) || gid <= 0 || seen.has(gid)) continue;
+        seen.add(gid);
+        out.push(gid);
+        if (out.length >= 500) break;
+    }
+    return out;
+}
+
+function getProtectedGids(): number[] {
+    return normalizeProtectedGidList(globalConfig.protectedGids);
+}
+
+function setProtectedGids(input: unknown): number[] {
+    saveGlobalConfig({ protectedGids: normalizeProtectedGidList(input) });
+    return getProtectedGids();
+}
+
 function getLoginSettings() {
     const saved = globalConfig.loginSettings || {};
     return {
@@ -234,6 +262,9 @@ function setLoginSettings(input: any) {
     return getLoginSettings();
 }
 module.exports = {
+    getProtectedGids,
+    setProtectedGids,
+    normalizeProtectedGidList,
     getLoginSettings,
     setLoginSettings,
     saveGlobalConfig,

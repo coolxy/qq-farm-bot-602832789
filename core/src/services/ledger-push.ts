@@ -138,14 +138,22 @@ export function createLedgerPushService(options: LedgerPushServiceOptions) {
     } = options;
 
     let state: Record<string, LedgerPushWatermark> = loadState();
+    let pendingByOwner: Record<string, LedgerEntry[]> = {};
+    let ownerPushAt: Record<string, number> = {};
+    let ownersDirty = false;
     let timer: ReturnType<typeof setInterval> | null = null;
     let running = false;
 
     function loadState(): Record<string, LedgerPushWatermark> {
         try {
-            const raw = JSON.parse(readFileSync(stateFile, 'utf8'));
+            const raw = JSON.parse(readFileSync(stateFile, 'utf8')) as Record<string, any>;
             if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-                return raw as Record<string, LedgerPushWatermark>;
+                const owners = raw.__owners__;
+                if (owners && typeof owners === 'object' && !Array.isArray(owners)) {
+                    ownerPushAt = { ...owners } as Record<string, number>;
+                }
+                const { __owners__: _ignored, ...watermarks } = raw;
+                return watermarks as Record<string, LedgerPushWatermark>;
             }
         } catch {
             // First run or unreadable state: start cleanly without backfilling history.
@@ -155,7 +163,7 @@ export function createLedgerPushService(options: LedgerPushServiceOptions) {
 
     function saveState(): void {
         try {
-            writeJsonFileAtomic(stateFile, state);
+            writeJsonFileAtomic(stateFile, { ...state, __owners__: ownerPushAt });
         } catch {
             // Do not crash runtime on transient disk write failures.
         }
@@ -178,6 +186,7 @@ export function createLedgerPushService(options: LedgerPushServiceOptions) {
         if (running) return 0;
         running = true;
         let sentCount = 0;
+        ownersDirty = false;
         let stateDirty = false;
         try {
             const accounts: Account[] = store.getAccounts?.()?.accounts || [];
@@ -228,13 +237,32 @@ export function createLedgerPushService(options: LedgerPushServiceOptions) {
 
                 if (!freshEntries.length) continue;
                 const ownerId = account.ownerId || ADMIN_OWNER_ID;
-                if (!isLedgerEnabledForOwner(ownerId)) continue;
+                if (!isLedgerEnabledForOwner(ownerId)) {
+                    pendingByOwner[ownerId] = [];
+                    continue;
+                }
 
-                const summary = summarizeLedgerEntries(freshEntries);
-                if (!summary) continue;
+                // 定时合并推送：新流水先进入按归属用户缓冲区，达到间隔后合并推送一次。
+                const intervalRaw = Number(store.getOfflineReminder?.()?.ledgerPushIntervalMin);
+                const intervalMin = Number.isFinite(intervalRaw) && intervalRaw > 0
+                    ? Math.max(15, Math.min(1440, Math.round(intervalRaw)))
+                    : 60;
+                const pending = pendingByOwner[ownerId] || (pendingByOwner[ownerId] = []);
+                pending.push(...freshEntries);
+                const lastPushAt = ownerPushAt[ownerId] || 0;
+                if (lastPushAt && now() - lastPushAt < intervalMin * 60_000) continue;
+
+                const summary = summarizeLedgerEntries(pending);
+                if (!summary) {
+                    pendingByOwner[ownerId] = [];
+                    continue;
+                }
+                pendingByOwner[ownerId] = [];
+                ownerPushAt[ownerId] = now();
+                ownersDirty = true;
 
                 const accountName = String(account.name || account.nick || '').trim();
-                const dedupeKey = `ledger:${day}:${newestTime}:${entries.length}`;
+                const dedupeKey = 'ledger:' + day + ':' + now();
                 try {
                     await sendConfiguredPush({
                         accountId: String(account.id),
@@ -260,7 +288,7 @@ export function createLedgerPushService(options: LedgerPushServiceOptions) {
                     stateDirty = true;
                 }
             }
-            if (stateDirty) saveState();
+            if (stateDirty || ownersDirty) saveState();
             return sentCount;
         } finally {
             running = false;

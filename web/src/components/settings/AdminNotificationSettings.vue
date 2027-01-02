@@ -23,6 +23,7 @@ const NOTIFICATION_TYPE_OPTIONS = [
 ] as const
 
 const localOffline = ref(normalizeOfflineConfig())
+const ledgerIntervalMin = ref<number>(60)
 const supportsChannels = shallowRef<boolean | null>(null)
 const offlineSaving = shallowRef(false)
 const offlineTesting = shallowRef(false)
@@ -66,6 +67,8 @@ async function load() {
     if (!response.data.ok)
       throw new Error(response.data.error)
     applyConfig(response.data.data.offlineReminder)
+    const rawInterval = Number(response.data.data.offlineReminder?.ledgerPushIntervalMin)
+    ledgerIntervalMin.value = Number.isFinite(rawInterval) && rawInterval > 0 ? Math.max(15, Math.min(1440, Math.round(rawInterval))) : 60
   }
   catch (cause) {
     error.value = getApiErrorMessage(cause)
@@ -100,7 +103,7 @@ async function handleSaveOffline() {
   error.value = ''
   try {
     const { title, msg, offlineDeleteSec, notificationTypes } = localOffline.value
-    await saveConfig({ title, msg, offlineDeleteSec, notificationTypes })
+    await saveConfig({ title, msg, offlineDeleteSec, notificationTypes, ledgerPushIntervalMin: ledgerIntervalMin.value })
     useToastStore().success('通知设置已保存')
   }
   catch (cause) {
@@ -164,6 +167,26 @@ onMounted(load)
               :label="item.label"
             />
           </div>
+        </div>
+
+        <div class="notif-group notif-group--divided">
+          <div class="notif-group__label">
+            收支流水推送间隔
+          </div>
+          <div class="notif-reminder-grid">
+            <BaseInput
+              v-model.number="ledgerIntervalMin"
+              label="合并推送间隔（分钟，15–1440）"
+              type="number"
+              inputmode="numeric"
+              min="15"
+              max="1440"
+              step="5"
+            />
+          </div>
+          <p class="notif-hint">
+            开启「收支流水」推送后，新增流水会先合并缓冲，达到该间隔再汇总推送一次，减少刷屏。
+          </p>
         </div>
 
         <div class="notif-group notif-group--divided">
@@ -284,6 +307,12 @@ onMounted(load)
   margin-top: 18px;
   padding-top: 18px;
   border-top: 1px solid var(--ui-border);
+}
+
+.notif-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ui-muted, #6b7280);
 }
 
 .notif-group__label {

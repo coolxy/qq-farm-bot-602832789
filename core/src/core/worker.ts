@@ -595,7 +595,7 @@ onMasterMessage(async (msg: any) => {
                 getAutomation,
                 enterFriendFarm: (gid: number) => friendApi.enterFriendFarm(gid),
                 leaveFriendFarm: (gid: number) => friendApi.leaveFriendFarm(gid),
-                stealHarvest: (gid: number, landIds: number[]) => friendApi.stealHarvest(gid, landIds),
+                stealHarvest: (gid: number, landIds: number[], opts?: { skipProtection?: boolean }) => friendApi.stealHarvest(gid, landIds, opts),
                 log,
                 logWarn,
                 sendToMaster,

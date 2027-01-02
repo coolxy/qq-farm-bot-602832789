@@ -77,6 +77,8 @@ module.exports = {
     normalizeHarvestLinks: harvestLinks.normalizeHarvestLinks,
 
     // System config
+    getProtectedGids: globalConfig.getProtectedGids,
+    setProtectedGids: globalConfig.setProtectedGids,
     getSystemConfig: globalConfig.getSystemConfig,
     setSystemConfig: globalConfig.setSystemConfig,
 };

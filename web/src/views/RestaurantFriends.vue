@@ -84,7 +84,7 @@ const dishMetaMap = computed(() => {
       name: String(d.name || prev?.name || `菜品 #${id}`),
       cuisineName: String(d.cuisineName || prev?.cuisineName || ''),
       type: String(d.type || prev?.type || ''),
-      level: Number(d.level || prev?.level || 0),
+      level: Number(d.requiredLevel ?? d.level ?? prev?.level ?? 0),
     })
   }
   return map

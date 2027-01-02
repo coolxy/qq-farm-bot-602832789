@@ -623,6 +623,22 @@ function revealedResearchIds(row: any): number[] {
  * 自动研发：服务端要求先通过 TrialRecipe 试配成功才允许 ResearchRecipe（直接研发会报 1054208）。
  * 按 trial_progress 已揭示食材或候选食材试配，按槽位 match 结果迭代，达到 can_reveal 时自动揭示配方再试配。
  */
+/**
+ * 研发顺序策略：高等级优先（默认）或低等级优先（先清低级菜），同级按菜品编号升序。
+ */
+function orderRecipesForResearch(recipes: any[], order: string): any[] {
+    const levelOfRecipe = (row: any): number => {
+        const dish = cfg.getRestaurantDish(toNum(row?.dish_id));
+        return dish ? cfg.parseRestaurantCondition(dish.cond).restaurantLevel : 0;
+    };
+    return [...(Array.isArray(recipes) ? recipes : [])].sort((a, b) => {
+        const la = levelOfRecipe(a);
+        const lb = levelOfRecipe(b);
+        if (la !== lb) return order === 'level_asc' ? la - lb : lb - la;
+        return toNum(a?.dish_id) - toNum(b?.dish_id);
+    });
+}
+
 async function autoResearch(restaurant: any, delayMs = 0): Promise<string> {
     if (isFeatureBlocked('research')) return '';
     const overview = await service.getRecipeRaw();
@@ -636,7 +652,10 @@ async function autoResearch(restaurant: any, delayMs = 0): Promise<string> {
     const level = toNum(restaurant?.profile?.level);
     const decorLevel = toNum(restaurant?.score?.decor_level);
 
-    for (const row of recipes) {
+    // 研发顺序策略：高等级优先（默认）或低等级优先（先清低级菜），同级按菜品编号升序。
+    const orderedRecipes = orderRecipesForResearch(recipes, String(getAutomation()?.restaurant_research_order || 'level_desc'));
+
+    for (const row of orderedRecipes) {
         if (toNum(row.recipe_state) !== 1) continue;
         const dishId = toNum(row.dish_id);
         if ((blockedResearch.get(dishId) || 0) > now) continue;
@@ -1663,13 +1682,51 @@ function scoreCandidateForJob(
     return { score, matchedSpecialty, bestGrade };
 }
 
-function pickBestHireCost(candidate: any, balance: number): any {
+function staffGradeOf(row: any): number {
+    const buffs = Array.isArray(row?.buffs) ? row.buffs : [];
+    let grade = 0;
+    for (const buff of buffs) grade = Math.max(grade, toNum(buff?.grade));
+    return grade;
+}
+
+function recordStaffBuffs(active: Map<number, { grade: number; effectValue: number }>, staff: any): void {
+    const job = toNum(staff?.job);
+    for (const buff of Array.isArray(staff?.buffs) ? staff.buffs : []) {
+        const type = toNum(buff?.type);
+        if (type <= 0) continue;
+        const scopeRole = toNum(buff?.scope_role);
+        const scopeKind = toNum(buff?.scope_kind);
+        if (!(scopeKind === 1 || scopeRole === 0 || scopeRole === job)) continue;
+        const grade = Math.max(0, toNum(buff?.grade));
+        const effectValue = Math.max(0, toNum(buff?.effect_value));
+        const prev = active.get(type);
+        if (!prev || grade > prev.grade || (grade === prev.grade && effectValue > prev.effectValue)) {
+            active.set(type, { grade, effectValue });
+        }
+    }
+}
+
+const HIRE_SHIFT_SEC: Record<string, number> = { '6': 21600, '12': 43200, '24': 86400 };
+const HIRE_MAX_PER_ROUND = 6;
+
+/**
+ * 按班次时长策略挑选可负担的雇佣档位：
+ * - auto：按候选人最高特长品阶匹配班次（3 级以上 24h、2 级 12h、其余 6h），不可负担时退回最便宜档；
+ * - 指定 6/12/24：优先精确匹配该时长档，付不起时退回整体最便宜的可负担档。
+ */
+function pickHireTierForShift(candidate: any, balance: number, shiftMode: string, bestGrade: number): any {
     const costs = (Array.isArray(candidate?.hire_costs) ? candidate.hire_costs : [])
         .filter((row: any) => toNum(row?.tier_id) > 0 && toNum(row?.wage) >= 0)
-        .sort((a: any, b: any) => toNum(a.wage) - toNum(b.wage) || toNum(b.hire_sec) - toNum(a.hire_sec));
+        .sort((a: any, b: any) => toNum(a.hire_sec) - toNum(b.hire_sec) || toNum(a.wage) - toNum(b.wage));
     if (!costs.length) return null;
-    const affordable = costs.find((row: any) => toNum(row.wage) === 0 || balance < 0 || toNum(row.wage) <= balance);
-    return affordable || null;
+    const affordableIn = (pool: any[]): any => pool.find((row: any) =>
+        toNum(row.wage) === 0 || balance < 0 || toNum(row.wage) <= balance) || null;
+    const wantSec = shiftMode === 'auto'
+        ? (bestGrade >= 3 ? 86400 : bestGrade >= 2 ? 43200 : 21600)
+        : (HIRE_SHIFT_SEC[shiftMode] || 21600);
+    const exact = affordableIn(costs.filter((row: any) => toNum(row.hire_sec) === wantSec));
+    if (exact) return exact;
+    return affordableIn(costs);
 }
 
 async function autoHire(delayMs = 0, restaurant: any = null): Promise<number> {
@@ -1681,10 +1738,21 @@ async function autoHire(delayMs = 0, restaurant: any = null): Promise<number> {
         if (isLockedError(error)) { blockFeature('staff', '员工功能未解锁，暂停自动雇佣与领工资'); return 0; }
         throw error;
     }
-    // 布局可读时按灶台数配比限制各岗位雇佣人数；布局不可读则退回仅受名额限制的旧逻辑
+    const auto: any = getAutomation();
     const roleTargets = restaurant ? computeHireRoleTargets(overview, restaurant) : null;
-    const openJobs = getOpenJobs(overview, roleTargets);
-    if (!openJobs.length) return 0;
+    const shiftMode = String(auto?.restaurant_hire_shift_hours || 'auto');
+    const allowNoBuff = auto?.restaurant_hire_allow_no_buff === true;
+    const replaceGrade = Number(auto?.restaurant_hire_replace_below_grade) || 0;
+
+    // 模拟在岗名单：每雇佣一人就同步追加，让岗位配比与增益池实时更新，单轮最多补满 6 个空位。
+    const staffs = Array.isArray(overview?.employer_state?.staffs)
+        ? overview.employer_state.staffs.map((row: any) => ({ ...row }))
+        : [];
+    const simOverview = () => ({ ...overview, employer_state: { ...(overview?.employer_state || {}), staffs } });
+    const openJobsNow = () => getOpenJobs(simOverview(), roleTargets);
+
+    let balance = await service.getRestaurantItemBalance(1034).catch(() => -1);
+    const activeBuffs = collectActiveBuffsByType(overview);
 
     let reply: any;
     try {
@@ -1693,85 +1761,185 @@ async function autoHire(delayMs = 0, restaurant: any = null): Promise<number> {
         if (isLockedError(error)) { blockFeature('staff', '员工功能未解锁，暂停自动雇佣与领工资'); return 0; }
         throw error;
     }
-    const staffs = Array.isArray(overview?.employer_state?.staffs) ? overview.employer_state.staffs : [];
-    const hiredCfgIds = new Set<number>(staffs.map((s: any) => toNum(s?.cfg_id)).filter((id: number) => id > 0));
-    const hiredFriendGids = new Set<number>(staffs.map((s: any) => toNum(s?.profile?.gid)).filter((gid: number) => gid > 0));
-    const balance = await service.getRestaurantItemBalance(1034).catch(() => -1);
-    const activeBuffs = collectActiveBuffsByType(overview);
 
+    const hiredFriendGids = new Set<number>(staffs.map((row: any) => toNum(row?.profile?.gid)).filter((gid: number) => gid > 0));
+    const hiredCfgIds = new Set<number>(staffs.map((row: any) => toNum(row?.cfg_id)).filter((id: number) => id > 0));
     const candidates = Array.isArray(reply?.candidates) ? reply.candidates : [];
-    const plans: Array<{
+
+    interface HirePlan {
         candidate: any;
         job: number;
         tier: any;
         score: number;
         bestGrade: number;
+        matchedSpecialty: boolean;
         source: number;
         targetId: number;
         cfgId: number;
-    }> = [];
-
-    for (const row of candidates) {
-        if (toNum(row?.state) !== 1) continue;
-        const source = toNum(row?.target?.source) || (toNum(row?.target?.gid) > 0 ? 2 : 1);
-        const targetId = source === 2 ? toNum(row?.target?.gid) : 0;
-        const cfgId = toNum(row?.cfg_id);
-        // 好友候选必须有合法 gid 且未被雇佣；NPC 候选允许 target.gid=0，必须有合法 cfg_id 且未被雇佣
-        if (source === 2) {
-            if (!targetId || hiredFriendGids.has(targetId)) continue;
-        } else if (source === 1) {
-            if (!cfgId || hiredCfgIds.has(cfgId)) continue;
-        } else {
-            continue;
-        }
-        const tier = pickBestHireCost(row, balance);
-        if (!tier) continue;
-        const workingJob = toNum(row?.working_job);
-        const candidateJobs = source === 1 && workingJob > 0
-            ? openJobs.filter(j => j === workingJob)
-            : openJobs;
-        for (const job of candidateJobs) {
-            const evalRes = scoreCandidateForJob(row, job, activeBuffs);
-            plans.push({
-                candidate: row,
-                job,
-                tier,
-                score: evalRes.score,
-                bestGrade: evalRes.bestGrade,
-                source,
-                targetId,
-                cfgId,
-            });
-        }
     }
 
-    if (!plans.length) return 0;
-    plans.sort((a, b) => b.score - a.score || toNum(a.tier.wage) - toNum(b.tier.wage));
-    const best = plans[0];
-    const target = {
-        source: best.source,
-        target_id: best.targetId,
-        tier_id: toNum(best.tier.tier_id),
-        job: best.job,
-        ark_token: '',
-        cfg_id: best.cfgId,
+    const buildPlans = (): HirePlan[] => {
+        const jobs = openJobsNow();
+        const plans: HirePlan[] = [];
+        for (const row of candidates) {
+            if (toNum(row?.state) !== 1) continue;
+            const source = toNum(row?.target?.source) || (toNum(row?.target?.gid) > 0 ? 2 : 1);
+            const targetId = source === 2 ? toNum(row?.target?.gid) : 0;
+            const cfgId = toNum(row?.cfg_id);
+            if (source === 2) {
+                if (!targetId || hiredFriendGids.has(targetId)) continue;
+            } else if (source === 1) {
+                if (!cfgId || hiredCfgIds.has(cfgId)) continue;
+            } else {
+                continue;
+            }
+            const workingJob = toNum(row?.working_job);
+            const candidateJobs = source === 1 && workingJob > 0
+                ? jobs.filter(job => job === workingJob)
+                : jobs;
+            for (const job of candidateJobs) {
+                const evalRes = scoreCandidateForJob(row, job, activeBuffs);
+                if (!allowNoBuff && evalRes.bestGrade === 0 && !evalRes.matchedSpecialty) continue;
+                const tier = pickHireTierForShift(row, balance, shiftMode, evalRes.bestGrade);
+                if (!tier) continue;
+                plans.push({
+                    candidate: row, job, tier,
+                    score: evalRes.score, bestGrade: evalRes.bestGrade, matchedSpecialty: evalRes.matchedSpecialty,
+                    source, targetId, cfgId,
+                });
+            }
+        }
+        plans.sort((a, b) => b.score - a.score || toNum(a.tier.wage) - toNum(b.tier.wage));
+        return plans;
     };
-    await waitOwnDelay(delayMs);
-    try {
-        await spendFoodCoin(`hire:${best.source}:${best.targetId || best.cfgId}:${best.job}`,
-            Math.max(0, toNum(best.tier.wage)), balance,
-            () => execute('hireStaff', { targets: [target] }));
-    } catch (error) {
-        if (isSpendingBlockedError(error)) { noteSpendingBlock('雇佣', error); return 0; }
-        throw error;
+
+    let hired = 0;
+    while (hired < HIRE_MAX_PER_ROUND) {
+        if (!openJobsNow().length) break;
+        const plans = buildPlans();
+        const best = plans[0];
+        if (!best) break;
+        const target = {
+            source: best.source,
+            target_id: best.targetId,
+            tier_id: toNum(best.tier.tier_id),
+            job: best.job,
+            ark_token: '',
+            cfg_id: best.cfgId,
+        };
+        await waitOwnDelay(delayMs);
+        try {
+            await spendFoodCoin(
+                'hire:' + best.source + ':' + (best.targetId || best.cfgId) + ':' + best.job,
+                Math.max(0, toNum(best.tier.wage)), balance,
+                () => execute('hireStaff', { targets: [target] }),
+            );
+        } catch (error) {
+            if (isSpendingBlockedError(error)) { noteSpendingBlock('雇佣', error); break; }
+            throw error;
+        }
+        hired++;
+        balance = balance < 0 ? balance : balance - Math.max(0, toNum(best.tier.wage));
+        const name = String(best.candidate?.target?.name || (best.source === 2 ? ('好友 ' + best.targetId) : ('员工 #' + best.cfgId)));
+        const shiftLabel = toNum(best.tier.hire_sec) > 0 ? ('、班次 ' + Math.round(toNum(best.tier.hire_sec) / 3600) + ' 小时') : '';
+        log('餐厅', '自动雇佣 ' + name + ' 担任' + (STAFF_JOB_NAMES[best.job] || ('岗位' + best.job)) + '（品阶 ' + (best.bestGrade || 0) + shiftLabel + '）', {
+            module: 'restaurant',
+            event: 'restaurant_staff',
+            result: 'ok',
+        });
+        if (best.source === 2) hiredFriendGids.add(best.targetId); else hiredCfgIds.add(best.cfgId);
+        const hiredRow = {
+            job: best.job,
+            cfg_id: best.cfgId,
+            employment_id: -hired,
+            profile: { gid: best.source === 2 ? best.targetId : 0, name },
+            buffs: Array.isArray(best.candidate?.buffs) ? best.candidate.buffs : [],
+        };
+        staffs.push(hiredRow);
+        recordStaffBuffs(activeBuffs, hiredRow);
     }
-    const name = String(best.candidate?.target?.name || (best.source === 2 ? `好友 ${best.targetId}` : `员工 #${best.cfgId}`));
-    log('餐厅', `自动雇佣 ${name} 担任${STAFF_JOB_NAMES[best.job] || `岗位${best.job}`}${best.bestGrade > 0 ? `（品阶 ${best.bestGrade}）` : ''}`, {
-        module: 'restaurant',
-        event: 'restaurant_staff',
-        result: 'ok',
-    });
-    return 1;
+
+    // 满员替换：开启阈值且本轮没有空位可补时，把品阶低于阈值的在岗员工替换为评分更高的候选人。
+    if (replaceGrade > 0 && hired === 0 && !openJobsNow().length) {
+        const weak = staffs
+            .filter(row => toNum(row?.employment_id) > 0 && staffGradeOf(row) < replaceGrade)
+            .sort((a, b) => staffGradeOf(a) - staffGradeOf(b));
+        for (const victim of weak) {
+            const job = toNum(victim?.job) as 1 | 2 | 3;
+            if (job !== 1 && job !== 2 && job !== 3) continue;
+            // 临时把目标员工移出在岗名单，重算该岗位空位与配比约束
+            const index = staffs.indexOf(victim);
+            staffs.splice(index, 1);
+            if (!getOpenJobs(simOverview(), roleTargets).includes(job)) {
+                staffs.splice(index, 0, victim);
+                continue;
+            }
+            const plans = buildPlans().filter(plan => plan.job === job);
+            const best = plans[0];
+            if (!best || best.bestGrade <= staffGradeOf(victim)) {
+                staffs.splice(index, 0, victim);
+                continue;
+            }
+            let penaltyOk = true;
+            try {
+                const preview: any = await execute('previewDismissStaff', { employmentId: toNum(victim.employment_id) });
+                if (toNum(preview?.penalty_bp) > 0) penaltyOk = false;
+            } catch (error) {
+                if (isBusyError(error)) { staffs.splice(index, 0, victim); noteBusy('替换员工'); break; }
+                penaltyOk = false;
+            }
+            if (!penaltyOk) {
+                staffs.splice(index, 0, victim);
+                continue;
+            }
+            const target = {
+                source: best.source,
+                target_id: best.targetId,
+                tier_id: toNum(best.tier.tier_id),
+                job: best.job,
+                ark_token: '',
+                cfg_id: best.cfgId,
+            };
+            try {
+                await waitOwnDelay(delayMs);
+                await execute('dismissStaff', { employmentId: toNum(victim.employment_id) });
+                await spendFoodCoin(
+                    'hire:' + best.source + ':' + (best.targetId || best.cfgId) + ':' + best.job,
+                    Math.max(0, toNum(best.tier.wage)), balance,
+                    () => execute('hireStaff', { targets: [target] }),
+                );
+            } catch (error) {
+                if (isSpendingBlockedError(error)) {
+                    staffs.splice(index, 0, victim);
+                    noteSpendingBlock('替换员工', error);
+                    break;
+                }
+                staffs.splice(index, 0, victim);
+                noteError('替换员工', error);
+                break;
+            }
+            hired++;
+            balance = balance < 0 ? balance : balance - Math.max(0, toNum(best.tier.wage));
+            const name = String(best.candidate?.target?.name || (best.source === 2 ? ('好友 ' + best.targetId) : ('员工 #' + best.cfgId)));
+            const oldName = String(victim?.profile?.name || ('员工 ' + toNum(victim.employment_id)));
+            log('餐厅', '自动替换员工：' + oldName + '（品阶 ' + staffGradeOf(victim) + '）→ ' + name + '（品阶 ' + best.bestGrade + '）担任' + (STAFF_JOB_NAMES[best.job] || ('岗位' + best.job)), {
+                module: 'restaurant',
+                event: 'restaurant_staff',
+                result: 'ok',
+            });
+            if (best.source === 2) hiredFriendGids.add(best.targetId); else hiredCfgIds.add(best.cfgId);
+            staffs.push({
+                job: best.job,
+                cfg_id: best.cfgId,
+                employment_id: -hired,
+                profile: { gid: best.source === 2 ? best.targetId : 0, name },
+                buffs: Array.isArray(best.candidate?.buffs) ? best.candidate.buffs : [],
+            });
+            break;
+        }
+    }
+
+    return hired;
 }
 
 /**
@@ -2426,6 +2594,9 @@ module.exports = {
     computeStudyEmptyCooldownMs,
     hasUnmasteredDishForCuisineLevel,
     countRestaurantStoves,
+    orderRecipesForResearch,
+    pickHireTierForShift,
+    staffGradeOf,
     computeHireRoleTargets,
     planStaffRoleRebalance,
     collectActiveBuffsByType,

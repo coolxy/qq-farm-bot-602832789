@@ -25,6 +25,7 @@ const { mountAuthRoutes } = require('./auth-routes');
 const { mountAccountRoutes } = require('./account-routes');
 const { mountFarmRoutes } = require('./farm-routes');
 const { mountFriendRoutes } = require('./friend-routes');
+const { mountProtectedGidRoutes } = require('./protected-gid-routes');
 const { mountActivityCenterRoutes } = require('./activity-center-routes');
 const { mountCommerceRoutes } = require('./commerce-routes');
 const { mountSystemUpdateRoutes } = require('./system-update-routes');
@@ -147,6 +148,7 @@ function startAdminServer(dataProvider: any): void {
     mountRanchRoutes(app, ctx);
     mountRestaurantRoutes(app, ctx);
     mountFriendRoutes(app, ctx);
+    mountProtectedGidRoutes(app, ctx);
     mountAccountRoutes(app, ctx);
     mountActivityCenterRoutes(app, ctx);
     mountCommerceRoutes(app, ctx);

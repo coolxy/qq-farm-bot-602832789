@@ -1,6 +1,6 @@
 {
   "name": "qq-farm-bot",
-  "version": "3.88",
+  "version": "3.90.1",
   "license": "SEE LICENSE IN LICENSE",
   "packageManager": "pnpm@10.30.2",
   "scripts": {

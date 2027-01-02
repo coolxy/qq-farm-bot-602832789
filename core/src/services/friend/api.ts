@@ -9,6 +9,7 @@ const { toLong, toNum, log, logWarn, sleep, randomDelay } = require('../../utils
 const { getFarmingSkillGiftCount } = require('../dog-skill-gifts');
 const { recordFriendDogFromEnterReply } = require('./pet-cache');
 const { recordFriendProfiles, flushFriendProfileCacheNow } = require('./profile-cache');
+const { isProtectedTarget, protectedTargetError } = require('../protected-targets');
 const {
     syncKnownFriendGidsFromRecentVisitors,
     fetchQqFriendsByKnownGids,
@@ -262,7 +263,8 @@ export function canStealFromFriend(friendGid: number): boolean {
     return !policy.isStealBlocked(policy.getFriendManagement(accountId), String(friendGid), require('../../utils/utils').getSystemClockMinutes());
 }
 
-export async function stealHarvest(friendGid: number, landIds: number[]): Promise<any> {
+export async function stealHarvest(friendGid: number, landIds: number[], opts?: { skipProtection?: boolean }): Promise<any> {
+    if (!opts?.skipProtection && isProtectedTarget(friendGid)) throw protectedTargetError('偷取');
  if (!canStealFromFriend(friendGid))
    throw Object.assign(new Error('该好友已禁止偷取或处于偷取静默时段'), {code:'FRIEND_STEAL_BLOCKED'});
     const body: Uint8Array = types.HarvestRequest.encode(types.HarvestRequest.create({
@@ -404,18 +406,22 @@ export async function putPlantItemsDetailed(friendGid: number, landIds: number[]
 }
 
 export async function putInsects(friendGid: number, landIds: number[], propagateErrors: boolean = false): Promise<number> {
+    if (isProtectedTarget(friendGid)) throw protectedTargetError('放虫捣乱');
     return putPlantItems(friendGid, landIds, types.PutInsectsRequest, types.PutInsectsReply, 'PutInsects', propagateErrors);
 }
 
 export async function putWeeds(friendGid: number, landIds: number[], propagateErrors: boolean = false): Promise<number> {
+    if (isProtectedTarget(friendGid)) throw protectedTargetError('放草捣乱');
     return putPlantItems(friendGid, landIds, types.PutWeedsRequest, types.PutWeedsReply, 'PutWeeds', propagateErrors);
 }
 
 export async function putInsectsDetailed(friendGid: number, landIds: number[], propagateErrors: boolean = false): Promise<{ ok: number; failed: any[]; limitReached?: boolean }> {
+    if (isProtectedTarget(friendGid)) throw protectedTargetError('放虫捣乱');
     return putPlantItemsDetailed(friendGid, landIds, types.PutInsectsRequest, types.PutInsectsReply, 'PutInsects', propagateErrors);
 }
 
 export async function putWeedsDetailed(friendGid: number, landIds: number[], propagateErrors: boolean = false): Promise<{ ok: number; failed: any[]; limitReached?: boolean }> {
+    if (isProtectedTarget(friendGid)) throw protectedTargetError('放草捣乱');
     return putPlantItemsDetailed(friendGid, landIds, types.PutWeedsRequest, types.PutWeedsReply, 'PutWeeds', propagateErrors);
 }
 

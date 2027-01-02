@@ -185,7 +185,39 @@ function deleteUsers() {
       showEditor.value = false
   })
 }
-onMounted(loadUsers)
+const protectedGidsInput = ref('')
+const protectedSaving = ref(false)
+
+async function loadProtectedGids() {
+  try {
+    const response = await api.get('/api/protected-gids')
+    protectedGidsInput.value = (response.data?.data || []).join(', ')
+  }
+  catch (cause) {
+    toast.error(getApiErrorMessage(cause, '读取受保护名单失败'))
+  }
+}
+
+async function saveProtectedGids() {
+  protectedSaving.value = true
+  try {
+    const gids = protectedGidsInput.value.split(/[\s,，;；]+/).map(Number).filter(n => Number.isSafeInteger(n) && n > 0)
+    const response = await api.post('/api/protected-gids', { gids })
+    protectedGidsInput.value = (response.data?.data || []).join(', ')
+    toast.success('受保护名单已保存，命中名单的好友将对普通用户禁止偷取与捣乱')
+  }
+  catch (cause) {
+    toast.error(getApiErrorMessage(cause, '保存受保护名单失败'))
+  }
+  finally {
+    protectedSaving.value = false
+  }
+}
+
+onMounted(() => {
+  loadUsers()
+  loadProtectedGids()
+})
 </script>
 
 <template>
@@ -370,6 +402,18 @@ onMounted(loadUsers)
     <AnnouncementEditor v-model:show="showAnnouncementModal" />
     <PanelVoucherSettings />
     <PanelFreeVoucherSettings />
+    <section class="surface-panel rounded-xl p-4">
+      <SettingsSectionHeader title="全局受保护 GID" icon="i-carbon-shield" />
+      <p class="mt-2 mb-2 text-xs text-gray-500">
+        命中名单的好友游戏 GID 对普通用户账号禁止偷取与捣乱（帮忙、浇水、收获等保留），管理员名下账号与大小号联动自动豁免。多个 GID 用逗号或空格分隔，最多 500 个。
+      </p>
+      <div class="flex flex-wrap items-end gap-2">
+        <BaseInput v-model="protectedGidsInput" label="受保护 GID 名单" class="min-w-0 flex-1" />
+        <BaseButton variant="secondary" size="sm" :loading="protectedSaving" @click="saveProtectedGids">
+          保存名单
+        </BaseButton>
+      </div>
+    </section>
     <PanelAuditSettings :users="users" />
     <ConfirmModal
       :show="confirmDisable" title="停用选中的用户"

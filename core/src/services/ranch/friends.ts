@@ -2,6 +2,7 @@ const ranchLimits: typeof import('../../gameConfig/ranch/MCRanchFacilityConfig.j
 export {};
 
 const { rpc, inScene } = require('./transport');
+const protectedTargets = require('../protected-targets');
 const network = require('../../utils/network');
 const { error, positiveId, positiveCount, quantity, itemDto, sumItems } = require('./model');
 const { animalDto, ranchCareer } = require('./state');
@@ -186,6 +187,7 @@ function interactionPlan(action: string, input: any, ranches: any[], host: strin
 }
 
 function withInteractionPlan(action: string, input: any, run: (plan: any) => any): Promise<any> {
+    if (action === 'putMosquito' && protectedTargets.isProtectedTarget(input.hostGid)) throw protectedTargets.protectedTargetError('放蚊子捣乱');
     return visit(input.hostGid, async (_entry, ranches, host) => {
         const times = action === 'stroke' || action === 'putMosquito' ? await getInteractionTimes() : null;
         return run(interactionPlan(action, input, ranches, host, times));
@@ -270,10 +272,12 @@ function quote(host: string, ranches: any[]): any {
 }
 
 async function prepareSteal(input: any): Promise<any> {
+    if (protectedTargets.isProtectedTarget(input.hostGid)) throw protectedTargets.protectedTargetError('偷取');
     return visit(input.hostGid, async (_entry, ranches, host) => quote(host, ranches));
 }
 
 async function steal(input: any): Promise<any> {
+    if (protectedTargets.isProtectedTarget(input.hostGid)) throw protectedTargets.protectedTargetError('偷取');
     return visit(input.hostGid, async (_entry, ranches, host) => {
         const plan = quote(host, ranches);
         if (plan.skipped) return { status: 'skipped', snapshot: null, costs: [], rewards: [], completed: 0, refreshRequired: true };

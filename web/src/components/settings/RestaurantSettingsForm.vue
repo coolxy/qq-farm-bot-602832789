@@ -43,6 +43,10 @@ const strategyKeys = new Set([
   'restaurant_side_dish',
   'restaurant_allow_stock_loss',
   'restaurant_shelf_slot_mode',
+  'restaurant_research_order',
+  'restaurant_hire_shift_hours',
+  'restaurant_hire_allow_no_buff',
+  'restaurant_hire_replace_below_grade',
   'restaurant_coin_budget_enabled',
   'restaurant_coin_daily_limit',
   'restaurant_coin_reserve',
@@ -65,6 +69,24 @@ const fallbackStrategyOptions = [
 const shelfSlotModeOptions = [
   { label: '填满所有已解锁槽位（默认）', value: 'all' },
   { label: '仅维护 1 号最优槽位（其余空槽留空）', value: 'single_best' },
+]
+
+const hireShiftOptions = [
+  { label: '按特长品阶自动选择', value: 'auto' },
+  { label: '6 小时', value: '6' },
+  { label: '12 小时', value: '12' },
+  { label: '24 小时', value: '24' },
+]
+
+const hireReplaceGradeOptions = [
+  { label: '关闭（不自动替换员工）', value: 0 },
+  { label: '品阶低于 2 级可替换', value: 2 },
+  { label: '品阶低于 3 级可替换', value: 3 },
+]
+
+const researchOrderOptions = [
+  { label: '高等级优先（默认）', value: 'level_desc' },
+  { label: '低等级优先（先清低级菜）', value: 'level_asc' },
 ]
 
 const patrolFields = [
@@ -135,6 +157,10 @@ const DEFAULTS: Record<string, boolean | number | string | string[]> = {
   restaurant_auto_speed_research: false,
   restaurant_auto_hire: false,
   restaurant_auto_rebalance_staff: false,
+  restaurant_hire_shift_hours: 'auto',
+  restaurant_hire_allow_no_buff: false,
+  restaurant_hire_replace_below_grade: 0,
+  restaurant_research_order: 'level_desc',
   restaurant_auto_build: false,
   restaurant_auto_skin: false,
   restaurant_check_seconds: 300,
@@ -217,6 +243,18 @@ function buildPatch() {
     }
     else if (key === 'restaurant_restock_threshold_percent') {
       out[key] = clampInt(auto[key], 1, 100, 20)
+    }
+    else if (key === 'restaurant_hire_shift_hours') {
+      const v = String(auto[key] ?? 'auto')
+      out[key] = ['auto', '6', '12', '24'].includes(v) ? v : 'auto'
+    }
+    else if (key === 'restaurant_hire_replace_below_grade') {
+      const n = Number(auto[key])
+      out[key] = [0, 2, 3].includes(n) ? n : 0
+    }
+    else if (key === 'restaurant_research_order') {
+      const v = String(auto[key] ?? 'level_desc')
+      out[key] = ['level_desc', 'level_asc'].includes(v) ? v : 'level_desc'
     }
     else if (key === 'restaurant_auto_buy_takeout_count') {
       out[key] = clampInt(auto[key], 1, 20, 1)
@@ -444,6 +482,37 @@ async function confirmSaveAll() {
                 />
                 <p class="m-0 text-xs text-[var(--ui-muted)]">
                   预算护栏约束补货、研发、雇佣、扩建与家具升级的美食金币消耗；不花钱的结账、领工资与领奖不受影响。
+                </p>
+              </div>
+            </StrategySettingsCard>
+
+            <StrategySettingsCard title="员工雇佣与研发顺序" icon="i-carbon-user-multiple" tone="green">
+              <div class="flex flex-col gap-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <BaseSelect
+                    v-model="model.automation.restaurant_hire_shift_hours"
+                    label="雇佣班次时长"
+                    :options="hireShiftOptions"
+                  />
+                  <BaseSelect
+                    v-model="model.automation.restaurant_hire_replace_below_grade"
+                    label="满员时低品阶替换阈值"
+                    :options="hireReplaceGradeOptions"
+                  />
+                </div>
+                <BaseSelect
+                  v-model="model.automation.restaurant_research_order"
+                  label="自动研发顺序"
+                  :options="researchOrderOptions"
+                />
+                <div class="rst-compact-switch">
+                  <BaseSwitch
+                    v-model="model.automation.restaurant_hire_allow_no_buff"
+                    label="允许雇佣无特长增益的员工"
+                  />
+                </div>
+                <p class="m-0 text-xs text-[var(--ui-muted)]">
+                  自动雇佣每轮最多依次补满 6 个空位；班次时长按品阶自动时，3 级及以上选 24 小时、2 级选 12 小时、其余选 6 小时；替换阈值需配合「自动雇佣」且在满员时生效。
                 </p>
               </div>
             </StrategySettingsCard>
